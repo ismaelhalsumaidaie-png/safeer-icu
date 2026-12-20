@@ -1,0 +1,38 @@
+rules_version = '2';
+// ICU Follow-up security rules.
+// Replace ADMIN_EMAIL below with the admin's sign-in email (lower case), then Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function isAdmin() {
+      return signedIn() && (request.auth.token.email == 'ADMIN_EMAIL'
+        || (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && me().role == 'admin'));
+    }
+    function approved() {
+      return signedIn() && (isAdmin()
+        || (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && me().approved == true));
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || approved());
+      // New accounts always start unapproved.
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.approved == false && request.resource.data.role == 'doctor';
+      // Members may edit their own name/grade, never their approval or role.
+      allow update: if isAdmin() || (request.auth.uid == uid
+        && request.resource.data.approved == resource.data.approved
+        && request.resource.data.role == resource.data.role);
+      allow delete: if isAdmin();
+    }
+
+    match /patients/{pid} {
+      allow read, create, update: if approved();
+      allow delete: if isAdmin();
+      match /entries/{eid} {
+        allow read, create, update: if approved();
+        allow delete: if approved() && (resource.data.uid == request.auth.uid || isAdmin());
+      }
+    }
+  }
+}
