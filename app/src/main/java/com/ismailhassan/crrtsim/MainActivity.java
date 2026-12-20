@@ -29,10 +29,10 @@ public class MainActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(Color.parseColor("#09151F"));
+        root.setBackgroundColor(Color.parseColor("#0A1020"));
 
         webView = new WebView(this);
-        webView.setBackgroundColor(Color.parseColor("#09151F"));
+        webView.setBackgroundColor(Color.parseColor("#0A1020"));
         root.addView(webView, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
@@ -100,12 +100,16 @@ public class MainActivity extends Activity {
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
-        new AlertDialog.Builder(this)
-                .setTitle("Exit CRRT Simulator?")
-                .setMessage("The current simulated session will be lost.")
-                .setPositiveButton("Exit", (d, w) -> finish())
-                .setNegativeButton("Stay", null)
-                .show();
+        // Back first returns to the Patient screen; from there it asks before exiting.
+        webView.evaluateJavascript("window.appBack&&window.appBack()", result -> {
+            if ("true".equals(result)) return;
+            new AlertDialog.Builder(this)
+                    .setTitle("Exit CRRT Simulator?")
+                    .setMessage("The current simulated session will be lost.")
+                    .setPositiveButton("Exit", (d, w) -> finish())
+                    .setNegativeButton("Stay", null)
+                    .show();
+        });
     }
 
     @Override

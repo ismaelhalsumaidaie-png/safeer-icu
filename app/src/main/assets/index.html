@@ -1,140 +1,278 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>CRRT Simulator – Prismaflex-style virtual ICU trainer</title>
+<meta name="theme-color" content="#0A1020">
+<title>CRRT Simulator</title>
 <style>
+:root{color-scheme:dark;--bg:#0A1020;--s1:#111A2D;--s2:#17223A;--s3:#1E2B47;--ol:#24335A;--ol2:rgba(36,51,90,.55);--tx:#E7EEF9;--mu:#8C9CB9;--pr:#35D0BA;--prc:#04211C;--wa:#F4B740;--er:#F2645E;--ok:#4FD18B;--in:#5AA9FF;--r:18px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 Roboto,"Segoe UI",system-ui,sans-serif;padding-bottom:84px;-webkit-font-smoothing:antialiased}
+button{font-family:inherit;cursor:pointer;touch-action:manipulation}
+.hide{display:none!important}
 
-:root{color-scheme:dark;--bg:#09151f;--pn:#10283a;--ln:#264a63;--tx:#e8f2f8;--mu:#8fb0c4;--ac:#2fc4b2;--wa:#f2b134;--er:#ee5a5a;--ok:#5fd08a;--bl:#d9534f;--bx:#0b1a26;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 "Segoe UI",system-ui,Arial,sans-serif;padding:10px;max-width:1100px;margin:auto}
-h1{font-size:18px;margin:0}h2{font-size:13px;margin:0 0 8px;color:var(--ac);font-weight:600}.sub{color:var(--mu);font-size:12px}
-.hd{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px}
-.tabs button,.modes button{padding:9px 14px;background:var(--pn);color:var(--tx);border:1px solid var(--ln);border-radius:6px;font-weight:600;cursor:pointer;font-size:14px}
-.tabs button.on,.modes button.on{background:var(--ac);color:#04231f;border-color:var(--ac)}
-.modes{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.modes button{flex:1;min-width:60px}
-.p{background:var(--pn);border:1px solid var(--ln);border-radius:8px;padding:12px;margin-bottom:10px}
-.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px}
-.r{display:grid;grid-template-columns:1fr 100px;gap:8px;align-items:center;margin-bottom:8px}.r label{color:var(--mu);font-size:13px}.r small{display:block;color:#6d8da1;font-size:11px}
-input[type=number],input[type=text],select{width:100%;padding:7px;background:var(--bx);color:var(--tx);border:1px solid var(--ln);border-radius:5px;font-size:15px}
-input[type=number]{text-align:right}input:disabled{opacity:.3}
-.btn{padding:12px 16px;border:0;border-radius:6px;font-weight:700;font-size:15px;cursor:pointer;color:#fff;background:#33566e}.btn.go{background:#1f7a4d}.btn.no{background:#a33}.btn.pr{background:var(--ac);color:#04231f}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.row .btn{flex:1}
-.scr{background:#050e15;border:3px solid #35566b;border-radius:10px;padding:8px}
-.bar{display:flex;justify-content:space-between;align-items:center;gap:6px;background:#12364d;border-radius:5px;padding:6px 10px;font-weight:700;margin-bottom:8px;flex-wrap:wrap}
-.stt{padding:3px 10px;border-radius:4px;background:#33566e}.stt.run{background:#1f7a4d}.stt.alm{background:var(--er);animation:b 1s infinite}.stt.wrn{background:#8a6410}@keyframes b{50%{opacity:.5}}
-.fl{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:6px}
-.t{background:var(--bx);border:1px solid var(--ln);border-radius:6px;padding:6px 8px;text-align:center;font-size:12px;color:var(--mu)}.t b{display:block;font-size:18px;color:var(--tx);font-variant-numeric:tabular-nums}
-.t.dis{opacity:.28}.t.wa b{color:var(--wa)}.t.er b{color:var(--er)}.t.ok b{color:var(--ok)}
-.circ{display:flex;align-items:center;gap:4px;margin:8px 0;overflow-x:auto;padding-bottom:4px}.circ .t{min-width:92px;flex:1}.ar{color:var(--bl);font-size:18px}
-.sp{width:26px;height:26px;border:4px solid #3a6179;border-top-color:var(--ac);border-radius:50%;margin:0 auto 3px}.run .sp{animation:s .8s linear infinite}@keyframes s{to{transform:rotate(360deg)}}
-.flt{border:2px solid var(--ac);background:#0f3b44}
-.bag{height:6px;background:#1a3446;border-radius:3px;margin-top:4px;overflow:hidden}.bag i{display:block;height:100%;background:var(--ac)}
-.v{display:grid;grid-template-columns:1fr 1fr;gap:6px}.msgs div{padding:6px 8px;border-radius:5px;margin-bottom:5px;font-size:13px}
-.m-e{background:#4a1c1c;border-left:4px solid var(--er)}.m-w{background:#44350f;border-left:4px solid var(--wa)}.m-i{background:#16384a;border-left:4px solid var(--ac)}.m-o{background:#16402b;border-left:4px solid var(--ok)}
-.q{padding:10px;border:1px solid var(--ln);border-radius:6px;margin:6px 0;cursor:pointer;background:var(--bx);width:100%;text-align:left;color:var(--tx);font-size:15px}.q.ok{border-color:var(--ok);background:#16402b}.q.bad{border-color:var(--er);background:#4a1c1c}
-.f{font-size:11px;color:var(--mu);margin-top:12px;border-top:1px solid var(--ln);padding-top:8px}
-.hide{display:none}table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:4px 6px;border-bottom:1px solid var(--ln);text-align:right}th:first-child,td:first-child{text-align:left}
+/* App bar */
+.appbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:12px 16px;background:rgba(10,16,32,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--ol2)}
+.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#35D0BA,#2477D6);display:grid;place-items:center;flex:none}
+.ttl{flex:1;min-width:0}.ttl b{display:block;font-size:17px;font-weight:700;letter-spacing:-.01em}.ttl span{display:block;font-size:12px;color:var(--mu)}
 
-.cred{font-size:12px;color:var(--mu);text-align:right}.cred b{color:var(--tx);font-size:14px;display:block}
-.stp{display:flex;gap:4px;margin-bottom:10px}.stp span{flex:1;text-align:center;padding:6px 2px;font-size:11px;background:var(--bx);border-radius:4px;color:var(--mu)}.stp .on{background:var(--ac);color:#04231f;font-weight:700}
-.er2{color:var(--er);font-size:12px;margin:2px 0 6px}.sy{height:8px;background:#1a3446;border-radius:4px;margin-top:4px;overflow:hidden}.sy i{display:block;height:100%;background:var(--wa)}
-.px{background:#dfe9f0;border:4px solid #b9c4cc;border-radius:10px;overflow:hidden;color:#fff;font-family:Arial,sans-serif}
-.ph{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;background:linear-gradient(#e8f1f8,#aecbe0);color:#10304a;padding:5px 10px}.pt{font-weight:700;font-size:18px}.pi{font-size:11px;line-height:1.2}.pc{font-size:12px;display:flex;gap:6px;align-items:center}.pb{background:#10304a;color:#fff;padding:2px 8px;border-radius:3px;font-weight:700}
-.pbody{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px;background:#dfe9f0}@media(max-width:560px){.pbody{grid-template-columns:1fr}}
-.pl,.prr{background:#000;border-radius:4px;padding:0 0 8px;min-height:280px;display:flex;flex-direction:column}.ptabs{display:flex}.ptabs span{flex:1;text-align:center;padding:5px;background:#2f6aa3;font-weight:700;font-size:13px;cursor:pointer}.ptabs .on{background:#000;border-top:2px solid #6fa9d8}
-.pr1{display:flex;justify-content:space-between;padding:3px 10px;font-size:13px}.pr1.gap{margin-top:14px}.pr1 b{font-weight:400;font-variant-numeric:tabular-nums}
-.adj{align-self:flex-end;margin:10px 10px 0;background:#3a75ad;color:#fff;border:1px solid #9cc;border-radius:10px;padding:8px 14px;font-weight:700;cursor:pointer}
-.pth{text-align:center;font-weight:700;background:#2f6aa3;padding:4px;font-size:13px}.pbr{display:grid;grid-template-columns:62px 1fr;align-items:center;padding:4px 8px;font-size:12px;line-height:1.1}
-.bar2{position:relative;height:16px;border-radius:2px;background:linear-gradient(90deg,#d33 0 12%,#e6d84a 12% 30%,#4c4 30% 80%,#e6d84a 80% 90%,#d33 90%);margin-bottom:12px}.bar2 i{position:absolute;top:-3px;width:10px;height:22px;background:#000;border:1px solid #fff;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);transform:translateX(-50%)}.bar2 em{position:absolute;top:18px;font-size:10px;font-style:normal;color:#ccc}
-#pinfo{padding:8px 10px;font-size:13px;background:#0a1620;margin:0 6px;border-radius:3px;min-height:64px}
-.pbtn{display:flex;gap:4px;padding:6px;background:#dfe9f0}.pbtn button{flex:1;background:#3a75ad;color:#fff;border:1px solid #7fb;border-radius:8px;padding:8px 2px;font-size:10px;font-weight:700;cursor:pointer}
-.alb{padding:6px 10px;font-weight:700;font-size:14px}.alw{background:#c0272d;color:#fff;animation:b 1s infinite}.alc{background:#e0a81c;color:#000}
-.lt{display:inline-block;width:12px;height:12px;border-radius:50%;background:#456}.lt.g{background:#3c3}.lt.y{background:#ee3}.lt.r{background:#e33}
-.lt.yf{background:#ee3;animation:b 1s infinite}.lt.r{animation:b 1s infinite}
+/* Views */
+.view{display:none;padding:8px 16px 16px;max-width:760px;margin:0 auto;animation:fade .18s ease}
+.view.act{display:block}@keyframes fade{from{opacity:0;transform:translateY(4px)}}
+.hero{padding:14px 2px 4px}.hero h2{margin:0;font-size:24px;font-weight:700;letter-spacing:-.02em}.hero p{margin:4px 0 0;color:var(--mu);font-size:14px}
+.sec{margin:20px 4px 8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mu)}
+.card{background:var(--s1);border:1px solid var(--ol);border-radius:var(--r);padding:2px 16px;margin-bottom:12px}
+.card.pad{padding:16px}
+.card h4{margin:0 0 2px;font-size:16px;font-weight:700}.card h4+.sub{margin-bottom:6px}
+.sub{color:var(--mu);font-size:13px}
+.f{font-size:11.5px;color:#6E7F9E;line-height:1.5;margin:22px 4px 4px}
+
+/* Form rows */
+.r{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid var(--ol2);margin:0}
+.r:last-child{border-bottom:0}
+.r label{flex:1;font-size:14.5px;color:var(--tx)}.r small{display:block;color:var(--mu);font-size:12px;margin-top:2px;line-height:1.35}
+.r input{width:112px;height:46px;flex:none;background:var(--s2);border:1px solid var(--ol);border-radius:12px;color:var(--tx);font:500 16px Roboto,system-ui;padding:0 12px;text-align:right;font-variant-numeric:tabular-nums}
+.r input[type=text]{width:150px;text-align:left}
+.r:has(select){flex-direction:column;align-items:stretch;gap:8px}
+select{width:100%;height:48px;-webkit-appearance:none;appearance:none;background:var(--s2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238C9CB9' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center;border:1px solid var(--ol);border-radius:12px;color:var(--tx);font:15px Roboto,system-ui;padding:0 40px 0 14px}
+input:focus,select:focus{outline:none;border-color:var(--pr);box-shadow:0 0 0 3px rgba(53,208,186,.18)}
+input:disabled{opacity:.35}
+.er2:empty{display:none}.er2{background:rgba(242,100,94,.1);border:1px solid rgba(242,100,94,.35);color:#FFB8B3;padding:10px 12px;border-radius:12px;font-size:13px;margin:12px 0 0}
+
+/* Buttons */
+.btn{height:50px;border:0;border-radius:14px;font-weight:600;font-size:15px;color:var(--tx);background:var(--s3);padding:0 16px;transition:transform .08s,filter .15s}
+.btn:active{transform:scale(.98);filter:brightness(1.1)}.btn:disabled{opacity:.4}
+.btn.pr{background:var(--pr);color:var(--prc)}.btn.go{background:#1E9A61;color:#fff}.btn.no{background:#C9453E;color:#fff}.btn.ghost{background:transparent;border:1px solid var(--ol)}
+.full{width:100%;display:block}.mt{margin-top:14px}
+.row{display:flex;gap:10px;margin-top:12px}.row .btn{flex:1}
+
+/* Case cards */
+.cases{display:grid;gap:10px}
+.case{display:flex;gap:14px;align-items:center;text-align:left;padding:14px;background:var(--s1);border:1.5px solid var(--ol);border-radius:var(--r);color:var(--tx);width:100%}
+.case .ci{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;flex:none;font-weight:800;font-size:14px}
+.case b{display:block;font-size:15px}.case span{display:block;font-size:12.5px;color:var(--mu);margin-top:1px}
+.case.sel{border-color:var(--pr);background:rgba(53,208,186,.07)}
+@media(min-width:620px){.cases{grid-template-columns:repeat(3,1fr)}}
+
+/* Stepper */
+.stp{display:flex;margin:12px 0 16px}
+.stp span{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:10.5px;color:var(--mu);position:relative;text-align:center;line-height:1.2}
+.stp span i{width:28px;height:28px;border-radius:50%;background:var(--s2);border:2px solid var(--ol);display:grid;place-items:center;font:700 12.5px Roboto,system-ui;font-style:normal;position:relative;z-index:1}
+.stp span:not(:first-child)::before{content:"";position:absolute;top:13px;right:50%;width:100%;height:2px;background:var(--ol)}
+.stp .on{color:var(--tx);font-weight:700}.stp .on i{background:var(--pr);border-color:var(--pr);color:var(--prc);box-shadow:0 0 0 4px rgba(53,208,186,.18)}
+.stp .dn i{background:rgba(53,208,186,.15);border-color:var(--pr);color:var(--pr)}
+.stp .dn::before,.stp .on::before{background:var(--pr)!important}
+
+/* Device screen */
+.px{background:#060B16;border:1px solid #263659;border-radius:20px;overflow:hidden;box-shadow:0 12px 32px rgba(0,0,0,.4);margin-bottom:14px}
+.ph{padding:12px 14px 10px;background:linear-gradient(180deg,#152241,#0E1830);border-bottom:1px solid #22325A}
+.ph1,.ph2{display:flex;align-items:center;gap:8px}.ph2{margin-top:8px;justify-content:space-between}
+.pi{flex:1;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rt{font-size:11.5px;color:var(--mu);font-variant-numeric:tabular-nums}
+.pb{background:rgba(90,169,255,.15);color:#A5CDFF;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700}
+.stt{padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.06em;background:#25345A;color:#C9D4EA;white-space:nowrap}
+.stt.run{background:rgba(79,209,139,.16);color:#6EE7A8}.stt.wrn{background:rgba(244,183,64,.16);color:#F7C96B}.stt.alm{background:#E0443C;color:#fff;animation:b 1s infinite}
+@keyframes b{50%{opacity:.55}}
+.lt{display:inline-block;width:10px;height:10px;border-radius:50%;background:#3A4868;flex:none}.lt.g{background:#3DDC84;box-shadow:0 0 8px #3DDC84}.lt.y{background:#F4C542}.lt.yf{background:#F4C542;animation:b 1s infinite}.lt.r{background:#F2453D;animation:b 1s infinite;box-shadow:0 0 8px #F2453D}
+.alb{padding:10px 14px;font-weight:700;font-size:13.5px}.alw{background:#D63B33;color:#fff}.alc{background:#E3A21A;color:#1A1200}
+.pbody{display:grid;grid-template-columns:1fr;gap:1px;background:#1A2742}
+@media(min-width:620px){.pbody{grid-template-columns:1fr 1fr}}
+.pl,.prr{background:#070D1A;padding:0 0 12px;display:flex;flex-direction:column}
+.ptabs{display:flex;margin:12px 12px 6px;background:#111B30;border-radius:10px;padding:3px}
+.ptabs span{flex:1;text-align:center;padding:7px 4px;font-weight:600;font-size:12.5px;color:var(--mu);border-radius:8px;cursor:pointer}
+.ptabs .on{background:#23345C;color:#fff}
+.pr1{display:flex;justify-content:space-between;padding:7px 14px;font-size:13.5px;color:#AFC0DA;border-bottom:1px solid rgba(255,255,255,.04)}
+.pr1 b{color:#fff;font-weight:600;font-variant-numeric:tabular-nums}.pr1.gap{margin-top:6px;border-top:1px solid #22314F}
+.pr1:has(span:empty){display:none}
+.adj{align-self:flex-end;margin:10px 12px 0;background:#23345C;color:#fff;border:1px solid #33487C;border-radius:10px;padding:9px 18px;font-weight:700;font-size:12.5px;letter-spacing:.04em}
+.pth{padding:14px 14px 4px;font-weight:700;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mu)}
+.pbr{display:grid;grid-template-columns:72px 1fr;align-items:center;padding:6px 14px;font-size:12px;color:#AFC0DA;line-height:1.25}
+.bar2{position:relative;height:8px;border-radius:999px;background:linear-gradient(90deg,#E0443C 0 12%,#E3B341 12% 30%,#2FB36A 30% 80%,#E3B341 80% 90%,#E0443C 90%);margin:4px 0 18px}
+.bar2 i{position:absolute;top:-5px;width:5px;height:18px;background:#fff;border-radius:3px;box-shadow:0 0 0 2px #070D1A;transform:translateX(-50%)}
+.bar2 em{position:absolute;top:12px;font-size:10px;font-style:normal;color:#6F80A0}
+#pinfo{margin:0 12px;padding:10px 12px;background:#0E1729;border:1px solid #1C2944;border-radius:12px;font-size:13px;color:#C9D4EA;min-height:70px}
+#pinfo .m-e,#pinfo .m-w{border:0;margin:0;border-radius:8px}
+.pbtn{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px;background:#0B1222;border-top:1px solid #1A2742}
+@media(min-width:620px){.pbtn{grid-template-columns:repeat(4,1fr)}}
+.pbtn button{min-height:44px;background:#172440;color:#DCE6F7;border:1px solid #27385F;border-radius:11px;font-weight:700;font-size:11px;letter-spacing:.03em;padding:4px}
+.pbtn button:active{background:#22345C}
 .sh{display:inline-block;width:12px;height:12px;vertical-align:-1px;margin-right:4px}.sh.circ{background:#ee3;border-radius:50%}.sh.tri{background:#fff;clip-path:polygon(50% 0,100% 100%,0 100%)}.sh.sq{background:#3c3}.sh.oct{background:#b6d;clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%)}
 
-/* ---- Android app: phone-optimized layout ---- */
-html{-webkit-text-size-adjust:100%}
-button,.ptabs span{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+/* Mode selector */
+.modes{display:flex;gap:4px;background:var(--s2);padding:4px;border-radius:14px;margin:12px 0 4px}
+.modes button{flex:1;height:40px;border:0;border-radius:10px;background:none;color:var(--mu);font-weight:700;font-size:12px;min-width:0;padding:0}
+.modes button.on{background:var(--pr);color:var(--prc)}
+
+/* Priming */
+.bag{height:8px;background:var(--s2);border-radius:999px;margin-top:12px;overflow:hidden}.bag i{display:block;height:100%;background:linear-gradient(90deg,#35D0BA,#5AA9FF);transition:width .1s}
+#pm{margin-top:12px}
 #pk{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-@media(max-width:600px){
- body{padding:8px;font-size:14px}
- h1{font-size:17px}
- .hd{align-items:flex-start}.cred{text-align:left}
- .tabs{display:flex;gap:6px}.tabs button{flex:1;padding:11px 6px}
- .g{grid-template-columns:1fr}
- .p{padding:10px}
- .r{grid-template-columns:1fr 96px}
- .r:has(select){grid-template-columns:1fr}
- input[type=number],input[type=text],select{font-size:16px;padding:9px 7px}
- .btn{padding:13px 10px}
- .row .btn{min-width:46%}
- #intake .row .btn{min-width:100%}
- .modes button{padding:11px 4px;min-width:52px}
- .stp{gap:3px}.stp span{font-size:10px;padding:6px 1px;line-height:1.2}
- .px{border-width:2px}.pbody{padding:4px;gap:4px}
- .pl,.prr{min-height:0}
- .pt{font-size:15px}
- .pbtn{flex-wrap:wrap}.pbtn button{flex:1 1 30%;font-size:11px;padding:11px 2px}
- .adj{padding:10px 18px}
- .t b{font-size:17px}
- .msgs div{font-size:13.5px}
- .q{padding:12px}
-}
+
+/* PFR helper */
+.calc{background:var(--s2);border-radius:14px;padding:12px;margin:4px 0 8px}
+.calc-h{font-size:13px;font-weight:700}.calc-h small{display:block;font-weight:400;color:var(--mu);font-size:12px}
+.calc-r{display:flex;gap:8px;align-items:flex-end;margin-top:10px}
+.calc-r label{flex:1;font-size:11.5px;color:var(--mu)}
+.calc-r input{width:100%;height:42px;margin-top:4px;background:var(--s1);border:1px solid var(--ol);border-radius:10px;color:var(--tx);font:500 15px Roboto,system-ui;text-align:right;padding:0 8px}
+.calc-r .btn{height:42px;flex:none;padding:0 14px;font-size:14px;background:var(--s3)}
+.calc p{margin:8px 0 0;font-size:12px;color:var(--mu)}
+
+/* Monitor */
+.v{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(min-width:620px){.v{grid-template-columns:repeat(4,1fr)}}
+.t{background:var(--s1);border:1px solid var(--ol);border-radius:16px;padding:12px 14px;font-size:12px;color:var(--mu)}
+.t b{display:block;font-size:23px;font-weight:700;color:var(--tx);margin-top:2px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.t.wa b{color:var(--wa)}.t.er b{color:var(--er)}.t.ok b{color:var(--ok)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mu);font-weight:700;padding:12px 6px 8px;text-align:right}
+td{padding:9px 6px;border-top:1px solid var(--ol2);text-align:right;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+.msgs div{padding:11px 13px;border-radius:14px;margin-bottom:8px;font-size:13.5px;line-height:1.45;background:var(--s1);border:1px solid var(--ol);border-left:4px solid var(--ol)}
+.m-e{border-left-color:var(--er)!important;background:rgba(242,100,94,.08)!important}
+.m-w{border-left-color:var(--wa)!important;background:rgba(244,183,64,.07)!important}
+.m-i{border-left-color:var(--in)!important}
+.m-o{border-left-color:var(--ok)!important;background:rgba(79,209,139,.06)!important}
+
+/* Empty states */
+.empty{text-align:center;padding:56px 24px 24px;color:var(--mu)}
+.empty .ei{width:72px;height:72px;border-radius:24px;background:var(--s1);border:1px solid var(--ol);display:grid;place-items:center;margin:0 auto 16px}
+.empty b{display:block;color:var(--tx);font-size:17px;margin-bottom:4px}
+.empty .btn{margin-top:18px}
+
+/* Quiz */
+.qtop{display:flex;justify-content:space-between;align-items:center;margin:16px 2px 8px}
+#qh{margin:0;font-size:13px;font-weight:600;color:var(--mu)}
+.prog{height:6px;background:var(--s2);border-radius:999px;overflow:hidden;margin-bottom:14px}.prog i{display:block;height:100%;width:0;background:var(--pr);transition:width .25s}
+#qb2 p{font-size:17px;font-weight:500;line-height:1.5;margin:4px 0 16px}
+.q{display:block;width:100%;min-height:54px;padding:14px 16px;margin:0 0 10px;text-align:left;font-size:15px;color:var(--tx);background:var(--s1);border:1.5px solid var(--ol);border-radius:16px}
+.q.ok{border-color:var(--ok);background:rgba(79,209,139,.1)}.q.bad{border-color:var(--er);background:rgba(242,100,94,.1)}
+#qe .m-i{margin-top:6px}
+
+/* Bottom navigation */
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:30;height:72px;display:flex;background:#0D1528;border-top:1px solid var(--ol2)}
+.nav button{flex:1;background:none;border:0;color:var(--mu);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11.5px;font-weight:600;position:relative}
+.nav .ic{width:60px;height:30px;border-radius:999px;display:grid;place-items:center;transition:background .2s}
+.nav button.on{color:var(--tx)}.nav button.on .ic{background:rgba(53,208,186,.18);color:var(--pr)}
+.bd{position:absolute;top:9px;left:calc(50% + 12px);width:10px;height:10px;border-radius:50%;background:var(--er);border:2px solid #0D1528;display:none}.bd.on{display:block;animation:b 1s infinite}
 </style></head><body>
-<div class="hd"><div><h1>CRRT Simulator</h1><div class="sub">Prismaflex-style virtual ICU session · SCUF · CVVH · CVVHD · CVVHDF · TPE · heparin · regional citrate</div></div>
-<div class="cred">Developed by<b>Dr. Ismail Hassan</b></div></div>
-<div class="tabs" style="margin-bottom:10px"><button id="tc" class="on">Virtual ICU session</button> <button id="tq">Quiz</button></div>
 
-<div id="vc">
-<div id="intake" class="p"><h2>Bed-side: admit a patient</h2>
-<div class="row" style="margin:0 0 10px"><button class="btn" data-c="0">Septic AKI, K⁺ high</button><button class="btn" data-c="1">Cardiorenal, fluid overload</button><button class="btn" data-c="2">TTP – plasma exchange</button></div>
-<div class="g"><div>
-<div class="r"><label>Patient name / ID</label><input type="text" id="nm" value="Case 1"></div>
-<div class="r"><label>Weight (kg)</label><input type="number" id="wt" value="80"></div>
-<div class="r"><label>Haematocrit (%)</label><input type="number" id="hct" value="30"></div>
-<div class="r"><label>Ionised Ca (mmol/L)</label><input type="number" id="ica0" value="1.15" step="0.05"></div>
-<div class="r"><label>Citrate metabolism</label><select id="liv"><option value="0">Normal</option><option value="1">Impaired (liver failure / shock)</option></select></div></div><div>
-<div class="r"><label>Potassium (mmol/L)</label><input type="number" id="k0" value="6.4" step="0.1"></div>
-<div class="r"><label>Urea (mg/dL)</label><input type="number" id="u0" value="150"></div>
-<div class="r"><label>Creatinine (mg/dL)</label><input type="number" id="c0" value="4.5" step="0.1"></div>
-<div class="r"><label>Fluid overload (L)</label><input type="number" id="fo0" value="4" step="0.5"></div>
-<div class="r"><label>Indication</label><select id="ind"><option>AKI with hyperkalaemia</option><option>Fluid overload</option><option>Plasma exchange (TPE)</option></select></div></div></div>
-<button class="btn go" id="start" style="width:100%">Go to the Prismaflex machine</button></div>
+<header class="appbar">
+ <div class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="8" y="3" width="8" height="18" rx="2"/><path d="M10.5 7v10M13.5 7v10M4 19v-5h4M20 5v5h-4"/></svg></div>
+ <div class="ttl"><b>CRRT Simulator</b><span>by Dr. Ismail Hassan</span></div>
+ <span class="stt" id="st2">READY</span>
+</header>
 
-<div id="dev" class="hide">
-<div class="stp" id="stp"></div>
-<div class="px" id="scr"><div class="ph"><span class="pt">Status</span><span class="pi" id="ptl"></span><span class="pc"><span id="rt"></span> <span id="mdl" class="pb"></span> <span class="stt" id="st">SETUP</span> <i id="lt" class="lt"></i></span></div><div id="alb" class="hide"></div>
-<div class="pbody"><div class="pl"><div class="ptabs"><span id="tp" class="on">Prescription</span><span id="ta">Anticoagulation</span></div><div id="plist"></div><button class="adj" id="adj">ADJUST</button></div>
-<div class="prr"><div class="pth">Pressures ( mmHg )</div><div id="pbars"></div><div class="ptabs" style="margin-top:8px"><span id="ti" class="on">Info</span><span id="tt">TMP</span></div><div id="pinfo"></div></div></div>
-<div class="pbtn" id="pbtn"></div></div>
-<div class="g" style="margin-top:10px">
-<div class="p" id="s1"><h2>Step 1 · Select therapy and set</h2><div class="modes" id="modes"></div>
-<div class="r"><label>Prismaflex set<small>minimum patient weight 20 kg (M60) or 30 kg (M100, M150, HF1000, HF1400, TPE 2000)</small></label><select id="set"></select></div>
-<div class="er2" id="e1"></div><button class="btn pr" id="n1" style="width:100%">Load set</button></div>
-<div class="p hide" id="s2"><h2>Step 2 · Hang bags and prime</h2>
-<div class="r"><label>Dialysate bag</label><select id="dca"><option value="1">Calcium-containing (Prismasol 2 / Phoxilium)</option><option value="0">Calcium-free (PrismOcal B22)</option></select></div>
-<div class="r"><label>Replacement bag</label><select id="rca"><option value="1">Calcium-containing (Prismasol / Phoxilium)</option><option value="0">Calcium-free (Biphozyl)</option></select></div>
-<div class="r"><label>PBP bag</label><select id="pbag"><option value="n">Pre-dilution fluid</option><option value="c">Prismocitrate 18/0</option></select></div>
-<div class="sub" id="pm" style="margin:6px 0"></div><div class="row"><button class="btn" id="pk">PRIME (hold key)</button><button class="btn" id="rp">REPRIME</button></div><div class="bag"><i id="prb" style="width:0"></i></div><button class="btn pr" id="n2" style="width:100%;margin-top:8px" disabled>CONTINUE</button></div>
-<div class="p hide" id="s3"><h2>Step 3 · Prescription</h2>
-<div class="r"><label>Blood flow Qb (mL/min)<small>max 450</small></label><input type="number" id="qb" value="200"></div>
-<div class="r"><label>Pre-blood-pump PBP (mL/h)<small>max 8000, ≤ Qb</small></label><input type="number" id="pbp"></div>
-<div class="r"><label id="lpost">Replacement, post (mL/h)<small>max 8000</small></label><input type="number" id="post"></div>
-<div class="r"><label>Dialysate (mL/h)<small>max 8000</small></label><input type="number" id="qd"></div>
-<div class="r"><label>Patient fluid removal (mL/h)</label><input type="number" id="pfr"></div><div class="sub" style="margin:-2px 0 8px">PFR = net hourly order + non-Prismaflex intake − non-Prismaflex output. PBP volume is removed by the effluent pump: do not count it as intake.<br>Net <input id="o1" type="number" value="100" style="width:62px"> + intake <input id="o2" type="number" value="0" style="width:62px"> − output <input id="o3" type="number" value="0" style="width:62px"> <button class="btn" id="pcal" style="padding:4px 10px;font-size:12px;flex:none">Use</button></div>
-<div class="r"><label>Anticoagulation</label><select id="ac"><option value="none">None (straight)</option><option value="hep">Heparin</option><option value="cit">Regional citrate</option></select></div>
-<div class="r" id="rh"><label>Heparin syringe (IU/h)</label><input type="number" id="hr" value="500"></div>
-<div class="r" id="rc"><label>CaCl₂ 136 mmol/L syringe (mL/h)<small>post-filter calcium</small></label><input type="number" id="cai" value="30"></div>
-<div class="er2" id="e3"></div><button class="btn pr" id="n3" style="width:100%">ENTER</button></div>
-<div class="p hide" id="s4"><h2>Step 4 · Review and connect</h2><div class="sub" style="margin-bottom:8px">Press CONTINUE if settings are correct. Check: access and return clamps open, lines de-aired, bags hung, syringe loaded, prescription confirmed.</div><button class="btn go" id="n4" style="width:100%">CONTINUE: connect patient and START</button></div>
-<div class="p hide" id="s5"><h2>Run controls</h2><div class="r"><label>Speed</label><select id="sp"><option value="1">1× real time</option><option value="60" selected>60× (1 s = 1 min)</option><option value="600">600× (1 s = 10 min)</option></select></div>
-<div class="r"><label>Inject fault<small>instructor</small></label><select id="flt"><option value="">None</option><option value="acc">Access extremely negative (catheter on vessel wall)</option><option value="kink">Return extremely positive (kinked return)</option><option value="adis">Access disconnection (pressure zero)</option><option value="rdis">Return disconnection (pressure zero)</option><option value="fclamp">Filter extremely positive (clamped line)</option><option value="chkA">Access pressure drifts (Check Access)</option><option value="chkR">Return pressure drifts up (Check Return)</option><option value="rdrop">Return pressure dropping</option><option value="air">Air in blood</option><option value="bld">Blood leak detected</option><option value="eobs">Effluent line obstructed</option><option value="robs">Replacement/PBP line clamped</option></select></div><div class="row"><button class="btn go" id="go">CONTINUE</button><button class="btn no" id="stop">STOP</button></div><div class="row"><button class="btn" id="chg">Change settings</button><button class="btn" id="back">New patient</button></div></div>
-<div class="p"><h2>Patient response</h2><div class="v" id="labs"></div><table style="margin-top:8px" id="tr"></table></div>
-<div class="p"><h2>Clinical tips &amp; alerts</h2><div class="msgs" id="msgs"></div></div></div></div></div>
+<!-- PATIENT -->
+<section id="v-patient" class="view act">
+ <div class="hero"><h2>Admit a patient</h2><p>Pick a teaching case or enter your own values.</p></div>
+ <div class="sec">Teaching cases</div>
+ <div class="cases">
+  <button class="case sel" data-c="0"><span class="ci" style="background:rgba(242,100,94,.15);color:#F2645E">K⁺</span><div><b>Septic AKI</b><span>Hyperkalaemia · 80 kg · K⁺ 6.4</span></div></button>
+  <button class="case" data-c="1"><span class="ci" style="background:rgba(90,169,255,.15);color:#5AA9FF">H₂O</span><div><b>Cardiorenal syndrome</b><span>Fluid overload 9 L · 95 kg</span></div></button>
+  <button class="case" data-c="2"><span class="ci" style="background:rgba(181,123,255,.15);color:#B57BFF">TPE</span><div><b>TTP</b><span>Therapeutic plasma exchange · 65 kg</span></div></button>
+ </div>
+ <div class="sec">Patient</div>
+ <div class="card">
+  <div class="r"><label>Name / ID</label><input type="text" id="nm" value="Case 1"></div>
+  <div class="r"><label>Weight<small>kg</small></label><input type="number" inputmode="decimal" id="wt" value="80"></div>
+  <div class="r"><label>Haematocrit<small>%</small></label><input type="number" inputmode="decimal" id="hct" value="30"></div>
+  <div class="r"><label>Ionised calcium<small>mmol/L</small></label><input type="number" inputmode="decimal" id="ica0" value="1.15" step="0.05"></div>
+  <div class="r"><label>Citrate metabolism</label><select id="liv"><option value="0">Normal</option><option value="1">Impaired (liver failure / shock)</option></select></div>
+ </div>
+ <div class="sec">Labs &amp; indication</div>
+ <div class="card">
+  <div class="r"><label>Potassium<small>mmol/L</small></label><input type="number" inputmode="decimal" id="k0" value="6.4" step="0.1"></div>
+  <div class="r"><label>Urea<small>mg/dL</small></label><input type="number" inputmode="decimal" id="u0" value="150"></div>
+  <div class="r"><label>Creatinine<small>mg/dL</small></label><input type="number" inputmode="decimal" id="c0" value="4.5" step="0.1"></div>
+  <div class="r"><label>Fluid overload<small>L</small></label><input type="number" inputmode="decimal" id="fo0" value="4" step="0.5"></div>
+  <div class="r"><label>Indication</label><select id="ind"><option>AKI with hyperkalaemia</option><option>Fluid overload</option><option>Plasma exchange (TPE)</option></select></div>
+ </div>
+ <button class="btn pr full mt" id="start">Connect to the machine →</button>
+ <p class="f">Developed by Dr. Ismail Hassan for education and training only. This is not a medical device and is not affiliated with or endorsed by Baxter. Screens are Prismaflex-style, not exact reproductions. Flow limits follow published Prismaflex specifications; pressures, clotting, calcium and lab responses are simplified models. Always follow your unit protocol and the manufacturer's operator's manual.</p>
+</section>
 
-<div id="qz" class="hide"><div class="p"><h2 id="qh"></h2><div id="qb2"></div><div id="qe" class="msgs"></div><div class="row"><button class="btn pr" id="qn">Next</button></div></div></div>
-<p class="f">Developed by Dr. Ismail Hassan for education and training only. This is not a medical device and is not affiliated with or endorsed by Baxter. Screens are Prismaflex-style, not exact reproductions. Flow limits follow published Prismaflex specifications; pressures, clotting, calcium and lab responses are simplified models. Always follow your unit protocol and the manufacturer's operator's manual.</p>
+<!-- MACHINE -->
+<section id="v-machine" class="view">
+ <div id="mEmpty" class="empty"><div class="ei"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#35D0BA" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="3" width="16" height="12" rx="2"/><path d="M8 21h8M12 15v6M7 9h2l1.5-3 3 6 1.5-3h2"/></svg></div><b>No patient connected</b>Admit a patient to set up the circuit.<br><button class="btn pr" onclick="nav('patient')">Admit a patient</button></div>
+ <div id="dev" class="hide">
+  <div class="stp" id="stp"></div>
+  <div class="px" id="scr">
+   <div class="ph"><div class="ph1"><span class="pi" id="ptl"></span><span class="stt" id="st">SETUP</span><i id="lt" class="lt"></i></div><div class="ph2"><span id="mdl" class="pb"></span><span id="rt"></span></div></div>
+   <div id="alb" class="hide"></div>
+   <div class="pbody">
+    <div class="pl"><div class="ptabs"><span id="tp" class="on">Prescription</span><span id="ta">Anticoagulation</span></div><div id="plist"></div><button class="adj" id="adj">ADJUST</button></div>
+    <div class="prr"><div class="pth">Pressures · mmHg</div><div id="pbars"></div><div class="ptabs"><span id="ti" class="on">Info</span><span id="tt">TMP trend</span></div><div id="pinfo"></div></div>
+   </div>
+   <div class="pbtn" id="pbtn"></div>
+  </div>
+
+  <div class="card pad" id="s1"><h4>Select therapy and set</h4><div class="sub">Choose the modality, then load a filter set.</div>
+   <div class="modes" id="modes"></div>
+   <div class="r"><label>Prismaflex set<small>Minimum patient weight 20 kg (M60) or 30 kg (M100, M150, HF1000, HF1400, TPE 2000)</small></label><select id="set"></select></div>
+   <div class="er2" id="e1"></div><button class="btn pr full mt" id="n1">Load set</button></div>
+
+  <div class="card pad hide" id="s2"><h4>Hang bags and prime</h4><div class="sub">Match the bags to the anticoagulation plan, then prime the circuit.</div>
+   <div class="r"><label>Dialysate bag</label><select id="dca"><option value="1">Calcium-containing (Prismasol 2 / Phoxilium)</option><option value="0">Calcium-free (PrismOcal B22)</option></select></div>
+   <div class="r"><label>Replacement bag</label><select id="rca"><option value="1">Calcium-containing (Prismasol / Phoxilium)</option><option value="0">Calcium-free (Biphozyl)</option></select></div>
+   <div class="r"><label>PBP bag</label><select id="pbag"><option value="n">Pre-dilution fluid</option><option value="c">Prismocitrate 18/0</option></select></div>
+   <div class="sub" id="pm"></div><div class="bag"><i id="prb" style="width:0"></i></div>
+   <div class="row"><button class="btn" id="pk">Hold to PRIME</button><button class="btn ghost" id="rp">Reprime</button></div>
+   <button class="btn pr full mt" id="n2" disabled>Continue</button></div>
+
+  <div class="card pad hide" id="s3"><h4>Prescription</h4><div class="sub">Set flows and anticoagulation, then press Enter.</div>
+   <div class="r"><label>Blood flow (Qb)<small>mL/min · max 450</small></label><input type="number" inputmode="decimal" id="qb" value="200"></div>
+   <div class="r"><label>Pre-blood pump (PBP)<small>mL/h · max 8000, ≤ Qb</small></label><input type="number" inputmode="decimal" id="pbp"></div>
+   <div class="r"><label id="lpost">Replacement, post<small>mL/h · max 8000</small></label><input type="number" inputmode="decimal" id="post"></div>
+   <div class="r"><label>Dialysate<small>mL/h · max 8000</small></label><input type="number" inputmode="decimal" id="qd"></div>
+   <div class="r"><label>Patient fluid removal (PFR)<small>mL/h</small></label><input type="number" inputmode="decimal" id="pfr"></div>
+   <div class="calc"><div class="calc-h">PFR helper<small>Net hourly order + other intake − other output</small></div>
+    <div class="calc-r"><label>Net<input id="o1" type="number" inputmode="decimal" value="100"></label><label>+ Intake<input id="o2" type="number" inputmode="decimal" value="0"></label><label>− Output<input id="o3" type="number" inputmode="decimal" value="0"></label><button class="btn" id="pcal">Use</button></div>
+    <p>PBP volume is removed by the effluent pump: do not count it as intake.</p></div>
+   <div class="r"><label>Anticoagulation</label><select id="ac"><option value="none">None (straight)</option><option value="hep">Heparin</option><option value="cit">Regional citrate</option></select></div>
+   <div class="r" id="rh"><label>Heparin syringe<small>IU/h</small></label><input type="number" inputmode="decimal" id="hr" value="500"></div>
+   <div class="r" id="rc"><label>CaCl₂ 136 mmol/L syringe<small>mL/h · post-filter calcium</small></label><input type="number" inputmode="decimal" id="cai" value="30"></div>
+   <div class="er2" id="e3"></div><button class="btn pr full mt" id="n3">Enter</button></div>
+
+  <div class="card pad hide" id="s4"><h4>Review and connect</h4><div class="sub">Confirm before starting: access and return clamps open, lines de-aired, bags hung, syringe loaded, prescription checked.</div><button class="btn go full mt" id="n4">Connect patient and START</button></div>
+
+  <div class="card pad hide" id="s5"><h4>Run controls</h4>
+   <div class="r"><label>Simulation speed</label><select id="sp"><option value="1">1× real time</option><option value="60" selected>60× (1 s = 1 min)</option><option value="600">600× (1 s = 10 min)</option></select></div>
+   <div class="r"><label>Inject fault<small>Instructor mode</small></label><select id="flt"><option value="">None</option><option value="acc">Access extremely negative (catheter on vessel wall)</option><option value="kink">Return extremely positive (kinked return)</option><option value="adis">Access disconnection (pressure zero)</option><option value="rdis">Return disconnection (pressure zero)</option><option value="fclamp">Filter extremely positive (clamped line)</option><option value="chkA">Access pressure drifts (Check Access)</option><option value="chkR">Return pressure drifts up (Check Return)</option><option value="rdrop">Return pressure dropping</option><option value="air">Air in blood</option><option value="bld">Blood leak detected</option><option value="eobs">Effluent line obstructed</option><option value="robs">Replacement/PBP line clamped</option></select></div>
+   <div class="row"><button class="btn go" id="go">Continue</button><button class="btn no" id="stop">Stop</button></div>
+   <div class="row"><button class="btn" id="chg">Change settings</button><button class="btn ghost" id="back">New patient</button></div></div>
+ </div>
+</section>
+
+<!-- MONITOR -->
+<section id="v-monitor" class="view">
+ <div id="monEmpty" class="empty"><div class="ei"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#35D0BA" stroke-width="1.8" stroke-linecap="round"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg></div><b>Nothing to monitor yet</b>Labs, trends and clinical guidance appear once a patient is connected.</div>
+ <div id="mon" class="hide">
+  <div class="hero"><h2>Patient monitor</h2><p>Live response to the current prescription.</p></div>
+  <div class="sec">Labs</div><div class="v" id="labs"></div>
+  <div class="sec">Hourly trend</div><div class="card"><table id="tr"></table></div>
+  <div class="sec">Clinical guidance</div><div class="msgs" id="msgs"></div>
+ </div>
+</section>
+
+<!-- QUIZ -->
+<section id="v-quiz" class="view">
+ <div id="qz">
+  <div class="hero"><h2>Knowledge check</h2><p>Board-style CRRT and Prismaflex questions.</p></div>
+  <div class="qtop"><h3 id="qh"></h3></div>
+  <div class="prog"><i id="qbar"></i></div>
+  <div id="qb2"></div><div id="qe" class="msgs"></div>
+  <button class="btn pr full mt" id="qn">Next question</button>
+ </div>
+</section>
+
+<nav class="nav">
+ <button data-v="patient" class="on"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></span>Patient</button>
+ <button data-v="machine"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="3" width="16" height="12" rx="2"/><path d="M8 21h8M12 15v6"/></svg></span>Machine<i class="bd" id="bdg"></i></button>
+ <button data-v="monitor"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg></span>Monitor</button>
+ <button data-v="quiz"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17.5v.01"/></svg></span>Quiz</button>
+</nav>
 <script>
+
 const $=id=>document.getElementById(id),v=id=>Math.max(0,parseFloat($(id).value)||0);
 const MD={SCUF:{post:0,qd:0},CVVH:{post:1,qd:0},CVVHD:{post:0,qd:1},CVVHDF:{post:1,qd:1},TPE:{post:1,qd:0}};
 const D={SCUF:[0,0,0,200],CVVH:[0,2000,0,100],CVVHD:[0,0,2000,100],CVVHDF:[500,1000,1000,100],TPE:[0,1200,0,0]};
@@ -142,13 +280,13 @@ const SETS={M60:[.6,20,10],M100:[.9,30,10],M150:[1.5,30,10],HF1000:[1.1,30,75],H
 const CASES=[[80,30,6.4,150,4.5,4,1.15,0,0],[95,34,5.2,90,2.8,9,1.15,1,0],[65,36,4.1,30,.9,0,1.15,2,0]];
 const STEPS=['Therapy & set','Bags & prime','Prescription','Connect','Run'];
 let tab='p',tab2='i',note='',mode='CVVH',run=false,T=0,S,P,stage=1,lastH=0;
-function fill(i){const c=CASES[i];['wt','hct','k0','u0','c0','fo0','ica0'].forEach((k,j)=>$(k).value=c[j]);$('ind').selectedIndex=c[7];$('liv').value=c[8];$('nm').value='Case '+(i+1)}
+function fill(i){const c=CASES[i];['wt','hct','k0','u0','c0','fo0','ica0'].forEach((k,j)=>$(k).value=c[j]);$('ind').selectedIndex=c[7];$('liv').value=c[8];$('nm').value='Case '+(i+1);document.querySelectorAll('.case').forEach(b=>b.classList.toggle('sel',+b.dataset.c===i))}
 document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>fill(+b.dataset.c));
 function go(n){stage=n;['s1','s2','s3','s4','s5'].forEach((s,i)=>$(s).classList.toggle('hide',i+1!==n));
- $('stp').innerHTML=STEPS.map((s,i)=>`<span class="${i+1===n?'on':''}">${i+1}. ${s}</span>`).join('');$('rh').classList.toggle('hide',$('ac').value!=='hep');$('rc').classList.toggle('hide',$('ac').value!=='cit');draw()}
+ $('stp').innerHTML=STEPS.map((s,i)=>`<span class="${i+1<n?'dn':i+1===n?'on':''}"><i>${i+1<n?'✓':i+1}</i>${s}</span>`).join('');$('rh').classList.toggle('hide',$('ac').value!=='hep');$('rc').classList.toggle('hide',$('ac').value!=='cit');draw()}
 $('start').onclick=()=>{TT=0;P={nm:$('nm').value||'Patient',wt:v('wt')||70,hct:v('hct'),k:v('k0'),u:v('u0'),c:v('c0'),fo:v('fo0'),ica:v('ica0')||1.15,liv:+$('liv').value};
- $('intake').classList.add('hide');$('dev').classList.remove('hide');setMode($('ind').selectedIndex==2?'TPE':'CVVH');go(1)};
-$('back').onclick=()=>{run=false;$('dev').classList.add('hide');$('intake').classList.remove('hide')};
+ ['mEmpty','monEmpty'].forEach(x=>$(x).classList.add('hide'));['dev','mon'].forEach(x=>$(x).classList.remove('hide'));setMode($('ind').selectedIndex==2?'TPE':'CVVH');go(1);nav('machine')};
+$('back').onclick=()=>{run=false;draw();nav('patient')};
 function newSet(){S={pb:0,dia:0,g:[],stp:0,live:0,opA:null,opR:null,opT:-9,nt:10/60,dly:0,clot:0,eff:0,rep:0,pfr:0,hep:0,ca:0,var:0,blood:0,air:0,bldn:0,ovr:0,mute:false,hb:[],k:P.k,u:P.u,c:P.c,fo:P.fo,ic:P.ica,h:[]};T=0;run=false;lastH=0}
 function setMode(m){mode=m;const d=D[m];['pbp','post','qd','pfr'].forEach((k,i)=>$(k).value=d[i]);$('post').disabled=!MD[m].post;$('qd').disabled=!MD[m].qd;
  $('qb').value=m==='TPE'?120:200;$('ac').value=m==='TPE'?'hep':'none';
@@ -254,10 +392,10 @@ function ui(AL){const top=AL[0],al=!!top,sv=al&&(top.l==='w'||top.l==='m'),b=$('
  $('lt').className='lt '+(al?(sv?'r':top.l==='c'?'yf':'y'):(S.ovr>Date.now()||!run)?'y':'g');lv=al?top.l:'';const sy=AL.some(x=>x.id==='syr');
  const keys=al?[['mute','MUTE'],['ovr','OVERRIDE'],['ret','RETEST'],['con','CONTINUE'],['exa','EXAMINE ALARMS'],['new','NEW SET'],sy?['syr','CHANGE SYRINGE']:['clamp','OPEN CLAMP']]:(S.stp&&!run)?[['res','RESUME'],['new','CHANGE SET'],['rec','RECIRCULATE'],['end','END TREATMENT']]:[['stop','STOP'],['bags','CHANGE BAGS']].concat($('ac').value==='none'?[]:[['syr','CHANGE SYRINGE']],[['cha','ADJUST CHAMBER'],['sys','SYSTEM TOOLS'],['his','HISTORY'],['hlp','HELP']],(stage===5&&T>=S.nt&&T<S.nt+3/60)?[['dly','DELAY TEST']]:[]);
  const h=keys.map(k=>`<button data-k="${k[0]}">${k[1]}</button>`).join('');if(h!==lastBtn){lastBtn=h;$('pbtn').innerHTML=h}
- const key=al?top.id:'';if(key!==lastTop){lastTop=key;S.mute=false;if(al&&lv!=='a')beep()}}
+ const key=al?top.id:'';if(key!==lastTop){lastTop=key;S.mute=false;if(al&&lv!=='a')beep()}const s2=$('st2');s2.className=$('st').className;s2.textContent=$('st').textContent;$('bdg').classList.toggle('on',al&&top.l!=='a')}
 setInterval(()=>{if(lv&&lv!=='a'&&S&&!S.mute)beep()},3000);
 const T2=t=>{tab2=t;note='';draw()};
-$('tp').onclick=()=>{tab='p';draw()};$('ta').onclick=()=>{tab='a';draw()};$('ti').onclick=()=>T2('i');$('tt').onclick=()=>T2('t');$('adj').onclick=()=>{run=false;S.stp=1;go(3)};
+const sw=(a,b)=>{$(a).classList.add('on');$(b).classList.remove('on')};$('tp').onclick=()=>{tab='p';sw('tp','ta');draw()};$('ta').onclick=()=>{tab='a';sw('ta','tp');draw()};$('ti').onclick=()=>{sw('ti','tt');T2('i')};$('tt').onclick=()=>{sw('tt','ti');T2('t')};$('adj').onclick=()=>{run=false;S.stp=1;go(3)};
 $('flt').addEventListener('change',()=>{S.air=0;S.bldn=0});$('qb').addEventListener('change',()=>{if(S&&S.live)opSet()});
 const keep=()=>{const o=S;newSet();Object.assign(S,{k:o.k,u:o.u,c:o.c,fo:o.fo-o.pfr/1000,ic:o.ic})};
 $('pbtn').onclick=e=>{const k=e.target.dataset.k;if(!k)return;note='';tab2='i';const c=calc();
@@ -288,11 +426,14 @@ Q.push(['Typical access pressure on Prismaflex is:',['−50 to −150 mmHg','+10
 Q.push(['Which pressure limit triggers Warning: Access Extremely Negative by default?',['−250 mmHg (or 150 mmHg below the operating point)','−50 mmHg','0 mmHg','+300 mmHg'],0,'The manufacturer extreme limit is −250 mmHg, and access also alarms when it falls 150 mmHg below its operating point.'],['The set blood flow is 200 mL/min and PBP is 600 mL/h. What blood pump speed does Prismaflex use?',['210 mL/min','200 mL/min','190 mL/min','600 mL/min'],0,'The blood pump compensates for PBP: QBP = Qb + Qpbp = 200 + 10 = 210 mL/min.'],['A Caution: Flow Problem alarm appears. What is the correct response?',['Find and fix the cause, then press CONTINUE','Press CONTINUE immediately','Increase Qb','Stop the blood pump'],0,'The fluid pumps stop while blood keeps circulating. Pressing CONTINUE without fixing the cause can cause incorrect patient weight loss or gain.']);
 let qi=0,sc=0,done=0;
 function showQ(){const q=Q[qi];$('qh').textContent='Question '+(qi+1)+' of '+Q.length+' · score '+sc;$('qe').innerHTML='';
- $('qb2').innerHTML='<p>'+q[0]+'</p>';q[1].forEach((o,i)=>{const b=document.createElement('button');b.className='q';b.textContent=o;b.onclick=()=>ans(i,b);$('qb2').appendChild(b)});$('qn').textContent=qi==Q.length-1?'Restart':'Next';done=0}
+ $('qb2').innerHTML='<p>'+q[0]+'</p>';q[1].forEach((o,i)=>{const b=document.createElement('button');b.className='q';b.textContent=o;b.onclick=()=>ans(i,b);$('qb2').appendChild(b)});$('qn').textContent=qi==Q.length-1?'Restart quiz':'Next question';done=0;$('qbar').style.width=(qi/Q.length*100)+'%'}
 function ans(i,b){if(done)return;done=1;const q=Q[qi];if(i==q[2]){sc++;b.classList.add('ok')}else{b.classList.add('bad');$('qb2').children[q[2]+1].classList.add('ok')}
- $('qe').innerHTML='<div class="m-i">'+q[3]+'</div>';$('qh').textContent='Question '+(qi+1)+' of '+Q.length+' · score '+sc}
+ $('qe').innerHTML='<div class="m-i"><b>Explanation</b><br>'+q[3]+'</div>';$('qbar').style.width=((qi+1)/Q.length*100)+'%';$('qh').textContent='Question '+(qi+1)+' of '+Q.length+' · score '+sc}
 $('qn').onclick=()=>{if(qi==Q.length-1){qi=0;sc=0}else qi++;showQ()};
-$('tc').onclick=()=>{$('vc').classList.remove('hide');$('qz').classList.add('hide');$('tc').classList.add('on');$('tq').classList.remove('on')};
-$('tq').onclick=()=>{$('qz').classList.remove('hide');$('vc').classList.add('hide');$('tq').classList.add('on');$('tc').classList.remove('on')};
+let cur='patient';
+function nav(v){cur=v;document.querySelectorAll('.view').forEach(e=>e.classList.toggle('act',e.id==='v-'+v));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));window.scrollTo(0,0)}
+document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>nav(b.dataset.v));
+window.appBack=()=>{if(cur!=='patient'){nav('patient');return true}return false};
 showQ();
+
 </script></body></html>
