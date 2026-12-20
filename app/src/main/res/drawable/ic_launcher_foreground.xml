@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hemofilter cartridge with blood lines in and out -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- blood in (bottom left) -->
+    <path android:strokeColor="#EE5A5A" android:strokeWidth="4" android:strokeLineCap="round"
+        android:fillColor="#00000000" android:pathData="M34,80 V62 Q34,56 40,56 H44" />
+    <!-- blood out (top right) -->
+    <path android:strokeColor="#EE5A5A" android:strokeWidth="4" android:strokeLineCap="round"
+        android:fillColor="#00000000" android:pathData="M64,52 H68 Q74,52 74,46 V28" />
+    <!-- filter body -->
+    <path android:fillColor="#2FC4B2" android:pathData="M46,36 H62 Q64,36 64,38 V70 Q64,72 62,72 H46 Q44,72 44,70 V38 Q44,36 46,36 Z" />
+    <!-- fibres -->
+    <path android:strokeColor="#0B1A26" android:strokeWidth="1.6" android:fillColor="#00000000"
+        android:pathData="M50,40 V68 M54,40 V68 M58,40 V68" />
+    <!-- caps -->
+    <path android:fillColor="#E8F2F8" android:pathData="M42,30 H66 V36 H42 Z M42,72 H66 V78 H42 Z" />
+</vector>

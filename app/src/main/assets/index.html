@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>CRRT Simulator – Prismaflex-style virtual ICU trainer</title>
+<style>
+
+:root{color-scheme:dark;--bg:#09151f;--pn:#10283a;--ln:#264a63;--tx:#e8f2f8;--mu:#8fb0c4;--ac:#2fc4b2;--wa:#f2b134;--er:#ee5a5a;--ok:#5fd08a;--bl:#d9534f;--bx:#0b1a26;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 "Segoe UI",system-ui,Arial,sans-serif;padding:10px;max-width:1100px;margin:auto}
+h1{font-size:18px;margin:0}h2{font-size:13px;margin:0 0 8px;color:var(--ac);font-weight:600}.sub{color:var(--mu);font-size:12px}
+.hd{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.tabs button,.modes button{padding:9px 14px;background:var(--pn);color:var(--tx);border:1px solid var(--ln);border-radius:6px;font-weight:600;cursor:pointer;font-size:14px}
+.tabs button.on,.modes button.on{background:var(--ac);color:#04231f;border-color:var(--ac)}
+.modes{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.modes button{flex:1;min-width:60px}
+.p{background:var(--pn);border:1px solid var(--ln);border-radius:8px;padding:12px;margin-bottom:10px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px}
+.r{display:grid;grid-template-columns:1fr 100px;gap:8px;align-items:center;margin-bottom:8px}.r label{color:var(--mu);font-size:13px}.r small{display:block;color:#6d8da1;font-size:11px}
+input[type=number],input[type=text],select{width:100%;padding:7px;background:var(--bx);color:var(--tx);border:1px solid var(--ln);border-radius:5px;font-size:15px}
+input[type=number]{text-align:right}input:disabled{opacity:.3}
+.btn{padding:12px 16px;border:0;border-radius:6px;font-weight:700;font-size:15px;cursor:pointer;color:#fff;background:#33566e}.btn.go{background:#1f7a4d}.btn.no{background:#a33}.btn.pr{background:var(--ac);color:#04231f}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.row .btn{flex:1}
+.scr{background:#050e15;border:3px solid #35566b;border-radius:10px;padding:8px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:6px;background:#12364d;border-radius:5px;padding:6px 10px;font-weight:700;margin-bottom:8px;flex-wrap:wrap}
+.stt{padding:3px 10px;border-radius:4px;background:#33566e}.stt.run{background:#1f7a4d}.stt.alm{background:var(--er);animation:b 1s infinite}.stt.wrn{background:#8a6410}@keyframes b{50%{opacity:.5}}
+.fl{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:6px}
+.t{background:var(--bx);border:1px solid var(--ln);border-radius:6px;padding:6px 8px;text-align:center;font-size:12px;color:var(--mu)}.t b{display:block;font-size:18px;color:var(--tx);font-variant-numeric:tabular-nums}
+.t.dis{opacity:.28}.t.wa b{color:var(--wa)}.t.er b{color:var(--er)}.t.ok b{color:var(--ok)}
+.circ{display:flex;align-items:center;gap:4px;margin:8px 0;overflow-x:auto;padding-bottom:4px}.circ .t{min-width:92px;flex:1}.ar{color:var(--bl);font-size:18px}
+.sp{width:26px;height:26px;border:4px solid #3a6179;border-top-color:var(--ac);border-radius:50%;margin:0 auto 3px}.run .sp{animation:s .8s linear infinite}@keyframes s{to{transform:rotate(360deg)}}
+.flt{border:2px solid var(--ac);background:#0f3b44}
+.bag{height:6px;background:#1a3446;border-radius:3px;margin-top:4px;overflow:hidden}.bag i{display:block;height:100%;background:var(--ac)}
+.v{display:grid;grid-template-columns:1fr 1fr;gap:6px}.msgs div{padding:6px 8px;border-radius:5px;margin-bottom:5px;font-size:13px}
+.m-e{background:#4a1c1c;border-left:4px solid var(--er)}.m-w{background:#44350f;border-left:4px solid var(--wa)}.m-i{background:#16384a;border-left:4px solid var(--ac)}.m-o{background:#16402b;border-left:4px solid var(--ok)}
+.q{padding:10px;border:1px solid var(--ln);border-radius:6px;margin:6px 0;cursor:pointer;background:var(--bx);width:100%;text-align:left;color:var(--tx);font-size:15px}.q.ok{border-color:var(--ok);background:#16402b}.q.bad{border-color:var(--er);background:#4a1c1c}
+.f{font-size:11px;color:var(--mu);margin-top:12px;border-top:1px solid var(--ln);padding-top:8px}
+.hide{display:none}table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:4px 6px;border-bottom:1px solid var(--ln);text-align:right}th:first-child,td:first-child{text-align:left}
+
+.cred{font-size:12px;color:var(--mu);text-align:right}.cred b{color:var(--tx);font-size:14px;display:block}
+.stp{display:flex;gap:4px;margin-bottom:10px}.stp span{flex:1;text-align:center;padding:6px 2px;font-size:11px;background:var(--bx);border-radius:4px;color:var(--mu)}.stp .on{background:var(--ac);color:#04231f;font-weight:700}
+.er2{color:var(--er);font-size:12px;margin:2px 0 6px}.sy{height:8px;background:#1a3446;border-radius:4px;margin-top:4px;overflow:hidden}.sy i{display:block;height:100%;background:var(--wa)}
+.px{background:#dfe9f0;border:4px solid #b9c4cc;border-radius:10px;overflow:hidden;color:#fff;font-family:Arial,sans-serif}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;background:linear-gradient(#e8f1f8,#aecbe0);color:#10304a;padding:5px 10px}.pt{font-weight:700;font-size:18px}.pi{font-size:11px;line-height:1.2}.pc{font-size:12px;display:flex;gap:6px;align-items:center}.pb{background:#10304a;color:#fff;padding:2px 8px;border-radius:3px;font-weight:700}
+.pbody{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px;background:#dfe9f0}@media(max-width:560px){.pbody{grid-template-columns:1fr}}
+.pl,.prr{background:#000;border-radius:4px;padding:0 0 8px;min-height:280px;display:flex;flex-direction:column}.ptabs{display:flex}.ptabs span{flex:1;text-align:center;padding:5px;background:#2f6aa3;font-weight:700;font-size:13px;cursor:pointer}.ptabs .on{background:#000;border-top:2px solid #6fa9d8}
+.pr1{display:flex;justify-content:space-between;padding:3px 10px;font-size:13px}.pr1.gap{margin-top:14px}.pr1 b{font-weight:400;font-variant-numeric:tabular-nums}
+.adj{align-self:flex-end;margin:10px 10px 0;background:#3a75ad;color:#fff;border:1px solid #9cc;border-radius:10px;padding:8px 14px;font-weight:700;cursor:pointer}
+.pth{text-align:center;font-weight:700;background:#2f6aa3;padding:4px;font-size:13px}.pbr{display:grid;grid-template-columns:62px 1fr;align-items:center;padding:4px 8px;font-size:12px;line-height:1.1}
+.bar2{position:relative;height:16px;border-radius:2px;background:linear-gradient(90deg,#d33 0 12%,#e6d84a 12% 30%,#4c4 30% 80%,#e6d84a 80% 90%,#d33 90%);margin-bottom:12px}.bar2 i{position:absolute;top:-3px;width:10px;height:22px;background:#000;border:1px solid #fff;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);transform:translateX(-50%)}.bar2 em{position:absolute;top:18px;font-size:10px;font-style:normal;color:#ccc}
+#pinfo{padding:8px 10px;font-size:13px;background:#0a1620;margin:0 6px;border-radius:3px;min-height:64px}
+.pbtn{display:flex;gap:4px;padding:6px;background:#dfe9f0}.pbtn button{flex:1;background:#3a75ad;color:#fff;border:1px solid #7fb;border-radius:8px;padding:8px 2px;font-size:10px;font-weight:700;cursor:pointer}
+.alb{padding:6px 10px;font-weight:700;font-size:14px}.alw{background:#c0272d;color:#fff;animation:b 1s infinite}.alc{background:#e0a81c;color:#000}
+.lt{display:inline-block;width:12px;height:12px;border-radius:50%;background:#456}.lt.g{background:#3c3}.lt.y{background:#ee3}.lt.r{background:#e33}
+.lt.yf{background:#ee3;animation:b 1s infinite}.lt.r{animation:b 1s infinite}
+.sh{display:inline-block;width:12px;height:12px;vertical-align:-1px;margin-right:4px}.sh.circ{background:#ee3;border-radius:50%}.sh.tri{background:#fff;clip-path:polygon(50% 0,100% 100%,0 100%)}.sh.sq{background:#3c3}.sh.oct{background:#b6d;clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%)}
+
+/* ---- Android app: phone-optimized layout ---- */
+html{-webkit-text-size-adjust:100%}
+button,.ptabs span{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#pk{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+@media(max-width:600px){
+ body{padding:8px;font-size:14px}
+ h1{font-size:17px}
+ .hd{align-items:flex-start}.cred{text-align:left}
+ .tabs{display:flex;gap:6px}.tabs button{flex:1;padding:11px 6px}
+ .g{grid-template-columns:1fr}
+ .p{padding:10px}
+ .r{grid-template-columns:1fr 96px}
+ .r:has(select){grid-template-columns:1fr}
+ input[type=number],input[type=text],select{font-size:16px;padding:9px 7px}
+ .btn{padding:13px 10px}
+ .row .btn{min-width:46%}
+ #intake .row .btn{min-width:100%}
+ .modes button{padding:11px 4px;min-width:52px}
+ .stp{gap:3px}.stp span{font-size:10px;padding:6px 1px;line-height:1.2}
+ .px{border-width:2px}.pbody{padding:4px;gap:4px}
+ .pl,.prr{min-height:0}
+ .pt{font-size:15px}
+ .pbtn{flex-wrap:wrap}.pbtn button{flex:1 1 30%;font-size:11px;padding:11px 2px}
+ .adj{padding:10px 18px}
+ .t b{font-size:17px}
+ .msgs div{font-size:13.5px}
+ .q{padding:12px}
+}
+</style></head><body>
+<div class="hd"><div><h1>CRRT Simulator</h1><div class="sub">Prismaflex-style virtual ICU session · SCUF · CVVH · CVVHD · CVVHDF · TPE · heparin · regional citrate</div></div>
+<div class="cred">Developed by<b>Dr. Ismail Hassan</b></div></div>
+<div class="tabs" style="margin-bottom:10px"><button id="tc" class="on">Virtual ICU session</button> <button id="tq">Quiz</button></div>
+
+<div id="vc">
+<div id="intake" class="p"><h2>Bed-side: admit a patient</h2>
+<div class="row" style="margin:0 0 10px"><button class="btn" data-c="0">Septic AKI, K⁺ high</button><button class="btn" data-c="1">Cardiorenal, fluid overload</button><button class="btn" data-c="2">TTP – plasma exchange</button></div>
+<div class="g"><div>
+<div class="r"><label>Patient name / ID</label><input type="text" id="nm" value="Case 1"></div>
+<div class="r"><label>Weight (kg)</label><input type="number" id="wt" value="80"></div>
+<div class="r"><label>Haematocrit (%)</label><input type="number" id="hct" value="30"></div>
+<div class="r"><label>Ionised Ca (mmol/L)</label><input type="number" id="ica0" value="1.15" step="0.05"></div>
+<div class="r"><label>Citrate metabolism</label><select id="liv"><option value="0">Normal</option><option value="1">Impaired (liver failure / shock)</option></select></div></div><div>
+<div class="r"><label>Potassium (mmol/L)</label><input type="number" id="k0" value="6.4" step="0.1"></div>
+<div class="r"><label>Urea (mg/dL)</label><input type="number" id="u0" value="150"></div>
+<div class="r"><label>Creatinine (mg/dL)</label><input type="number" id="c0" value="4.5" step="0.1"></div>
+<div class="r"><label>Fluid overload (L)</label><input type="number" id="fo0" value="4" step="0.5"></div>
+<div class="r"><label>Indication</label><select id="ind"><option>AKI with hyperkalaemia</option><option>Fluid overload</option><option>Plasma exchange (TPE)</option></select></div></div></div>
+<button class="btn go" id="start" style="width:100%">Go to the Prismaflex machine</button></div>
+
+<div id="dev" class="hide">
+<div class="stp" id="stp"></div>
+<div class="px" id="scr"><div class="ph"><span class="pt">Status</span><span class="pi" id="ptl"></span><span class="pc"><span id="rt"></span> <span id="mdl" class="pb"></span> <span class="stt" id="st">SETUP</span> <i id="lt" class="lt"></i></span></div><div id="alb" class="hide"></div>
+<div class="pbody"><div class="pl"><div class="ptabs"><span id="tp" class="on">Prescription</span><span id="ta">Anticoagulation</span></div><div id="plist"></div><button class="adj" id="adj">ADJUST</button></div>
+<div class="prr"><div class="pth">Pressures ( mmHg )</div><div id="pbars"></div><div class="ptabs" style="margin-top:8px"><span id="ti" class="on">Info</span><span id="tt">TMP</span></div><div id="pinfo"></div></div></div>
+<div class="pbtn" id="pbtn"></div></div>
+<div class="g" style="margin-top:10px">
+<div class="p" id="s1"><h2>Step 1 · Select therapy and set</h2><div class="modes" id="modes"></div>
+<div class="r"><label>Prismaflex set<small>minimum patient weight 20 kg (M60) or 30 kg (M100, M150, HF1000, HF1400, TPE 2000)</small></label><select id="set"></select></div>
+<div class="er2" id="e1"></div><button class="btn pr" id="n1" style="width:100%">Load set</button></div>
+<div class="p hide" id="s2"><h2>Step 2 · Hang bags and prime</h2>
+<div class="r"><label>Dialysate bag</label><select id="dca"><option value="1">Calcium-containing (Prismasol 2 / Phoxilium)</option><option value="0">Calcium-free (PrismOcal B22)</option></select></div>
+<div class="r"><label>Replacement bag</label><select id="rca"><option value="1">Calcium-containing (Prismasol / Phoxilium)</option><option value="0">Calcium-free (Biphozyl)</option></select></div>
+<div class="r"><label>PBP bag</label><select id="pbag"><option value="n">Pre-dilution fluid</option><option value="c">Prismocitrate 18/0</option></select></div>
+<div class="sub" id="pm" style="margin:6px 0"></div><div class="row"><button class="btn" id="pk">PRIME (hold key)</button><button class="btn" id="rp">REPRIME</button></div><div class="bag"><i id="prb" style="width:0"></i></div><button class="btn pr" id="n2" style="width:100%;margin-top:8px" disabled>CONTINUE</button></div>
+<div class="p hide" id="s3"><h2>Step 3 · Prescription</h2>
+<div class="r"><label>Blood flow Qb (mL/min)<small>max 450</small></label><input type="number" id="qb" value="200"></div>
+<div class="r"><label>Pre-blood-pump PBP (mL/h)<small>max 8000, ≤ Qb</small></label><input type="number" id="pbp"></div>
+<div class="r"><label id="lpost">Replacement, post (mL/h)<small>max 8000</small></label><input type="number" id="post"></div>
+<div class="r"><label>Dialysate (mL/h)<small>max 8000</small></label><input type="number" id="qd"></div>
+<div class="r"><label>Patient fluid removal (mL/h)</label><input type="number" id="pfr"></div><div class="sub" style="margin:-2px 0 8px">PFR = net hourly order + non-Prismaflex intake − non-Prismaflex output. PBP volume is removed by the effluent pump: do not count it as intake.<br>Net <input id="o1" type="number" value="100" style="width:62px"> + intake <input id="o2" type="number" value="0" style="width:62px"> − output <input id="o3" type="number" value="0" style="width:62px"> <button class="btn" id="pcal" style="padding:4px 10px;font-size:12px;flex:none">Use</button></div>
+<div class="r"><label>Anticoagulation</label><select id="ac"><option value="none">None (straight)</option><option value="hep">Heparin</option><option value="cit">Regional citrate</option></select></div>
+<div class="r" id="rh"><label>Heparin syringe (IU/h)</label><input type="number" id="hr" value="500"></div>
+<div class="r" id="rc"><label>CaCl₂ 136 mmol/L syringe (mL/h)<small>post-filter calcium</small></label><input type="number" id="cai" value="30"></div>
+<div class="er2" id="e3"></div><button class="btn pr" id="n3" style="width:100%">ENTER</button></div>
+<div class="p hide" id="s4"><h2>Step 4 · Review and connect</h2><div class="sub" style="margin-bottom:8px">Press CONTINUE if settings are correct. Check: access and return clamps open, lines de-aired, bags hung, syringe loaded, prescription confirmed.</div><button class="btn go" id="n4" style="width:100%">CONTINUE: connect patient and START</button></div>
+<div class="p hide" id="s5"><h2>Run controls</h2><div class="r"><label>Speed</label><select id="sp"><option value="1">1× real time</option><option value="60" selected>60× (1 s = 1 min)</option><option value="600">600× (1 s = 10 min)</option></select></div>
+<div class="r"><label>Inject fault<small>instructor</small></label><select id="flt"><option value="">None</option><option value="acc">Access extremely negative (catheter on vessel wall)</option><option value="kink">Return extremely positive (kinked return)</option><option value="adis">Access disconnection (pressure zero)</option><option value="rdis">Return disconnection (pressure zero)</option><option value="fclamp">Filter extremely positive (clamped line)</option><option value="chkA">Access pressure drifts (Check Access)</option><option value="chkR">Return pressure drifts up (Check Return)</option><option value="rdrop">Return pressure dropping</option><option value="air">Air in blood</option><option value="bld">Blood leak detected</option><option value="eobs">Effluent line obstructed</option><option value="robs">Replacement/PBP line clamped</option></select></div><div class="row"><button class="btn go" id="go">CONTINUE</button><button class="btn no" id="stop">STOP</button></div><div class="row"><button class="btn" id="chg">Change settings</button><button class="btn" id="back">New patient</button></div></div>
+<div class="p"><h2>Patient response</h2><div class="v" id="labs"></div><table style="margin-top:8px" id="tr"></table></div>
+<div class="p"><h2>Clinical tips &amp; alerts</h2><div class="msgs" id="msgs"></div></div></div></div></div>
+
+<div id="qz" class="hide"><div class="p"><h2 id="qh"></h2><div id="qb2"></div><div id="qe" class="msgs"></div><div class="row"><button class="btn pr" id="qn">Next</button></div></div></div>
+<p class="f">Developed by Dr. Ismail Hassan for education and training only. This is not a medical device and is not affiliated with or endorsed by Baxter. Screens are Prismaflex-style, not exact reproductions. Flow limits follow published Prismaflex specifications; pressures, clotting, calcium and lab responses are simplified models. Always follow your unit protocol and the manufacturer's operator's manual.</p>
+<script>
+const $=id=>document.getElementById(id),v=id=>Math.max(0,parseFloat($(id).value)||0);
+const MD={SCUF:{post:0,qd:0},CVVH:{post:1,qd:0},CVVHD:{post:0,qd:1},CVVHDF:{post:1,qd:1},TPE:{post:1,qd:0}};
+const D={SCUF:[0,0,0,200],CVVH:[0,2000,0,100],CVVHD:[0,0,2000,100],CVVHDF:[500,1000,1000,100],TPE:[0,1200,0,0]};
+const SETS={M60:[.6,20,10],M100:[.9,30,10],M150:[1.5,30,10],HF1000:[1.1,30,75],HF1400:[1.4,30,100],'TPE 2000':[.35,30,10]};
+const CASES=[[80,30,6.4,150,4.5,4,1.15,0,0],[95,34,5.2,90,2.8,9,1.15,1,0],[65,36,4.1,30,.9,0,1.15,2,0]];
+const STEPS=['Therapy & set','Bags & prime','Prescription','Connect','Run'];
+let tab='p',tab2='i',note='',mode='CVVH',run=false,T=0,S,P,stage=1,lastH=0;
+function fill(i){const c=CASES[i];['wt','hct','k0','u0','c0','fo0','ica0'].forEach((k,j)=>$(k).value=c[j]);$('ind').selectedIndex=c[7];$('liv').value=c[8];$('nm').value='Case '+(i+1)}
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>fill(+b.dataset.c));
+function go(n){stage=n;['s1','s2','s3','s4','s5'].forEach((s,i)=>$(s).classList.toggle('hide',i+1!==n));
+ $('stp').innerHTML=STEPS.map((s,i)=>`<span class="${i+1===n?'on':''}">${i+1}. ${s}</span>`).join('');$('rh').classList.toggle('hide',$('ac').value!=='hep');$('rc').classList.toggle('hide',$('ac').value!=='cit');draw()}
+$('start').onclick=()=>{TT=0;P={nm:$('nm').value||'Patient',wt:v('wt')||70,hct:v('hct'),k:v('k0'),u:v('u0'),c:v('c0'),fo:v('fo0'),ica:v('ica0')||1.15,liv:+$('liv').value};
+ $('intake').classList.add('hide');$('dev').classList.remove('hide');setMode($('ind').selectedIndex==2?'TPE':'CVVH');go(1)};
+$('back').onclick=()=>{run=false;$('dev').classList.add('hide');$('intake').classList.remove('hide')};
+function newSet(){S={pb:0,dia:0,g:[],stp:0,live:0,opA:null,opR:null,opT:-9,nt:10/60,dly:0,clot:0,eff:0,rep:0,pfr:0,hep:0,ca:0,var:0,blood:0,air:0,bldn:0,ovr:0,mute:false,hb:[],k:P.k,u:P.u,c:P.c,fo:P.fo,ic:P.ica,h:[]};T=0;run=false;lastH=0}
+function setMode(m){mode=m;const d=D[m];['pbp','post','qd','pfr'].forEach((k,i)=>$(k).value=d[i]);$('post').disabled=!MD[m].post;$('qd').disabled=!MD[m].qd;
+ $('qb').value=m==='TPE'?120:200;$('ac').value=m==='TPE'?'hep':'none';
+ $('set').innerHTML=Object.keys(SETS).map(s=>`<option>${s}</option>`).join('');$('set').value=m==='TPE'?'TPE 2000':'M150';
+ document.querySelectorAll('#modes button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));newSet();draw()}
+Object.keys(MD).forEach(k=>{const b=document.createElement('button');b.textContent=k;b.dataset.m=k;b.onclick=()=>{setMode(k);go(1)};$('modes').appendChild(b)});
+$('ac').onchange=()=>{if($('ac').value==='cit'){$('qb').value=150;$('pbp').value=1200;$('pbag').value='c';$('dca').value='0'}go(stage)};
+$('n1').onclick=()=>{const s=SETS[$('set').value];if((mode==='TPE')!==($('set').value==='TPE 2000')){$('e1').innerHTML='<b>WARNING: Wrong set loaded.</b> Re-select the loaded filter, or change the set to the prescribed therapy and reload it. Check that the return line is firmly in the pressure port and clean the bar code reader window.';return}if(P.wt<s[1]){$('e1').textContent='Set not suitable: patient weight must be above '+s[1]+' kg.';return}$('e1').textContent='';pr=0;go(2);pset()};
+let pr=0,pt=null;const pset=()=>{$('prb').style.width=pr+'%';$('n2').disabled=pr<100;$('pm').textContent=pr>=100?'Prime complete. Press CONTINUE only if ready to start treatment.':'Priming only continues while the key is pressed. Make sure the priming solution is adequate (REPRIME needs one full bag).'};
+$('pk').onpointerdown=()=>{clearInterval(pt);pt=setInterval(()=>{pr=Math.min(100,pr+4);pset()},100)};['pointerup','pointerleave','pointercancel'].forEach(e=>$('pk').addEventListener(e,()=>clearInterval(pt)));
+$('pk').oncontextmenu=e=>e.preventDefault();
+$('rp').onclick=()=>{pr=0;pset()};$('n2').onclick=()=>go(3);$('pcal').onclick=()=>{$('pfr').value=Math.max(0,v('o1')+v('o2')-v('o3'));draw()};
+function chk(){const c=calc(),e=[],mn=SETS[$('set').value][2];
+ if(c.qb>450)e.push('Blood flow max is 450 mL/min.');if(c.qb<mn)e.push('Minimum blood flow for this set is '+mn+' mL/min.');
+ if(c.pbp>8000)e.push('PBP max is 8000 mL/h.');if(c.pbp>c.qbh)e.push('PBP cannot exceed the blood flow rate.');
+ if(c.post>8000||c.qd>8000)e.push('Replacement and dialysate max 8000 mL/h each.');if(c.eff>10000)e.push('Effluent max is 10 000 mL/h.');
+ if($('ac').value==='cit'&&$('pbag').value!=='c')e.push('Citrate selected but no Prismocitrate bag on the PBP hook.');
+ if($('ac').value!=='cit'&&$('pbag').value==='c')e.push('Prismocitrate bag hung but citrate anticoagulation not selected.');return e}
+$('n3').onclick=()=>{const e=chk();$('e3').innerHTML=e.join('<br>');if(!e.length)go(4)};
+$('n4').onclick=()=>{if(!S.live){newSet();S.live=1}opSet();S.stp=0;run=true;go(5)};$('go').onclick=()=>{opSet();run=true;draw()};$('stop').onclick=()=>{run=false;S.stp=1;draw()};$('chg').onclick=()=>{run=false;go(3)};
+function calc(){const m=MD[mode],qb=v('qb'),qbh=qb*60,pbp=v('pbp'),post=m.post?v('post'):0,qd=m.qd?v('qd'):0,pfr=v('pfr'),ac=$('ac').value;
+ const qp=qbh*(1-P.hct/100),qf=pbp+post+pfr,eff=qf+qd,ff=qf/(qp+pbp)*100||0,dose=eff/P.wt,cd=pbp*18/(qb*60||1),pci=Math.max(.15,1.15-cd*.28);
+ const loss=eff/1000*($('dca').value==='1'?.8:1.3),inf=v('cai')*.136;
+ return{qb,qbh,pbp,post,qd,pfr,qp,qf,eff,ff,dose,dd:dose*qbh/(qbh+pbp||1),pv:P.wt*70*(1-P.hct/100),ac,cd,pci,loss,inf,comp:loss?inf/loss*100:0}}
+function rate(c){let r=c.ac==='hep'?2.2:c.ac==='cit'?(c.pci<=.35?.7:c.pci<=.5?1.5:4):5.5;if(c.ff>25)r*=1+(c.ff-25)*.12;if(c.qb<150)r*=1.3;if(P.hct>35)r*=1.15;return r}
+const tl=(l,x,cl,dis)=>`<div class="t ${cl||''} ${dis?'dis':''}">${l}<b>${x}</b></div>`;
+const pump=(l,x)=>`<div class="t"><div class="sp"></div>${l}<b>${x}</b></div>`;
+function draw(){if(!P)return;const c=calc(),m=MD[mode],cl=S.clot,cit=c.ac==='cit',lim=c.qb>200?70:50,p=PR(c),acc=p.acc,ret=p.ret,flt=p.flt;
+ const opA=S.opA!=null?S.opA:acc,opR=S.opR!=null?S.opR:ret,accLo=Math.max(-250,Math.round(opA-150)),efp=-(10+c.eff/100)-cl,tmp=(flt+ret)/2-efp,dPf=Math.max(0,flt-ret-25),AL=[];
+ const stOn=stage===5&&T>=S.nt&&T<S.nt+3/60;
+ if(stage===5){const A=(l,t,pb,fx,id)=>AL.push({l,t,h:'<b>Problem:</b> '+pb+'<br><b>Fix:</b> '+fx,id:id||t});
+  if(!stOn&&acc<accLo)A('w','Access Extremely Negative','access pressure is beyond the extreme limit, so blood cannot be drawn easily: catheter against the vessel wall, fibrin or clot in the lumens, catheter too small (adults 11 Fr or larger), stopcock in line, patient position, kinked or clamped line.','unclamp and unkink the lines, reposition patient and catheter, remove stopcocks, lower BFR, press CONTINUE. If it persists, flush or swap lumens, or replace the catheter.');
+  if(!stOn&&acc>=300)A('w','Access Extremely Positive','access pressure is above +300 mmHg: pressurised blood source (A-V fistula, external device) or an access line problem.','check the access connection and the blood source, lower BFR, press CONTINUE.');
+  if(!stOn&&acc>-10&&opA<=-10)A('w','Access Disconnection','access pressure has risen to about zero: disconnection, pressure pod not seated, debris in the pod housing, BFR too low for the access, or sensor failure.','press MUTE, secure the connection, increase BFR, clean and reseat the pod, then press OVERRIDE if confirmed.');
+  if(ret>=350)A('w','Return Extremely Positive','return pressure is above +350 mmHg: return lumen against the vessel wall, fibrin or clot, small catheter, stopcock, infusion into the return side, kinked or clamped return line.','remove kinks, clamps and stopcocks, reposition patient and catheter, lower BFR, press CONTINUE.');
+  if(ret<10&&opR>=10)A('w','Return Disconnection','return pressure fell below +10 mmHg: the return line is disconnected or leaking, or the pod or chamber monitor line is loose.','press STOP and MUTE, secure the return connection, clean and reseat the pod, increase BFR, press OVERRIDE only if confirmed.');
+  else if(ret-opR<=-lim&&ret>=10)A('w','Return Pressure Dropping','return pressure fell '+lim+' mmHg or more below its operating point: loose return connection, leak, or a wet fluid barrier.','check the return line and connections, check the chamber monitor line and fluid barrier, press CONTINUE.');
+  if(!stOn&&flt>=450)A('w','Filter Extremely Positive','filter pressure is above +450 mmHg: line clamped or kinked, high return pressure, clotting in the filter, or sensor failure.','press MUTE, remove clamps or kinks, lower BFR, press CONTINUE, change the set if it persists.');
+  if(opR<10&&ret<10&&S.opA!=null)A('a','Cannot Detect Return','return pressure operating point is below +10 mmHg, so return disconnection cannot be detected.','increase BFR, check the return line and chamber monitor line, or use a smaller catheter.');
+  if(!AL.some(x=>x.t.startsWith('Access'))&&!stOn&&Math.abs(acc-opA)>=lim)A('a','Check Access','access pressure moved '+lim+' mmHg or more from its operating point: catheter position, patient movement, partial clot or kink.','check the access line and catheter, reposition the patient, then press CONTINUE to reset the operating point.');
+  if(!AL.some(x=>x.t.startsWith('Return'))&&ret-opR>=lim)A('a','Check Return','return pressure rose '+lim+' mmHg or more from its operating point: kink or partial clot in the return line or catheter.','check the return line and catheter, press CONTINUE to reset the operating point.');
+  if(fl0x()==='air'&&!S.air)A('w','Air In Blood','air passed the air detector: loose connection, catheter, anticoagulation or replacement line, improper priming, return line not seated, or access pressure extremely negative.','tighten connections, seat the return line, SYSTEM TOOLS then ADJUST CHAMBER (air removal), lower BFR, replace the set if needed.');
+  if(fl0x()==='bld'&&!S.bldn)A('w','Blood Leak Detected','red cells in the effluent: filter membrane leak, air in the effluent line, line not seated in the detector, myoglobin or conjugated bilirubin, debris.','confirm the line is seated, OVERRIDE, clean the detector, SYSTEM TOOLS (Normalize BLD). Test effluent with a quantitative RBC count, never a dipstick.');
+  const fl=SETS[$('set').value][0]>=.9?330:130;
+  if(Math.abs(S.var)>fl)A('w','Excess Patient Fluid Limit','cumulative unintended fluid loss or gain passed the safety limit.','find and fix the flow problem, check bags, lines and scales, then press CONTINUE.');
+  else if(Math.abs(S.var)>20)A('c','Flow Problem','a bag weight differs more than 20 g from expected: frangible pin not broken, kinked or clamped fluid line, bags swinging, leak, foreign object on the scale, bag not hanging freely. '+(S.var>0?'Effluent obstructed: the patient may gain fluid.':'Dialysate, replacement or PBP obstructed: the patient may lose fluid.'),'fluid pumps are stopped while blood keeps circulating. Find and fix the cause first, then press CONTINUE. Pressing CONTINUE blindly causes wrong weight loss or gain.');
+  if((c.ac==='hep'&&S.hep>=5000)||(cit&&S.ca>=.136*50))A('w','Syringe Empty','the syringe is empty or its line is clamped.','unclamp the line and load a filled syringe (CHANGE SYRINGE).','syr');
+  if(S.eff>=5000)A('c','Effluent Bag Full','the 5000 mL effluent bag is full.','CHANGE BAGS: replace the effluent bag.');
+  if(S.rep>=5000||S.pb>=5000||S.dia>=5000)A('c','Bag Empty','a PBP, replacement or dialysate bag reached its empty weight.','CHANGE BAGS: hang a new bag.');
+  if(cl>=100)A('w','Filter Clotted','the filter has clotted.','do not return blood if clotting is suspected; CHANGE SET.');
+  if(tmp>350)A('c','TMP Excessive','membrane pores are plugging (clogging): TMP above 350 mmHg.','review fluid rates and anticoagulation; return blood if safe and CHANGE SET.');
+  if(dPf-10>=90)A('a','Filter Is Clotting','filter pressure drop has risen 90 mmHg above its start value: clotting has begun.','plan a set change; consider better anticoagulation or more pre-dilution.');
+  if(T>=72||S.blood>=780)A('a','Time To Change Set','72 hours or 780 L processed.','plan CHANGE SET (see HISTORY).');
+  if(S.dly>=3)A('a','Self-Test Overdue','the periodic self-test was delayed three times.','allow the self-test to run.');
+  AL.sort((x,y)=>'wmca'.indexOf(x.l)-'wmca'.indexOf(y.l));if(S.ovr>Date.now())AL.length=0}
+ 
+ const ffc=c.ff>30?'er':c.ff>25?'wa':'ok',dc=c.dd<20?'er':c.dd<25?'wa':'ok',sol=!['TPE','SCUF'].includes(mode),on=stage>=4;
+ const bg=(u,mx)=>`<div class="bag"><i style="width:${Math.max(0,100-u/mx*100)}%"></i></div>`;
+ const ud=c.qf*c.qp/(c.qp+c.pbp)/P.wt,row=(x,y,g)=>`<div class="pr1${g?' gap':''}"><span>${x}</span><b>${y}</b></div>`;
+ if(run&&T-(S.gl||-1)>=1/60){S.gl=T;S.g.push([tmp,dPf])}
+ $('adj').style.display=(tab==='a'&&c.ac==='none')?'none':'';
+ $('plist').innerHTML=tab==='a'?(c.ac==='hep'?row('Anticoagulant','Heparin')+row('Syringe',v('hr')+' IU/h'):cit?row('Anticoagulant','Citrate')+row('Citrate dose',c.cd.toFixed(1)+' mmol/L')+row('CaCl\u2082 syringe',v('cai')+' ml/h')+row('Ca compensation',c.comp.toFixed(0)+' %')+row('Post-filter iCa',c.pci.toFixed(2)+' mmol/L'):row('Anticoagulant','None')):
+ row('Blood',c.qb+' ml/min')+row('Pre Blood Pump',c.pbp+' ml/h')+row('Dialysate',c.qd+' ml/h')+row(mode==='TPE'?'Plasma Replacement':'Replacement',c.post+' ml/h')+row('',m.post?'Post':'')+row('Pt Fluid Removal',c.pfr+' ml/h')+row('Effluent',Math.round(c.eff)+' ml/h')+row('Effluent Dose',Math.round(c.dose)+' ml/kg/h',1)+row('UFR Dose',Math.round(ud)+' ml/kg/h')+row('Filtration Fraction',Math.round(c.ff)+' %')+'<div class="pr1" style="color:#789;font-size:11px"><span>Blood pump speed (Qb + PBP)</span><b>'+(c.qb+c.pbp/60).toFixed(0)+' ml/min</b></div>';
+ const pb=(n,val,lo,hi,l1,l2)=>`<div class="pbr"><span>${n}<br>${Math.round(val)}</span><div class="bar2"><i style="left:${Math.min(98,Math.max(2,(val-lo)/(hi-lo)*100))}%"></i><em>${l1}</em><em style="right:0">${l2}</em></div></div>`;
+ $('pbars').innerHTML=pb('Access',acc,accLo,300,accLo,'300')+pb('Filter',flt,10,450,'10','450')+pb('Effluent',efp,-500,500,'-500','500')+pb('Return',ret,10,350,'10','350');
+ const gp=S.g.slice(-180),mx=Math.max(400,...gp.map(q=>Math.max(q[0],q[1]))),pl=i=>gp.map((q,k)=>(k/Math.max(gp.length-1,1)*300).toFixed(0)+','+(90-q[i]/mx*85).toFixed(0)).join(' ');
+ const rep=[[c.post?(5000-S.rep)/c.post:1e9,'Replacement bag empty'],[c.pbp?(5000-S.pb)/c.pbp:1e9,'PBP bag empty'],[c.qd?(5000-S.dia)/c.qd:1e9,'Dialysate bag empty'],[(5000-S.eff)/(c.eff||1),'Effluent bag full'],[(100-cl)/rate(c),'Filter clotting expected']].sort((x,y)=>x[0]-y[0])[0];
+ const nxt=(stOn?'Periodic self-test in progress (every 2 h). Pressure alarms may be postponed; DELAY TEST is available.<br>':'')+(T-S.opT<2/60&&S.opT>=0?'Pressure operating points are being calculated: watch the blood pathways manually.<br>':'')+`Next intervention in: ${Math.floor(rep[0])} h ${Math.round((rep[0]%1)*60)} min<br>Due to: ${rep[1]}.`;
+ $('pinfo').innerHTML=note?note:tab2==='x'?(AL.length?AL.map((x,i)=>(i+1)+'. '+LV[x.l]+': '+x.t).join('<br>'):'No active alarms.'):tab2==='t'?`TMP <b style="color:#6cf">${tmp.toFixed(0)}</b> mmHg \u00b7 Pressure drop <b style="color:#fa4">${dPf.toFixed(0)}</b> mmHg<svg viewBox="0 0 300 92" style="width:100%;height:90px;background:#050e15;margin-top:4px"><polyline fill="none" stroke="#6cf" stroke-width="2" points="${pl(0)}"/><polyline fill="none" stroke="#fa4" stroke-width="2" points="${pl(1)}"/></svg>`:tab2==='h'?('<b>Patient fluid removal</b> (periodic, mL): '+(S.hb.map((r,i)=>r[0]+': '+(r[1]-(i?S.hb[i-1][1]:0))).slice(-5).join(' \u00b7 ')||'none yet')+'<br>Total: '+Math.round(S.pfr)+' mL \u00b7 Blood processed: '+S.blood.toFixed(0)+' L<br>'+S.h.slice(-3).map(r=>`${r[0]}: K ${r[1]}, urea ${r[2]}, Cr ${r[3]}, iCa ${r[4]}`).join('<br>')):AL.length&&tab2==='i'?AL.slice(0,1).map(x=>`<div class="${x.l==='w'?'m-e':'m-w'}" style="padding:6px;font-size:12px"><b>${LV[x.l]}: ${x.t}</b><br>${x.h}</div>`).join(''):nxt;
+ $('ptl').innerHTML='\u{1F464} '+P.nm+' \u2696 '+P.wt+' kg';$('mdl').textContent='\u25B6 '+mode;$('rt').textContent='Filter '+hm(T)+' \u00b7 Tx '+hm(TT)+' \u00b7 '+new Date().toTimeString().slice(0,5);const mn=0;
+ const fo=S.fo-S.pfr/1000,ratio=2+Math.max(0,c.cd-3)*.5+P.liv*.5*(c.cd/3);
+ $('labs').innerHTML=tl('K⁺ (mmol/L)',S.k.toFixed(1),S.k>6?'er':S.k>5.5?'wa':'ok')+tl('Urea (mg/dL)',S.u.toFixed(0))+tl('Creatinine (mg/dL)',S.c.toFixed(1))+tl('Fluid overload (L)',fo.toFixed(1),fo<=0?'ok':'')+tl('Systemic iCa',S.ic.toFixed(2),S.ic<.9?'er':S.ic<1?'wa':'ok')+(cit?tl('Post-filter iCa',c.pci.toFixed(2),c.pci>.5||c.pci<.2?'wa':'ok')+tl('Total Ca : iCa',ratio.toFixed(1),ratio>2.5?'er':'ok')+tl('Ca compensation',c.comp.toFixed(0)+'%'):'')+tl('Clot index',cl.toFixed(0)+'%',cl>70?'er':cl>50?'wa':'ok')+tl('Est. filter life',(100/rate(c)).toFixed(0)+' h');
+ $('tr').innerHTML='<tr><th>Time</th><th>K⁺</th><th>Urea</th><th>Cr</th><th>iCa</th></tr>'+S.h.slice(-6).map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td></tr>`).join('');
+ const L=[],a=(t,x)=>L.push(`<div class="m-${t}">${x}</div>`);
+ if(c.ff>30)a('e','Filtration fraction &gt; 30%: high clotting risk. Lower fluid/PFR, raise Qb, or shift fluid to pre-dilution.');else if(c.ff>25)a('w','Filtration fraction 25–30%: borderline. Aim ≤ 25%.');else a('o','Filtration fraction within the usual ≤ 25% target.');
+ if(mode==='CVVHD')a('i','CVVHD is mainly diffusion: good small-solute clearance, Qf equals PFR so FF is very low.');if(mode==='CVVHDF')a('i','CVVHDF combines convection and diffusion; effluent = dialysate + replacement + PBP + PFR.');
+ if(mode==='SCUF')a('i','SCUF removes fluid only; minimal solute clearance.');if(mode==='TPE')a('i','TPE: aim 1–1.5 plasma volumes; replace plasma removed minus the intended net balance.');
+ if(sol){c.dd<20?a('w','Delivered dose below 20 mL/kg/h. KDIGO: deliver 20–25, prescribe 25–30.'):a('o','Delivered dose meets the KDIGO 20–25 mL/kg/h target.')}
+ if(c.ac==='none')a('w','No anticoagulation: shorter filter life. Use higher Qb, pre-dilution and low FF.');if(c.ac==='hep')a('i','Heparin: monitor aPTT/ACT and platelets (HIT risk).');
+ if(cit){a('i','Citrate: target post-filter iCa 0.25–0.35 mmol/L (initial dose ~3 mmol/L), keep Qb steady, monitor systemic iCa and total Ca : iCa ratio (&gt; 2.5 = citrate accumulation).');
+  if(c.pci>.5)a('w','Post-filter iCa too high: raise the citrate dose (PBP).');if(c.pci<.2)a('w','Post-filter iCa very low: citrate dose excessive.');
+  if(S.ic<.9)a('e','Systemic iCa low: increase calcium infusion and check iCa.');else if(S.ic>1.4)a('w','Systemic iCa high: reduce calcium infusion.');
+  if(ratio>2.5)a('e','Citrate accumulation: lower the citrate dose, raise clearance, consider stopping citrate (liver failure/shock).');if($('dca').value==='1')a('w','Calcium-containing dialysate reduces the anticoagulant effect of citrate; use calcium-free fluid.')}
+ if(m.post&&c.post>0&&c.post<200)a('w','Recommended delivery: at least 200 mL/h post-filter replacement.');if(c.pfr>P.wt*3)a('w','PFR above ~3 mL/kg/h: hypotension risk.');if(S.k<3.5)a('w','K⁺ low: check fluid potassium content.');
+ if(cl>=100)a('e','FILTER CLOTTED: stop and change the set.');if(S.eff>=5000)a('e','Effluent bag full: change bag.');
+ $('msgs').innerHTML=L.join('');
+ const e=AL.some(x=>x.l!=='a')||cl>=100||S.eff>=5000,w=AL.length>0||c.ff>30||cl>70||ratio>2.5||S.ic<.9,s=$('st');s.className='stt'+(e?' alm':run?(w?' wrn':' run'):'');s.textContent=e?(AL.some(x=>x.l==='w')?'WARNING':'CAUTION'):run?(w?'CAUTION':'RUNNING'):stage<5?'SETUP':'STOPPED';ui(AL);hold=AL.some(x=>x.l==='c');return AL.some(x=>x.l==='w'||x.l==='m')}
+function tick(){if(!run||stage<5)return;const c=calc(),dh=.25*(+$('sp').value)/3600;T+=dh;TT+=dh;if(T>=S.nt+3/60){S.nt+=2;S.dly=0}
+ S.clot=Math.min(100,S.clot+rate(c)*dh);S.blood+=c.qbh/1000*dh;if(c.ac==='hep')S.hep+=v('hr')*dh;if(c.ac==='cit')S.ca+=v('cai')*dh;
+ if(!hold){const f0=fl0x();S.eff+=c.eff*dh;S.pb+=c.pbp*dh;S.rep+=c.post*dh;S.dia+=c.qd*dh;S.pfr+=c.pfr*dh;if(f0==='eobs')S.var+=c.eff*.25*dh;if(f0==='robs')S.var-=(c.pbp+c.post)*.5*dh;
+  if(c.ac==='cit')S.ic=Math.min(1.7,Math.max(.5,S.ic+(c.inf-c.loss)/(P.wt*.25)*dh));
+  if(mode!=='TPE'){const f=c.dd*P.wt/1000/(P.wt*.6)*dh;S.u+=.6*dh-S.u*f;S.c+=.1*dh-S.c*f;S.k+=.08*dh-(S.k-4)*f}}
+ if(Math.floor(T)>lastH){lastH=Math.floor(T);S.hb.push([lastH+' h',Math.round(S.pfr)]);S.h.push([lastH+' h',S.k.toFixed(1),S.u.toFixed(0),S.c.toFixed(1),S.ic.toFixed(2)])}
+ if(draw())run=false}
+document.querySelectorAll('#dev input,#dev select').forEach(e=>e.addEventListener('input',()=>draw()));const LV={w:'WARNING',m:'MALFUNCTION',c:'CAUTION',a:'ADVISORY'};let hold=false,ctx,lastBtn='',lastTop='',lv='',TT=0;
+const hm=x=>Math.floor(x)+':'+String(Math.floor(x*60%60)).padStart(2,'0'),fl0x=()=>$('flt').value;
+function PR(c){const cl=S.clot,f=fl0x();let acc=-(20+c.qb*.3),ret=40+c.qb*.25+cl*.4;
+ if(f==='acc')acc*=4;if(f==='adis')acc=0;if(f==='rdis')ret=0;if(f==='kink')ret+=330;if(f==='chkA')acc-=80;if(f==='chkR')ret+=80;if(f==='rdrop')ret-=80;
+ return{acc,ret,flt:ret+35+cl*1.5+(f==='fclamp'?400:0)}}
+function opSet(){const p=PR(calc());S.opA=p.acc;S.opR=p.ret;S.opT=T}
+function beep(){try{ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=880;g.gain.value=.05;o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.15)}catch(e){}}
+function ui(AL){const top=AL[0],al=!!top,sv=al&&(top.l==='w'||top.l==='m'),b=$('alb');b.className=al?'alb '+(sv?'alw':'alc'):'hide';b.textContent=al?LV[top.l]+': '+top.t+(AL.length>1?'  (+'+(AL.length-1)+')':''):'';
+ $('lt').className='lt '+(al?(sv?'r':top.l==='c'?'yf':'y'):(S.ovr>Date.now()||!run)?'y':'g');lv=al?top.l:'';const sy=AL.some(x=>x.id==='syr');
+ const keys=al?[['mute','MUTE'],['ovr','OVERRIDE'],['ret','RETEST'],['con','CONTINUE'],['exa','EXAMINE ALARMS'],['new','NEW SET'],sy?['syr','CHANGE SYRINGE']:['clamp','OPEN CLAMP']]:(S.stp&&!run)?[['res','RESUME'],['new','CHANGE SET'],['rec','RECIRCULATE'],['end','END TREATMENT']]:[['stop','STOP'],['bags','CHANGE BAGS']].concat($('ac').value==='none'?[]:[['syr','CHANGE SYRINGE']],[['cha','ADJUST CHAMBER'],['sys','SYSTEM TOOLS'],['his','HISTORY'],['hlp','HELP']],(stage===5&&T>=S.nt&&T<S.nt+3/60)?[['dly','DELAY TEST']]:[]);
+ const h=keys.map(k=>`<button data-k="${k[0]}">${k[1]}</button>`).join('');if(h!==lastBtn){lastBtn=h;$('pbtn').innerHTML=h}
+ const key=al?top.id:'';if(key!==lastTop){lastTop=key;S.mute=false;if(al&&lv!=='a')beep()}}
+setInterval(()=>{if(lv&&lv!=='a'&&S&&!S.mute)beep()},3000);
+const T2=t=>{tab2=t;note='';draw()};
+$('tp').onclick=()=>{tab='p';draw()};$('ta').onclick=()=>{tab='a';draw()};$('ti').onclick=()=>T2('i');$('tt').onclick=()=>T2('t');$('adj').onclick=()=>{run=false;S.stp=1;go(3)};
+$('flt').addEventListener('change',()=>{S.air=0;S.bldn=0});$('qb').addEventListener('change',()=>{if(S&&S.live)opSet()});
+const keep=()=>{const o=S;newSet();Object.assign(S,{k:o.k,u:o.u,c:o.c,fo:o.fo-o.pfr/1000,ic:o.ic})};
+$('pbtn').onclick=e=>{const k=e.target.dataset.k;if(!k)return;note='';tab2='i';const c=calc();
+ if(k==='stop'){run=false;S.stp=1}else if(k==='res'){S.stp=0;opSet();run=true}
+ else if(k==='bags'){S.eff=0;S.rep=0;S.pb=0;S.dia=0;S.var=0;note=`<b>Change Bags</b><br><span class="sh tri"></span>PBP · <span class="sh oct"></span>Replacement · <span class="sh sq"></span>Dialysate · <span class="sh circ"></span>Effluent (5000 mL). Bags changed: hang them evenly on the scale hooks.`}
+ else if(k==='syr'){S.hep=0;S.ca=0;note='Syringe changed.'}else if(k==='cha'){S.air=1;note='Deaeration chamber adjusted. Keep blood at the designated level; check hourly.'}
+ else if(k==='sys'){S.bldn=1;note='System tools: Normalize BLD done. If blood is confirmed in the effluent (quantitative RBC count, not a dipstick), END TREATMENT and set up a new circuit. Excess patient fluid limit default: 330 mL (M100, HF1000, HF1400) or 130 mL (M60).'}
+ else if(k==='his')tab2='h';else if(k==='hlp')note='Help: read the screen, follow the steps, check the manual. Access can be negative or positive; return is always positive; filter is always positive and higher than return; effluent can be either. Check the deaeration chamber hourly.';
+ else if(k==='mute')S.mute=true;else if(k==='ovr'){S.ovr=Date.now()+60000;note='Alarm overridden for 60 seconds.'}
+ else if(k==='con'){if(lv==='c'&&Math.abs(S.var)>20)note='WARNING: pressing CONTINUE without fixing the cause of a Flow Problem causes wrong patient weight loss or gain. Find the cause first.';S.var=0;opSet();S.stp=0;run=true}
+ else if(k==='exa')tab2='x';else if(k==='new'){run=false;keep();go(1);return}else if(k==='clamp')note='Return line clamp opened.';
+ else if(k==='dly'){S.nt=T+10/60;S.dly++;note='Self-test delayed 10 minutes.'}else if(k==='rec')note='Recirculation: saline or blood recirculation procedure (see manual, End mode).';
+ else if(k==='end'){note='Treatment ended. Return blood only if no clotting is suspected, then unload the set.';run=false}
+ draw()};
+setInterval(tick,250);
+const Q=[
+['Qb 200 mL/min, Hct 30%, total ultrafiltration (Qf) 3000 mL/h, post-dilution. What is the approximate filtration fraction?',['≈ 36%','≈ 21%','≈ 10%','≈ 50%'],0,'Plasma flow = 200×60×0.7 = 8400 mL/h. FF = 3000/8400 ≈ 36%, above the 25–30% limit. Raise Qb, lower Qf, or use pre-dilution.'],
+['Which change lowers filtration fraction at the same Qf?',['Increase blood flow Qb','Increase post-dilution replacement','Increase PFR','Increase Hct'],0,'FF = Qf / plasma flow. A higher Qb raises plasma flow, so FF falls. The other options raise Qf or reduce plasma flow.'],
+['What is the main trade-off of pre-dilution replacement?',['Lower FF and less clotting, but lower delivered clearance','Higher clearance and higher FF','No effect on clearance','Increased haemolysis'],0,'Pre-dilution dilutes blood before the filter: protective for the filter, but solute concentration entering it is reduced.'],
+['Which mode relies mainly on diffusion?',['CVVHD','CVVH','SCUF','TPE'],0,'CVVHD uses dialysate flowing counter-current to blood. CVVH is convection. SCUF is fluid removal only.'],
+['KDIGO suggests a delivered CRRT effluent dose of:',['20–25 mL/kg/h','5–10 mL/kg/h','40–50 mL/kg/h','80 mL/kg/h'],0,'Deliver 20–25 mL/kg/h, which usually means prescribing 25–30 mL/kg/h to cover interruptions.'],
+['A rising TMP with a rising filter pressure and no anticoagulation most likely suggests:',['Progressive filter clotting','Access catheter kink','Empty replacement bag','Low Hct'],0,'Rising filter pressure and TMP show fibre/membrane clotting. A kinked access shows as a more negative access pressure.'],
+['In TPE, what volume is usually exchanged per session?',['1–1.5 plasma volumes','0.1 plasma volumes','4–5 plasma volumes','Exactly 10 L'],0,'A single 1–1.5 plasma-volume exchange removes ~60–70% of the target substance. Plasma volume ≈ 70 mL/kg × (1 − Hct).'],
+['Which is a sensible approach when anticoagulation is contraindicated?',['Pre-dilution, higher Qb, FF ≤ 20–25%','Lower Qb to minimise shear','Raise post-dilution to maximise dose','Stop saline flushes only'],0,'Use measures that lower filter stress: good access, higher Qb, pre-dilution, low FF, and consider citrate if available.']];
+Q.push(['Using Prismocitrate 18/0 at 1200 mL/h with Qb 150 mL/min, what is the approximate citrate dose?',['≈ 2.4 mmol/L blood','≈ 8 mmol/L','≈ 0.5 mmol/L','≈ 18 mmol/L'],0,'Dose = PBP × 18 / (Qb × 60) = 1200×18/5000 = 2.4 mmol/L of blood. A common start is 2.4–3.0 mmol/L aiming for a post-filter iCa of 0.25–0.35 mmol/L.'],['Which finding suggests citrate accumulation?',['Total Ca : ionised Ca ratio above 2.5','Post-filter iCa 0.3 mmol/L','Systemic iCa 1.15 mmol/L','Rising Hct'],0,'Citrate accumulates in liver failure or shock: total calcium rises while ionised calcium falls, so the ratio exceeds 2.5. Lower the citrate dose or stop citrate.']);
+Q.push(['The access pressure is extremely negative and the machine alarms. Which action is most appropriate?',['Check for kinks, lower Qb, reposition patient/catheter','Increase Qb to clear the alarm','Raise the PFR','Stop heparin'],0,'Extremely negative access pressure means blood cannot be drawn easily: catheter against the vessel wall, clot or fibrin in the lumen, kinks, or a small catheter. Lower Qb, check lines and reposition; swap lumens or change the catheter if it persists.']);
+Q.push(['Typical access pressure on Prismaflex is:',['−50 to −150 mmHg','+100 to +250 mmHg','+50 to +150 mmHg','0 to +10 mmHg'],0,'Typical ranges: access −50 to −150, filter +100 to +250, effluent +50 to −150, return +50 to +150 mmHg.'],['Which alarm type suspends treatment and needs immediate action?',['Warning','Caution','Advisory','None of them'],0,'Priority order: Warning, Malfunction, Caution, Advisory. Warnings and malfunctions suspend treatment; cautions and advisories let blood and syringe flows continue.']);
+Q.push(['Which pressure limit triggers Warning: Access Extremely Negative by default?',['−250 mmHg (or 150 mmHg below the operating point)','−50 mmHg','0 mmHg','+300 mmHg'],0,'The manufacturer extreme limit is −250 mmHg, and access also alarms when it falls 150 mmHg below its operating point.'],['The set blood flow is 200 mL/min and PBP is 600 mL/h. What blood pump speed does Prismaflex use?',['210 mL/min','200 mL/min','190 mL/min','600 mL/min'],0,'The blood pump compensates for PBP: QBP = Qb + Qpbp = 200 + 10 = 210 mL/min.'],['A Caution: Flow Problem alarm appears. What is the correct response?',['Find and fix the cause, then press CONTINUE','Press CONTINUE immediately','Increase Qb','Stop the blood pump'],0,'The fluid pumps stop while blood keeps circulating. Pressing CONTINUE without fixing the cause can cause incorrect patient weight loss or gain.']);
+let qi=0,sc=0,done=0;
+function showQ(){const q=Q[qi];$('qh').textContent='Question '+(qi+1)+' of '+Q.length+' · score '+sc;$('qe').innerHTML='';
+ $('qb2').innerHTML='<p>'+q[0]+'</p>';q[1].forEach((o,i)=>{const b=document.createElement('button');b.className='q';b.textContent=o;b.onclick=()=>ans(i,b);$('qb2').appendChild(b)});$('qn').textContent=qi==Q.length-1?'Restart':'Next';done=0}
+function ans(i,b){if(done)return;done=1;const q=Q[qi];if(i==q[2]){sc++;b.classList.add('ok')}else{b.classList.add('bad');$('qb2').children[q[2]+1].classList.add('ok')}
+ $('qe').innerHTML='<div class="m-i">'+q[3]+'</div>';$('qh').textContent='Question '+(qi+1)+' of '+Q.length+' · score '+sc}
+$('qn').onclick=()=>{if(qi==Q.length-1){qi=0;sc=0}else qi++;showQ()};
+$('tc').onclick=()=>{$('vc').classList.remove('hide');$('qz').classList.add('hide');$('tc').classList.add('on');$('tq').classList.remove('on')};
+$('tq').onclick=()=>{$('qz').classList.remove('hide');$('vc').classList.add('hide');$('tq').classList.add('on');$('tc').classList.remove('on')};
+showQ();
+</script></body></html>

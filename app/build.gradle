@@ -1,0 +1,42 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.ismailhassan.crrtsim'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.ismailhassan.crrtsim'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+
+    // Fixed signing key kept in the project, so every new APK installs
+    // over the previous one without uninstalling.
+    signingConfigs {
+        shared {
+            storeFile file('crrt-sim.keystore')
+            storePassword 'crrtsim2026'
+            keyAlias 'crrtsim'
+            keyPassword 'crrtsim2026'
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.shared
+        }
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.shared
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
