@@ -4,6 +4,9 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -28,3 +31,14 @@ jobs:
         with:
           name: CRRT-Simulator-APK
           path: out/CRRT-Simulator.apk
+
+      - name: Publish APK as a release (direct download link)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VER=$(grep versionName app/build.gradle | sed "s/.*'\(.*\)'.*/\1/")
+          TAG="v${VER}-build${{ github.run_number }}"
+          gh release create "$TAG" out/CRRT-Simulator.apk \
+            --title "CRRT Simulator ${VER} (build ${{ github.run_number }})" \
+            --notes "Tap CRRT-Simulator.apk below to download and install. Developed by Dr. Ismail Hassan." \
+            --latest
