@@ -1,0 +1,47 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.ismailhassan.icufollowup'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.ismailhassan.icufollowup'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+    }
+
+    // The web app in docs/icu is the single source: it is packed into the APK as-is.
+    sourceSets {
+        main.assets.srcDirs += ['../docs/icu']
+    }
+
+    signingConfigs {
+        shared {
+            storeFile file('../app/crrt-sim.keystore')
+            storePassword 'crrtsim2026'
+            keyAlias 'crrtsim'
+            keyPassword 'crrtsim2026'
+        }
+    }
+
+    buildTypes {
+        debug { signingConfig signingConfigs.shared }
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.shared
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.11.0'
+}

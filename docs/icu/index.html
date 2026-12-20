@@ -659,7 +659,7 @@ document.addEventListener('click',async ev=>{
    case'stopmed':run(store.updateEntry(S.pid,b.dataset.id,{stop:Date.now(),editedBy:S.me.name,editedAt:Date.now()}));break;
    case'rmdev':run(store.updateEntry(S.pid,b.dataset.id,{removed:Date.now(),editedBy:S.me.name,editedAt:Date.now()}));break;
    case'vp':S.vp=b.dataset.k;render();break;
-   case'print':window.print();break;
+   case'print':if(window.Android&&Android.print)Android.print();else window.print();break;
    case'menu':openMenu();break;
    case'go':closeSheet();location.hash=b.dataset.h;break;
    case'approve':run(store.updateUser(b.dataset.u,{approved:true}));break;
@@ -678,7 +678,7 @@ function openMenu(){
 }
 async function exportAll(){closeSheet();toast('Preparing export…');
   try{const data={exportedAt:new Date().toISOString(),by:S.me.email,patients:await Promise.all(S.patients.map(async p=>({...p,entries:await store.getEntries(p.id)})))};
-    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:'application/json'}));a.download='icu-followup-export-'+new Date().toISOString().slice(0,10)+'.json';a.click()}catch(e){toast(e.message)}}
+    const name='icu-followup-export-'+new Date().toISOString().slice(0,10)+'.json',txt=JSON.stringify(data,null,1);if(window.Android&&Android.save){toast(Android.save(name,txt));return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;a.click()}catch(e){toast(e.message)}}
 
 /* ---------------- start ---------------- */
 (async()=>{
@@ -691,6 +691,7 @@ async function exportAll(){closeSheet();toast('Preparing export…');
     else stopAll();
     S.shown=null;onRoute()});
   addEventListener('hashchange',onRoute);
-  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+  window.appBack=()=>{if(!$('#sheet').classList.contains('hide')){closeSheet();return true}if(S.r.v!=='list'&&S.me&&S.me.approved){location.hash='#/';return true}return false};
+  if('serviceWorker' in navigator&&location.protocol==='https:'&&!window.Android)navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
 </script></body></html>

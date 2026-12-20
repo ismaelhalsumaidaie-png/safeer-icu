@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "CRRTSimulator"
-include ':app'
+include ':app', ':icu'
