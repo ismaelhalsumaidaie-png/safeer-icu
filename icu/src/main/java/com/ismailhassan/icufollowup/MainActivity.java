@@ -2,6 +2,7 @@ package com.ismailhassan.icufollowup;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ClipData;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.graphics.Color;
@@ -15,6 +16,7 @@ import android.provider.MediaStore;
 import android.view.View;
 import android.view.WindowInsets;
 import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -23,6 +25,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 
+import androidx.core.content.FileProvider;
 import androidx.webkit.WebViewAssetLoader;
 
 import java.io.File;
@@ -30,12 +33,15 @@ import java.io.FileOutputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
-/** ICU Follow-up — developed by Dr. Ismail Hassan. Hosts the web app from the APK's assets over https. */
+/** Safeer ICU — developed by Dr. Ismail Hassan. Hosts the web app from the APK's assets over https. */
 public class MainActivity extends Activity {
 
     private static final String HOST = "appassets.androidplatform.net";
     private static final String START = "https://" + HOST + "/assets/index.html";
     private WebView web;
+    private ValueCallback<Uri[]> fileCb;
+    private Uri camUri;
+    private static final int PICK = 42;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -72,7 +78,45 @@ public class MainActivity extends Activity {
         s.setSupportZoom(false);
 
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        web.setWebChromeClient(new WebChromeClient()); // enables confirm() / prompt() dialogs
+        // Enables confirm()/prompt() dialogs and the photo / file picker (camera or gallery).
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> cb, FileChooserParams params) {
+                if (fileCb != null) fileCb.onReceiveValue(null);
+                fileCb = cb;
+                camUri = null;
+                boolean image = false;
+                for (String t : params.getAcceptTypes()) if (t != null && t.startsWith("image")) image = true;
+                Intent pick = new Intent(Intent.ACTION_GET_CONTENT);
+                pick.addCategory(Intent.CATEGORY_OPENABLE);
+                pick.setType(image ? "image/*" : "*/*");
+                if (params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                Intent chooser = Intent.createChooser(pick, image ? "Add photo" : "Choose file");
+                if (image) {
+                    try {
+                        File dir = new File(getCacheDir(), "cam");
+                        dir.mkdirs();
+                        File f = new File(dir, "photo_" + System.currentTimeMillis() + ".jpg");
+                        camUri = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".files", f);
+                        Intent cam = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+                        cam.putExtra(MediaStore.EXTRA_OUTPUT, camUri);
+                        cam.setClipData(ClipData.newRawUri("photo", camUri));
+                        cam.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{cam});
+                    } catch (Exception e) {
+                        camUri = null;
+                    }
+                }
+                try {
+                    startActivityForResult(chooser, PICK);
+                } catch (Exception e) {
+                    fileCb.onReceiveValue(null);
+                    fileCb = null;
+                    return false;
+                }
+                return true;
+            }
+        });
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
@@ -100,7 +144,7 @@ public class MainActivity extends Activity {
         public void print() {
             runOnUiThread(() -> {
                 PrintManager pm = (PrintManager) getSystemService(PRINT_SERVICE);
-                pm.print("ICU Follow-up", web.createPrintDocumentAdapter("ICU Follow-up"),
+                pm.print("Safeer ICU", web.createPrintDocumentAdapter("Safeer ICU"),
                         new PrintAttributes.Builder().build());
             });
         }
@@ -128,6 +172,27 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != PICK || fileCb == null) return;
+        Uri[] result = null;
+        if (resultCode == RESULT_OK) {
+            if (data != null && data.getClipData() != null && data.getClipData().getItemCount() > 0
+                    && !"photo".contentEquals(String.valueOf(data.getClipData().getDescription().getLabel()))) {
+                int n = data.getClipData().getItemCount();
+                result = new Uri[n];
+                for (int i = 0; i < n; i++) result[i] = data.getClipData().getItemAt(i).getUri();
+            } else if (data != null && data.getData() != null) {
+                result = new Uri[]{data.getData()};
+            } else if (camUri != null) {
+                result = new Uri[]{camUri};
+            }
+        }
+        fileCb.onReceiveValue(result);
+        fileCb = null;
+    }
+
+    @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
         web.saveState(outState);
@@ -139,7 +204,7 @@ public class MainActivity extends Activity {
         web.evaluateJavascript("window.appBack?window.appBack():false", result -> {
             if ("true".equals(result)) return;
             new AlertDialog.Builder(this)
-                    .setTitle("Exit ICU Follow-up?")
+                    .setTitle("Exit Safeer ICU?")
                     .setPositiveButton("Exit", (d, w) -> finish())
                     .setNegativeButton("Stay", null)
                     .show();

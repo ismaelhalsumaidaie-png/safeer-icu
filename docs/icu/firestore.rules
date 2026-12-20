@@ -1,5 +1,5 @@
 rules_version = '2';
-// ICU Follow-up security rules.
+// Safeer ICU security rules.
 // Replace ADMIN_EMAIL below with the admin's sign-in email (lower case), then Publish.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -33,6 +33,10 @@ service cloud.firestore {
         allow read, create, update: if approved();
         allow delete: if approved() && (resource.data.uid == request.auth.uid || isAdmin());
       }
+    }
+
+    match /photos/{id} {
+      allow read, create, update, delete: if approved();
     }
   }
 }
