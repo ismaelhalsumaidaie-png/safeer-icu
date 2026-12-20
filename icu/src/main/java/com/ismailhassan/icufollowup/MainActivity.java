@@ -25,7 +25,6 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 
-import androidx.core.content.FileProvider;
 import androidx.webkit.WebViewAssetLoader;
 
 import java.io.File;
@@ -94,10 +93,7 @@ public class MainActivity extends Activity {
                 Intent chooser = Intent.createChooser(pick, image ? "Add photo" : "Choose file");
                 if (image) {
                     try {
-                        File dir = new File(getCacheDir(), "cam");
-                        dir.mkdirs();
-                        File f = new File(dir, "photo_" + System.currentTimeMillis() + ".jpg");
-                        camUri = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".files", f);
+                        camUri = CamProvider.uriFor(MainActivity.this, "photo_" + System.currentTimeMillis() + ".jpg");
                         Intent cam = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
                         cam.putExtra(MediaStore.EXTRA_OUTPUT, camUri);
                         cam.setClipData(ClipData.newRawUri("photo", camUri));
