@@ -1119,7 +1119,7 @@ function importForm(){
 
 
 /* update check: compares this app's build with the newest release on GitHub */
-const APK='https://github.com/ismaelhalsumaidaie-png/-crrt-simulator/releases/latest/download/Safeer-ICU.apk';
+const APK='https://github.com/ismaelhalsumaidaie-png/safeer-icu/releases/latest/download/Safeer-ICU.apk';
 const RELS=['https://api.github.com/repos/ismaelhalsumaidaie-png/safeer-icu/releases/latest','https://api.github.com/repos/ismaelhalsumaidaie-png/-crrt-simulator/releases/latest'];
 async function checkUpdate(force){
   if(!(window.Android&&Android.version))return 0;
@@ -1155,7 +1155,7 @@ async function checkUpdate(force){
  d.setAttribute('style','position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:9999;background:#0E7C86;color:#fff;border-radius:16px;padding:14px 16px;font:14px/1.45 system-ui,-apple-system,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25)');
  var msg=ios?(safari?'<b>Install Safeer ICU on this iPhone:</b> tap the Share button <span style="font-size:17px">&#x2191;&#xFE0E;</span> then <b>Add to Home Screen</b>, then <b>Add</b>. Open it from the new icon.'
    :'<b>To install on iPhone,</b> open this link in <b>Safari</b>, then tap Share and <b>Add to Home Screen</b>.')
-   :'<b>Safeer ICU for Android:</b> <a style="color:#fff;text-decoration:underline;font-weight:600" href="https://github.com/ismaelhalsumaidaie-png/-crrt-simulator/releases/latest/download/Safeer-ICU.apk">download the app</a> and allow installing from this source when asked.';
+   :'<b>Safeer ICU for Android:</b> <a style="color:#fff;text-decoration:underline;font-weight:600" href="https://github.com/ismaelhalsumaidaie-png/safeer-icu/releases/latest/download/Safeer-ICU.apk">download the app</a> and allow installing from this source when asked.';
  d.innerHTML=msg+'<div style="margin-top:6px;font-size:12px;opacity:.85">Patients you add are saved on this device only.</div><button type="button" aria-label="Close" style="position:absolute;top:6px;right:8px;background:none;border:0;color:#fff;font-size:22px;line-height:1;padding:4px">&times;</button>';
  d.querySelector('button').onclick=function(){d.remove();try{localStorage.setItem('safeer_hint_off','1')}catch(e){}};
  document.body.appendChild(d)})();
