@@ -128,6 +128,9 @@ create policy photos_all on public.photos for all to authenticated using (public
 -- No access at all for signed-out visitors.
 revoke all on public.app_settings from anon, authenticated;
 revoke all on public.profiles, public.patients, public.entries, public.photos from anon;
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.profiles, public.patients, public.entries, public.photos to authenticated;
+grant execute on function public.is_admin(), public.is_approved(), public.patch_patient(text, jsonb), public.patch_entry(text, jsonb) to authenticated;
 
 -- Live updates on other phones.
 do $$ begin
