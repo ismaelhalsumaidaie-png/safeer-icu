@@ -161,10 +161,12 @@ table.t{border-collapse:collapse;font-size:13px;min-width:100%;font-variant-nume
 .qp button:active{background:var(--prs);border-color:var(--pr)}
 .f .lnk{align-self:flex-start;padding:2px 0}
 .pv{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.pv img{width:84px;height:84px;object-fit:cover;border-radius:10px;border:1px solid var(--ol)}
-.fs{overflow:auto;max-height:74vh;margin:0 -14px;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}.fs table.t{border-collapse:separate;border-spacing:0}.fs th,.fs td{min-width:58px}.fs thead th{position:sticky;top:0;z-index:2;background:var(--s);line-height:1.35;border-bottom:2px solid var(--ol)}.fs thead th span{display:block;color:var(--tx)}.fs th:first-child,.fs td:first-child{min-width:92px;max-width:104px;white-space:normal;padding-left:14px;z-index:1;border-right:1px solid var(--ol);font-size:12.5px;line-height:1.25}.fs thead th:first-child{z-index:3}.fs td{font-size:14px}.fs td.tx{white-space:normal;font-size:11.5px;line-height:1.25}.fs td.mu{color:var(--mu);font-size:11.5px}.fs td:first-child div{width:82px;overflow-wrap:anywhere}.fs small{display:block;font-size:10.5px;color:var(--mu)}.fs tr.g td:first-child{position:static;max-width:none;padding:5px 8px 5px 14px;font-size:10.5px;white-space:nowrap;border-right:0}.fs tr.g span{position:sticky;left:14px}
+.fs{overflow:auto;max-height:74vh;margin:0 -14px;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}.fs table.t{border-collapse:separate;border-spacing:0}.fs th,.fs td{min-width:58px}.fs thead th{position:sticky;top:0;z-index:2;background:var(--s);line-height:1.35;border-bottom:2px solid var(--ol)}.fs thead th span{display:block;color:var(--tx)}.fs th:first-child,.fs td:first-child{min-width:92px;max-width:104px;white-space:normal;padding-left:14px;z-index:1;border-right:1px solid var(--ol);font-size:12.5px;line-height:1.25}.fs thead th:first-child{z-index:3}.fs td{font-size:14px}.fs td.tx{white-space:normal;font-size:11.5px;line-height:1.25}.fs td.mu{color:var(--mu);font-size:11.5px}.fs td:first-child div{width:82px;overflow-wrap:anywhere}.fs tr:not(.g) td:last-child,.fs th:last-child{background:var(--prs)}
+.fs small{display:block;font-size:10.5px;color:var(--mu)}.fs tr.g td:first-child{position:static;max-width:none;padding:5px 8px 5px 14px;font-size:10.5px;white-space:nowrap;border-right:0}.fs tr.g span{position:sticky;left:14px}
 .rec{border-top:1px solid var(--ol);padding:12px 0;cursor:pointer}.rec:first-of-type{border-top:0;padding-top:2px}.rec:active{background:var(--s2)}.rech{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-bottom:6px}.rech b{font-size:14px}.recg{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}.recg div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:4px 0;border-bottom:1px dashed var(--ol);font-size:13px;min-width:0}.recg span{color:var(--mu);flex:none}.recg b{text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.recg b.hi{color:var(--er)}.recg b.lo{color:var(--in)}
 .infr{border:1px solid var(--ol);border-radius:12px;padding:8px 10px;margin-bottom:8px;background:var(--s2)}.infh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.infh b{font-size:14.5px;color:var(--tx)}.infx{width:36px;height:32px;border:0;background:none;color:var(--er);font-size:16px}
 .infc{display:flex;gap:8px}.infc .num{flex:1;min-width:0}.infc .infu{flex:0 0 128px;width:128px;padding:0 4px 0 8px;font-size:13.5px}.infg{font-size:11.5px;font-weight:700;margin-top:10px}.infcp{height:auto;min-height:38px;white-space:normal;text-align:left;padding:8px 12px}.qp button.on{background:var(--prs);border:1px solid var(--pr);color:var(--pr);font-weight:700}
+.cons button[data-act=add]:not([data-mine]),.cons button[data-act=edit]:not([data-mine]),.cons button[data-act=editp],.cons button[data-act=pp],.cons button[data-act=out],.cons button[data-act=readmit],.cons button[data-act=delp],.cons button[data-act=stopmed],.cons button[data-act=restartmed],.cons button[data-act=rmdev],.cons button[data-act=del],.cons button[data-act=admit]{display:none}
 .cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .cbtn{text-align:left;border:1px solid var(--ol);background:var(--s2);border-radius:12px;padding:10px 12px;min-height:58px;color:var(--tx)}.cbtn:active{background:var(--prs)}.cbtn b{display:block;font-size:14px}.cbtn span{display:block;font-size:12px;color:var(--mu);line-height:1.3;margin-top:2px}
 .gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
@@ -330,7 +332,7 @@ async function SupaStore(cfg){
         const isA=(u.email||'').toLowerCase()===ADMIN,md=u.user_metadata||{};let sent='';
         unProf=live('profiles','id=eq.'+u.id,async()=>{const r=await sb.from('profiles').select('*').eq('id',u.id).maybeSingle();const p=r.data;
           if(curUser!==u||(r.error&&sent))return;/* network blip: keep the last known state */
-          const me=({uid:u.id,email:u.email,name:(p&&p.name)||md.name||u.email,grade:(p&&p.grade)||md.grade||'',role:isA||(p&&p.role==='admin')?'admin':'doctor',approved:isA||!!(p&&p.approved),missing:!r.error&&!p});
+          const me=({uid:u.id,email:u.email,name:(p&&p.name)||md.name||u.email,grade:(p&&p.grade)||md.grade||'',role:isA||(p&&p.role==='admin')?'admin':p&&p.role==='consultant'?'consultant':'doctor',approved:isA||!!(p&&p.approved),missing:!r.error&&!p});
           const k=JSON.stringify(me);if(k===sent)return;sent=r.error?'':k;f(me)})};
       sb.auth.onAuthStateChange((ev,s)=>{
         if(ev==='PASSWORD_RECOVERY')setTimeout(async()=>{const pw=prompt('Choose a new password (at least 8 characters):');if(pw&&pw.length>=8){const r=await sb.auth.updateUser({password:pw});toast(r.error?r.error.message:'Password changed')}},300);
@@ -343,6 +345,10 @@ async function SupaStore(cfg){
     async ensureProfile(){if(!curUser)return;const md=curUser.user_metadata||{};
       chk(await sb.from('profiles').insert({id:curUser.id,email:(curUser.email||'').toLowerCase(),name:md.name||curUser.email||'',grade:md.grade||''}));bump('profiles')},
     watchUsers(f){return live('profiles',null,async()=>{const r=await sb.from('profiles').select('*').order('created_at');f(r.error?[]:r.data.map(toUser))})},
+    /* visiting consultants: which patients each one may see (enforced by the server, see supabase/consultants.sql) */
+    watchAccess(f){return live('patient_access',null,async()=>{const r=await sb.from('patient_access').select('*').order('granted_at');if(!r.error)f(r.data.map(a=>({pid:a.patient_id,uid:a.user_id,q:a.question||'',by:a.granted_name||'',at:Date.parse(a.granted_at)})));else if(/42P01|PGRST205/.test(r.error.code||''))f(null)})},
+    async addAccess(pid,uid,q){chk(await sb.from('patient_access').insert({patient_id:pid,user_id:uid,question:q,granted_name:S.me.name,granted_by:curUser.id}));bump('patient_access')},
+    async endAccess(pid,uid){chk(await sb.from('patient_access').delete().eq('patient_id',pid).eq('user_id',uid));bump('patient_access')},
     async updateUser(id,p){chk(await sb.from('profiles').update(pick(p,['name','grade','role','approved'])).eq('id',id));bump('profiles')},
     watchPatients(f,err){return live('patients',null,async()=>{try{f((await all(()=>sb.from('patients').select('id,data').order('id'))).map(row))}catch(e){err&&err(e)}})},
     newPatient(p){const id=nid();return [id,sb.from('patients').insert({id,data:clean(p)}).then(r=>{chk(r);bump('patients')})]},
@@ -371,7 +377,7 @@ async function SupaStore(cfg){
 /* photos are deleted 30 days after discharge; text records stay */
 const PHOTO_DAYS=30;
 let purging=false;
-async function purgePhotos(){if(purging||!store||!S.me||!S.me.approved)return;purging=true;
+async function purgePhotos(){if(purging||isCons()||!store||!S.me||!S.me.approved)return;purging=true;
   try{const now=Date.now();
     for(const p of S.patients){if(p.status==='active'||!p.outAt||p.photosGone||now-p.outAt<PHOTO_DAYS*DAY)continue;
       const es=await store.getEntries(p.id);
@@ -659,7 +665,7 @@ function calcForm(id,e){const C=CALC[id],p=P();if(!C||!p)return;let val;
   if(e)val={...(e.inp||{}),t:e.t};
   else{val={t:Date.now()};for(const [k,,kind,o] of C.f)if(kind==='r'&&o.o[0]==='No'&&o.o[1]==='Yes'&&k!=='f1')val[k]='No';
     const a=C.pre?C.pre(calcCtx(p)):{};for(const k in a)if(a[k]!=null&&a[k]!=='')val[k]=a[k]}
-  const F=[...C.f,['t','Time','dt',{req:1}]],auto=!e&&C.f.some(([k,,kind])=>kind==='n'&&val[k]!=null),out=p.status!=='active';
+  const F=[...C.f,['t','Time','dt',{req:1}]],auto=!e&&C.f.some(([k,,kind])=>kind==='n'&&val[k]!=null),out=p.status!=='active'||isCons();
   const sf=sheet(C.n,`<div id="live"></div>${auto?'<div class="banner sm">Filled in from this patient’s record. Check every value.</div>':''}<div class="fg">${F.map(x=>fieldHTML(x,val)).join('')}</div><p class="meta" style="margin-top:14px">Source: ${esc(C.r)}. A guide only; it does not replace clinical judgement.${e?`<br>Saved by ${esc(e.by)} · ${fmt(e.createdAt)}`:''}</p>${e&&own(e)?`<div class="acts btns"><button type="button" class="btn sm er" data-act="del" data-id="${e.id}">Delete</button></div>`:''}`,
     out?{}:{submit:'Save to patient',onSubmit:f=>{const d=readForm(f,F),r=calcRun(id,d);if(!r)throw Error('Fill in the missing values first.');const {t,...inp}=d;
       const rec={type:'calc',cid:id,t,inp:clean(inp),val:String(r.v),unit:r.u||'',txt:r.s||'',lv:r.k||''};
@@ -777,6 +783,11 @@ const vfl=(k,v)=>{const r=VR[k];if(v==null||!r)return'';return v<r[0]?'lo':v>r[1
 const lfl=(k,v)=>{const r=LR[k];if(v==null||!r||r.lo==null)return'';return v<r.lo?'lo':v>r.hi?'hi':''};
 const num=v=>v==null||v===''?'':String(+(+v).toFixed(2));
 const isAdmin=()=>S.me&&S.me.role==='admin';
+/* visiting consultant: sees only linked patients, reads everything about them, writes only own notes */
+const isCons=()=>!!S.me&&S.me.role==='consultant';
+const SPECS=['Nephrology','Neurology','Cardiology','Pulmonology','Infectious diseases','Gastroenterology','Haematology','Endocrinology','General surgery','Neurosurgery','Orthopaedics','Obstetrics','Other specialty'];
+const VIS='Visiting – ',isVis=u=>String(u.grade||'').startsWith(VIS),specOf=u=>isVis(u)?u.grade.slice(VIS.length):u.grade||'';
+const consOK=['home','go','menu','signout','ltab','calc','ph','vp','vall','print','chkupd','amode','reset','ensure'];
 const roleOf=u=>(u.email||'').toLowerCase()===ADMIN?'admin':u.role;
 const initials=n=>String(n||'?').split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2600)}
@@ -792,7 +803,7 @@ const ICON={
 
 /* ---------------- state ---------------- */
 let store;
-const S={upd:0,me:undefined,users:[],patients:[],r:{v:'list'},tab:'active',q:'',pid:null,E:[],Eready:false,unE:null,unP:null,unU:null,vp:'hr',shown:null,authMode:'in',authErr:''};
+const S={acc:null,unA:null,upd:0,me:undefined,users:[],patients:[],r:{v:'list'},tab:'active',q:'',pid:null,E:[],Eready:false,unE:null,unP:null,unU:null,vp:'hr',shown:null,authMode:'in',authErr:''};
 const P=()=>S.patients.find(p=>p.id===S.pid);
 const by=t=>S.E.filter(e=>e.type===t).sort((a,b)=>((b.t||0)-(a.t||0))||((b.createdAt||0)-(a.createdAt||0)));
 
@@ -894,7 +905,7 @@ function addPhotos(f,L){f._ph=f._ph||[];const pv=f.querySelector('.pv'),nt=f.que
     i.onclick=()=>{if(confirm('Remove this photo?')){f._ph=f._ph.filter(y=>y!==x);URL.revokeObjectURL(i.src);i.remove();cnt()}};pv.appendChild(i)});cnt()}
 /* Android may close the app while the camera is open (low memory): bring the photo back into the same patient's form */
 let recovering=false;
-function recoverPhoto(){if(recovering||!S.me||!S.me.approved||!window.Android||!Android.takePhoto)return;
+function recoverPhoto(){if(isCons()||recovering||!S.me||!S.me.approved||!window.Android||!Android.takePhoto)return;
   let pid='';try{pid=localStorage.getItem('safeer_cam')||''}catch(e){}
   if(!pid)return;const d=Android.takePhoto();if(!d)return;recovering=true;
   const b=atob(d),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
@@ -920,7 +931,7 @@ function patientForm(p){
 function entryForm(type,e){
   const {f:fields,n}=T[type],last=e?{}:(by(type)[0]||{});let copied=false;
   if(e&&type==='apache2')e=ap2Worst(e);
-  const val=e?{...e}:{t:Date.now(),status:'Pending',cat:type==='photo'?'X-ray':'Antibiotic',route:'IV',per:'24 h',kind:'Progress note',spec:'Blood',cstat:'Running',cac:'None',fstart:Date.now()};
+  const val=e?{...e}:{t:Date.now(),status:'Pending',cat:type==='photo'?'X-ray':'Antibiotic',route:'IV',per:'24 h',kind:isCons()?'Consultation':'Progress note',spec:'Blood',cstat:'Running',cac:'None',fstart:Date.now()};
   if(!e&&type==='crrt'&&last.id){['cmod','cset','cacc','qb','pbp','rpre','rpost','qd','pfr','cac','chep','ccal','fstart'].forEach(k=>{if(last[k]!=null&&last[k]!=='')val[k]=last[k]});copied=true}
   if(!e&&type==='vitals'&&last.o2){val.o2=last.o2}
   if(!e&&type==='vent'){val.evt='Settings check';if(last.id){KEEPV.forEach(k=>{if(last[k]!=null&&last[k]!=='')val[k]=last[k]});copied=true}}
@@ -1010,10 +1021,10 @@ async function autoApache(p,E){
     if(X)await store.updateEntry(p.id,X.id,e);else await store.addEntry(p.id,e,'ap2-'+p.id);
     if(open)toast('APACHE II calculated automatically');await put({ap2:rec.score,ap2r:rec.rate,ap2m:null})}
   catch(e){}finally{setTimeout(()=>delete apBusy[p.id],5000)}}
-function autoApacheAll(){if(!store||!S.me||!S.me.approved)return;const now=Date.now();
+function autoApacheAll(){if(isCons()||!store||!S.me||!S.me.approved)return;const now=Date.now();
   for(const p of S.patients)if(p.status==='active'&&p.admit&&now>=p.admit+DAY&&!(p.sum&&p.sum.ap2!=null&&p.sum.ap2m===null)&&!apBusy[p.id]&&!(apNext[p.id]>now)){apNext[p.id]=now+10*6e4;autoApache(p)}}
 setInterval(autoApacheAll,6e4);
-function syncSum(){const p=P();if(!p||!S.Eready||p.status!=='active')return;autoApache(p,S.E);const s=summarize(S.E);if(s.ap2==null&&p.admit&&Date.now()>=p.admit+DAY){const m=ap2Record(p,S.E).miss;s.ap2m=m.length?m:null}if(stab(s)!==stab(p.sum||{}))run(store.updatePatient(p.id,{sum:s}))}
+function syncSum(){const p=P();if(!p||!S.Eready||p.status!=='active'||isCons())return;autoApache(p,S.E);const s=summarize(S.E);if(s.ap2==null&&p.admit&&Date.now()>=p.admit+DAY){const m=ap2Record(p,S.E).miss;s.ap2m=m.length?m:null}if(stab(s)!==stab(p.sum||{}))run(store.updatePatient(p.id,{sum:s}))}
 function vitLine(v){if(!v)return'';const m=mapOf(v),x=[];
   if(v.hr!=null)x.push(`HR <span class="${vfl('hr',v.hr)}">${v.hr}</span>`);
   if(v.sbp!=null)x.push(`BP <span class="${vfl('sbp',v.sbp)}">${v.sbp}/${v.dbp??'–'}</span>${m!=null?` (<span class="${vfl('map',m)}">${m}</span>)`:''}`);
@@ -1024,6 +1035,7 @@ function vitLine(v){if(!v)return'';const m=mapOf(v),x=[];
 function tags(p){const s=p.sum||{},t=[];
   if(p.status==='active'&&p.admit)t.push(`<span class="chip pr">Day ${dayN(p.admit)}</span>`);
   if(s.vent)t.push('<span class="chip in">Ventilated</span>');
+  const cn=isCons()?0:(S.acc||[]).filter(a=>a.pid===p.id).length;if(cn)t.push(`<span class="chip pr">${cn} consultation${cn>1?'s':''}</span>`);
   if(s.pressor)t.push('<span class="chip er">Vasopressor</span>');
   if(s.crrt)t.push('<span class="chip in">CRRT</span>');
   if(s.medChg)t.push(`<span class="chip wa">${s.medChg} med change${s.medChg>1?'s':''} today</span>`);
@@ -1052,7 +1064,7 @@ function renderAuth(){
   ${S.authErr?`<div class="err">${esc(S.authErr)}</div>`:''}
   <form id="af" class="fg" style="grid-template-columns:1fr">
    ${up?`<label class="f"><span>Full name</span><input name="name" required autocomplete="name" placeholder="Dr. …"></label>
-   <label class="f"><span>Grade</span><select name="grade">${GRADES.map(g=>`<option>${g}</option>`).join('')}</select></label>`:''}
+   <label class="f"><span>Grade or specialty</span><select name="grade"><optgroup label="ICU team">${GRADES.map(g=>`<option>${g}</option>`).join('')}</optgroup><optgroup label="Visiting consultant (called for one patient)">${SPECS.map(g=>`<option value="${VIS+g}">${g}</option>`).join('')}</optgroup></select></label>`:''}
    <label class="f"><span>Email</span><input name="email" type="email" required autocomplete="email"></label>
    <label class="f"><span>Password</span><input name="pw" type="password" required minlength="6" autocomplete="${up?'new-password':'current-password'}"></label>
    <button class="btn pr full">${up?'Create account':'Sign in'}</button>
@@ -1084,8 +1096,8 @@ function renderList(){
   if(S.shown!=='list'){
     $('#app').innerHTML=bar('Safeer ICU',S.me.name+(S.me.grade?' · '+S.me.grade:''))+`<main class="wrap">
     ${testBanner()}${S.upd&&!(S.test&&S.test.kind==='new')?`<div class="banner" style="background:var(--ins);color:var(--in)"><b>A new version of Safeer ICU is available.</b> Your patients stay saved when you update.<div style="margin-top:8px"><a class="btn sm pr" href="${esc(S.updUrl||APK)}">Download update</a></div></div>`:''}${store.mode==='demo'?backupBanner():''}${store.mode==='cloud'&&isAdmin()?moveBanner():''}
-    <div class="stats" id="stats"></div>
-    <div class="seg"><button data-act="ltab" data-t="active" id="ta">Active</button><button data-act="ltab" data-t="out" id="to">Discharged</button></div>
+    ${isCons()?`<div class="banner" style="background:var(--ins);color:var(--in)"><b>Patients sent to you for consultation.</b> You can read their record and write your opinion in Notes. A patient leaves this list when the ICU team ends the consultation or the patient is discharged.</div>`:''}<div class="stats" id="stats" ${isCons()?'style="display:none"':''}></div>
+    <div class="seg" ${isCons()?'style="display:none"':''}><button data-act="ltab" data-t="active" id="ta">Active</button><button data-act="ltab" data-t="out" id="to">Discharged</button></div>
     <input class="search" id="q" type="search" placeholder="Search name, bed, MRN, diagnosis" value="${esc(S.q)}">
     <div id="plist"></div></main>
     <button class="fab" data-act="admit">${ICON.plus} Admit patient</button>`;
@@ -1103,7 +1115,7 @@ function updList(){
   let L=S.patients.filter(p=>S.tab==='active'?p.status==='active':p.status!=='active');
   if(q)L=L.filter(p=>[p.name,p.bed,p.mrn,p.dx].some(x=>String(x||'').toLowerCase().includes(q)));
   L.sort(S.tab==='active'?(a,b)=>String(a.bed).localeCompare(String(b.bed),undefined,{numeric:true}):(a,b)=>(b.outAt||0)-(a.outAt||0));
-  $('#plist').innerHTML=L.length?L.map(pcard).join(''):`<div class="empty"><b>${q?'No matching patients':S.tab==='active'?'No patients in the ICU':'No discharged patients'}</b>${S.tab==='active'&&!q?'Tap “Admit patient” to add the first one.':''}</div>`}
+  $('#plist').innerHTML=L.length?L.map(pcard).join(''):`<div class="empty"><b>${q?'No matching patients':S.tab==='active'?isCons()?'No open consultations':'No patients in the ICU':'No discharged patients'}</b>${S.tab==='active'&&!q&&!isCons()?'Tap “Admit patient” to add the first one.':''}</div>`}
 function pcard(p){const s=p.sum||{},out=p.status!=='active';
   return`<a class="card pc" href="#/p/${p.id}/sum"><div class="bed">${esc(p.bed||'–')}</div><div class="pm">
   <div class="pn"><b>${esc(p.name)}</b><span>${[p.age!=null?p.age+' y':'',p.sex?p.sex[0]:'',p.mrn?'MRN '+esc(p.mrn):''].filter(Boolean).join(' · ')}</span></div>
@@ -1114,8 +1126,8 @@ function pcard(p){const s=p.sum||{},out=p.status!=='active';
 
 function renderDetail(){
   const p=P();
-  if(!p){$('#app').innerHTML=bar('Patient','',1)+`<main class="wrap"><div class="empty"><b>${S.patients.length?'Patient not found':'Loading…'}</b></div></main>`;S.shown='p';return}
-  const tabsEl=document.querySelector('.tabs'),sl=tabsEl?tabsEl.scrollLeft:0;
+  if(!p){$('#app').innerHTML=bar('Patient','',1)+`<main class="wrap"><div class="empty"><b>${S.patients.length?'Patient not found':isCons()?'This patient is not open to you. The consultation may have ended.':'Loading…'}</b></div></main>`;S.shown='p';return}
+  const tabsEl=document.querySelector('.tabs'),sl=tabsEl?tabsEl.scrollLeft:0,o0=document.querySelector('[data-end]'),o=o0?{k:o0.dataset.end+o0.dataset.p,l:o0.scrollLeft,t:o0.scrollTop,r:o0.scrollWidth-o0.clientWidth-o0.scrollLeft}:null;
   const out=p.status!=='active',t=S.r.t||'sum',cnt=k=>S.E.filter(e=>e.type===k).length;
   $('#app').innerHTML=bar(`Bed ${p.bed||'–'} · ${p.name}`,p.dx||'',1)+`<main class="wrap">
   <div class="card"><div class="phd"><div class="bed">${esc(p.bed||'–')}</div><div class="pm">
@@ -1124,16 +1136,18 @@ function renderDetail(){
    <div class="tags">${out?`<span class="chip ${p.outcome==='Died'?'er':'ok'}">${esc(p.outcome||'Discharged')} · ${fmtD(p.outAt)}</span>`:tags(p)}</div></div></div></div>
   <nav class="tabs">${TABS.map(([k,l])=>`<a href="#/p/${p.id}/${k}" class="${t===k?'on':''}">${l}${k!=='sum'&&cnt(k)?`<i>${cnt(k)}</i>`:''}</a>`).join('')}</nav>
   <div id="tc">${S.Eready?tabHTML(p,t):'<div class="empty">Loading…</div>'}</div></main>
-  ${!out&&t!=='sum'&&t!=='score'?`<button class="fab" data-act="add" data-t="${t}">${ICON.plus} Add ${T[t].n}</button>`:''}`;
-  const ne=document.querySelector('.tabs');if(ne)ne.scrollLeft=sl;S.shown='p'}
+  ${!out&&t!=='sum'&&t!=='score'&&(!isCons()||t==='note')?`<button class="fab" data-mine data-act="add" data-t="${t}">${ICON.plus} Add ${T[t].n}</button>`:''}`;
+  const ne=document.querySelector('.tabs');if(ne)ne.scrollLeft=sl;S.shown='p';
+  const n=document.querySelector('[data-end]');if(n){n.dataset.p=p.id;const max=n.scrollWidth-n.clientWidth,same=o&&o.k===n.dataset.end+p.id;
+    n.scrollLeft=!same||o.r<6?max:S.keepR?max-o.r:o.l;if(same)n.scrollTop=o.t;S.keepR=0}}
 
 function tabHTML(p,t){
   if(t==='sum')return sumTab(p);
   const list={score:scoreTab,vent:ventTab,vitals:vitTab,labs:labTab,culture:cxTab,med:medTab,crrt:crrtTab,device:devTab,fluid:fluTab,photo:photoTab,note:noteTab}[t];
-  return list?list(p):''}
-const emptyTab=(t,msg)=>`<div class="card empty"><b>No ${T[t].n} yet</b>${msg||''}${P().status==='active'?`<div style="margin-top:12px"><button class="btn pr" data-act="add" data-t="${t}">${ICON.plus} Add ${T[t].n}</button></div>`:''}</div>`;
-const own=e=>e.uid===S.me.uid||isAdmin();
-const eBtns=e=>`<div class="btns" style="margin-top:6px"><button class="btn sm" data-act="edit" data-id="${e.id}">Edit</button>${own(e)?`<button class="btn sm er" data-act="del" data-id="${e.id}">Delete</button>`:''}</div>`;
+  const h=list?list(p):'';return isCons()?h.replace(/Tap a (date|record) to edit/g,'View only'):h}
+const emptyTab=(t,msg)=>`<div class="card empty"><b>No ${T[t].n} yet</b>${msg||''}${P().status==='active'?`<div style="margin-top:12px"><button class="btn pr" ${t==='note'?'data-mine':''} data-act="add" data-t="${t}">${ICON.plus} Add ${T[t].n}</button></div>`:''}</div>`;
+const own=e=>!isCons()&&(e.uid===S.me.uid||isAdmin());
+const eBtns=e=>isCons()?(e.type==='note'&&e.uid===S.me.uid?`<div class="btns" style="margin-top:6px"><button class="btn sm" data-mine data-act="edit" data-id="${e.id}">Edit</button></div>`:''):`<div class="btns" style="margin-top:6px"><button class="btn sm" data-act="edit" data-id="${e.id}">Edit</button>${own(e)?`<button class="btn sm er" data-act="del" data-id="${e.id}">Delete</button>`:''}</div>`;
 
 function sumTab(p){
   const V=by('vitals'),Lb=by('labs'),C=by('culture'),M=by('med').filter(m=>!m.stop),Dv=by('device').filter(d=>!d.removed),Fl=by('fluid'),v=V[0],out=p.status!=='active';
@@ -1212,9 +1226,9 @@ function ckSum(){const C=by('check');if(!C.length)return'<div class="mu sm">Tap 
   return`<div style="margin-bottom:6px"><b>${done.length} / ${FH.length} done</b> <span class="meta">· ${fmt(c.t)} · ${esc(c.by||'')}</span></div>
    ${miss.length?`<div class="meta">Not done:</div><div class="ck">${miss.map(x=>`<span class="chip wa">${esc(x)}</span>`).join('')}</div>`:'<span class="chip ok">All items done</span>'}
    ${c.note?`<div class="sm" style="margin-top:6px">${esc(c.note)}</div>`:''}<div class="btns" style="margin-top:8px"><button class="btn sm" data-act="edit" data-id="${c.id}">Edit</button></div>`}
-/* flow sheet: one row per sign, one column per reading (newest first), so the numbers of a sign stand side by side.
+/* flow sheet: one row per sign, one column per reading (time runs left to right, newest on the right, shown first), so the numbers of a sign stand side by side.
    The names stay on the left and the dates on top while scrolling. */
-function vitSheet(A){const N=20,V=S.vall===S.pid?A:A.slice(0,N),u=(v,x)=>v!=null&&v!==''?v+x:null;
+function vitSheet(A){const N=20,V=(S.vall===S.pid?A:A.slice(0,N)).slice().reverse(),u=(v,x)=>v!=null&&v!==''?v+x:null;
   const R=[['g','Haemodynamics'],['HR',e=>e.hr,'hr'],['BP',e=>e.sbp!=null?e.sbp+'/'+(e.dbp??'–'):null,'sbp',e=>e.sbp],['MAP',mapOf,'map'],['CVP',e=>e.cvp,'cvp'],
    ['g','Vasoactive drugs'],...infRows(V),
    ['g','Respiratory & temperature'],['RR',e=>e.rr,'rr'],['SpO₂ %',e=>e.spo2,'spo2'],['FiO₂ %',e=>e.fio2],['Support',e=>e.o2],['Temp °C',e=>e.temp,'temp'],
@@ -1223,9 +1237,9 @@ function vitSheet(A){const N=20,V=S.vall===S.pid?A:A.slice(0,N),u=(v,x)=>v!=null
   let h='',pend='';for(const r of R){if(r[0]==='g'){pend=`<tr class="g"><td colspan="${V.length+1}"><span>${esc(r[1])}</span></td></tr>`;continue}
     const [l,f,k,n]=r,c=V.map(f);if(!c.some(v=>v!=null&&v!==''))continue;h+=pend;pend='';
     h+=`<tr><td><div>${esc(l).replace(' ','<br>').replace(/<br>(.*)/,'<small>$1</small>')}</div></td>${V.map((e,i)=>{const v=c[i],cl=typeof k==='string'?vfl(k,n?n(e):v):k?k(v):'';return`<td class="${cl}${l==='Support'||l==='By'?' tx':''}">${v==null?'':esc(v)}</td>`}).join('')}</tr>`}
-  const notes=V.filter(e=>e.note);
-  return`<div class="card"><div class="ch"><h3>Readings</h3><span class="meta">Tap a date to edit</span></div><div class="fs"><table class="t"><thead><tr><th></th>${V.map(e=>{const [d,t]=fmt(e.t).split(', ');return`<th data-act="edit" data-id="${e.id}"><span>${d}</span>${t}</th>`}).join('')}</tr></thead><tbody>${h}</tbody></table></div>
-   <div class="meta" style="margin-top:8px"><span class="hi">Red</span> = high · <span class="lo">Blue</span> = low. Newest reading first.</div>${A.length>V.length?`<div class="btns" style="margin-top:8px"><button class="btn sm" data-act="vall">Show all ${A.length} readings</button></div>`:''}</div>
+  const notes=V.filter(e=>e.note).reverse();
+  return`<div class="card"><div class="ch"><h3>Readings</h3><span class="meta">Tap a date to edit</span></div><div class="fs" data-end="vitals"><table class="t"><thead><tr><th></th>${V.map(e=>{const [d,t]=fmt(e.t).split(', ');return`<th data-act="edit" data-id="${e.id}"><span>${d}</span>${t}</th>`}).join('')}</tr></thead><tbody>${h}</tbody></table></div>
+   <div class="meta" style="margin-top:8px"><span class="hi">Red</span> = high · <span class="lo">Blue</span> = low. Oldest on the left, newest on the right. Slide right to see older readings.</div>${A.length>V.length?`<div class="btns" style="margin-top:8px"><button class="btn sm" data-act="vall">Show all ${A.length} readings</button></div>`:''}</div>
   ${notes.length?`<div class="card"><div class="ch"><h3>Comments</h3></div>${notes.map(e=>`<div class="it"><div class="m"><div class="meta">${fmt(e.t)} · ${esc(e.by||'')}</div>${esc(e.note)}</div></div>`).join('')}</div>`:''}`}
 /* one row per drug; the unit is in the name when it never changed, else beside each dose */
 function infRows(V){const D=[];V.forEach(e=>[...infList(e).map(x=>x.d),...(e.infx||[])].forEach(d=>D.includes(d)||D.push(d)));
@@ -1251,27 +1265,29 @@ function chart(V,k){
    <text x="${x0}" y="${H-6}" font-size="10" fill="var(--mu)">${fmt(pts[0].t)}</text><text x="${x1}" y="${H-6}" font-size="10" text-anchor="end" fill="var(--mu)">${fmt(pts[pts.length-1].t)}</text>
    <text x="${x1}" y="${y0+8}" font-size="11" text-anchor="end" font-weight="700" fill="var(--tx)">Last ${num(pts[pts.length-1].v)}</text></svg>`}
 
-function labTab(p){const L=by('labs').slice(0,12);if(!L.length)return emptyTab('labs');
+function labTab(p){const L=by('labs').slice(0,12).reverse();if(!L.length)return emptyTab('labs');
   let rows='';
   for(const [g,a] of LABS){const have=a.filter(([k])=>L.some(e=>e[k]!=null));if(!have.length)continue;
-    rows+=`<tr class="g"><td colspan="${L.length+1}">${esc(g)}</td></tr>`;
-    rows+=have.map(([k,l,u])=>`<tr><td>${esc(l)} <span class="meta">${esc(u)}</span></td>${L.map(e=>`<td class="${lfl(k,e[k])}">${num(e[k])}</td>`).join('')}</tr>`).join('');
-    if(g==='Blood gas'&&L.some(e=>e.po2!=null&&e.gfio2))rows+=`<tr><td>P/F ratio</td>${L.map(e=>{const pf=e.po2!=null&&e.gfio2?Math.round(e.po2/(e.gfio2/100)):null;return`<td class="${pf!=null&&pf<300?'hi':''}">${pf??''}</td>`}).join('')}</tr>`}
-  const notes=L.filter(e=>e.note);
-  return`<div class="card"><div class="ch"><h3>Results</h3><span class="meta">Tap a date to edit</span></div><div class="tw"><table class="t"><thead><tr><th>Test</th>${L.map(e=>`<th data-act="edit" data-id="${e.id}">${fmt(e.t).replace(',','<br>')}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
-  <div class="meta" style="margin-top:8px"><span class="hi">Red</span> = high · <span class="lo">Blue</span> = low (adult reference ranges)</div></div>
+    rows+=`<tr class="g"><td colspan="${L.length+1}"><span>${esc(g)}</span></td></tr>`;
+    rows+=have.map(([k,l,u])=>`<tr><td><div>${esc(l)}<small>${esc(u)}</small></div></td>${L.map(e=>`<td class="${lfl(k,e[k])}">${num(e[k])}</td>`).join('')}</tr>`).join('');
+    if(g==='Blood gas'&&L.some(e=>e.po2!=null&&e.gfio2))rows+=`<tr><td><div>P/F ratio</div></td>${L.map(e=>{const pf=e.po2!=null&&e.gfio2?Math.round(e.po2/(e.gfio2/100)):null;return`<td class="${pf!=null&&pf<300?'hi':''}">${pf??''}</td>`}).join('')}</tr>`}
+  const notes=L.filter(e=>e.note).reverse();
+  return`<div class="card"><div class="ch"><h3>Results</h3><span class="meta">Tap a date to edit</span></div><div class="fs lab" data-end="labs"><table class="t"><thead><tr><th></th>${L.map(e=>{const [d,t]=fmt(e.t).split(', ');return`<th data-act="edit" data-id="${e.id}"><span>${d}</span>${t}</th>`}).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
+  <div class="meta" style="margin-top:8px"><span class="hi">Red</span> = high · <span class="lo">Blue</span> = low (adult reference ranges). Oldest on the left, newest on the right.</div></div>
   ${notes.length?`<div class="card"><div class="ch"><h3>Comments</h3></div>${notes.map(e=>`<div class="it"><div class="m"><div class="meta">${fmt(e.t)} · ${esc(e.by)}</div>${esc(e.note)}</div></div>`).join('')}</div>`:''}`}
 function cxTab(){const C=by('culture');if(!C.length)return emptyTab('culture');
   const pend=C.filter(c=>c.status==='Pending'),rest=C.filter(c=>c.status!=='Pending');
   const blk=(t,a)=>a.length?`<div class="card"><div class="ch"><h3>${t}</h3></div>${a.map(c=>cxRow(c).replace('</div><span','</div><span')+`<div style="margin:-4px 0 6px">${eBtns(c).replace('>Edit<','>Update result<')}<div class="meta">By ${esc(c.by||'')}${c.editedBy?' · updated by '+esc(c.editedBy):''}</div></div>`).join('')}</div>`:'';
   return blk('Pending',pend)+blk('Resulted',rest)}
-function medTab(){const M=by('med');if(!M.length)return emptyTab('med');
+function vasoCard(p){const x=infNow(by('vitals')),L=infList(x);if(!L.length)return'';
+  return`<div class="card"><div class="ch"><h3>Vasoactive infusions</h3><a class="lnk" href="#/p/${p.id}/vitals">Vitals →</a></div>${L.map(d=>`<div class="it"><div class="m"><b>${esc(d.d)}</b></div><b>${esc(d.r!=null?d.r+' '+d.u:'')}</b></div>`).join('')}<div class="meta" style="margin-top:6px">From the vital signs of ${fmt(x.t)}. Change the rates there; do not add them here again.</div></div>`}
+function medTab(p){const M=by('med');if(!M.length)return vasoCard(p)+emptyTab('med');
   const row=m=>`<div class="it"><div class="m"><b>${esc(m.name)}</b> <span class="chip">${esc(m.cat||'')}</span><div class="sm">${esc([m.dose,m.route,m.freq].filter(Boolean).join(' · '))}</div>
    <div class="meta">Started ${fmt(m.t)}${m.stop?` · stopped ${fmt(m.stop)} (${dayN(m.t,m.stop)} days)`:''}${m.ind?' · '+esc(m.ind):''} · ${esc(m.by||'')}</div>
    ${medLog(m)}<div class="btns" style="margin-top:6px">${m.stop?`<button class="btn sm" data-act="restartmed" data-id="${m.id}">Restart</button>`:`<button class="btn sm" data-act="stopmed" data-id="${m.id}">Stop now</button>`}<button class="btn sm" data-act="edit" data-id="${m.id}">Change dose / edit</button>${own(m)?`<button class="btn sm er" data-act="del" data-id="${m.id}">Delete</button>`:''}</div></div>
    ${m.stop?'<span class="chip">Stopped</span>':`<span class="chip ${/^Anti/.test(m.cat||'')?'wa':'pr'}">Day ${dayN(m.t)}</span>`}</div>`;
   const a=M.filter(m=>!m.stop),s=M.filter(m=>m.stop);
-  return(a.length?`<div class="card"><div class="ch"><h3>Active</h3></div>${a.map(row).join('')}</div>`:'')+(s.length?`<div class="card"><div class="ch"><h3>Stopped</h3></div>${s.map(row).join('')}</div>`:'')}
+  return vasoCard(p)+(a.length?`<div class="card"><div class="ch"><h3>Active</h3></div>${a.map(row).join('')}</div>`:'')+(s.length?`<div class="card"><div class="ch"><h3>Stopped</h3></div>${s.map(row).join('')}</div>`:'')}
 function devTab(){const D=by('device');if(!D.length)return emptyTab('device');
   const row=d=>`<div class="it"><div class="m"><b>${esc(d.dtype)}</b> <span class="mu sm">${esc(d.site||'')}</span>
    <div class="meta">Inserted ${fmt(d.t)}${d.ins?' by '+esc(d.ins):''}${d.removed?` · removed ${fmt(d.removed)}`:''}</div>${d.note?`<div class="sm">${esc(d.note)}</div>`:''}
@@ -1282,18 +1298,29 @@ function devTab(){const D=by('device');if(!D.length)return emptyTab('device');
 function fluTab(){const F=by('fluid');if(!F.length)return emptyTab('fluid');const cum=F.reduce((a,e)=>a+fnet(e),0);
   return`<div class="card"><div class="kv"><div>Cumulative balance<b class="${cum>0?'hi':''}">${sgn(cum)} mL</b></div><div>Entries<b>${F.length}</b></div></div></div>
   <div class="card">${recList(F.map(e=>({e,tag:e.per||'',rows:[['In',Math.round(fin(e))+' mL'],['Out',Math.round(fout(e))+' mL'],['Net',sgn(fnet(e))+' mL',fnet(e)>0?'hi':'lo'],['Urine',e.urine!=null?e.urine+' mL':null]]})))}<div class="meta" style="margin-top:8px">Tap a record to edit.</div></div>`}
-function noteTab(){const N=by('note');if(!N.length)return emptyTab('note');
-  return N.map(n=>`<div class="card"><div class="ch"><span class="chip pr">${esc(n.kind||'Note')}</span><span class="meta">${fmt(n.t)}</span></div><div class="pre">${esc(n.text)}</div><div class="meta" style="margin-top:8px">${esc(n.by||'')}${n.editedBy?' · edited by '+esc(n.editedBy):''}</div>${eBtns(n)}</div>`).join('')}
+function consultCard(p){if(S.acc===null)return'';const A=S.acc.filter(a=>a.pid===p.id);
+  if(isCons())return A.length?`<div class="card"><div class="ch"><h3>Consultation request</h3><span class="meta">${fmt(A[0].at)} · ${esc(A[0].by)}</span></div><div class="pre">${esc(A[0].q||'Your opinion is requested for this patient.')}</div></div>`:'';
+  if(p.status!=='active')return'';
+  return`<div class="card"><div class="ch"><h3>Consultations</h3><button class="btn sm pr" data-act="consult">Request consultation</button></div>${A.length?A.map(a=>{const u=S.users.find(x=>x.uid===a.uid)||{name:'Consultant'};return`<div class="it"><div class="m"><b>${esc(u.name)}</b> <span class="chip in">${esc(specOf(u))}</span>${a.q?`<div class="sm">${esc(a.q)}</div>`:''}<div class="meta">Can see this patient since ${fmt(a.at)} · requested by ${esc(a.by)}</div><div class="btns" style="margin-top:6px"><button class="btn sm er" data-act="endcons" data-u="${a.uid}">End consultation</button></div></div></div>`}).join(''):'<div class="sm">Send this patient to a visiting consultant. They see this patient only, read-only, and write their opinion here in Notes.</div>'}</div>`}
+function consultForm(p){const L=S.users.filter(u=>u.approved&&roleOf(u)==='consultant'&&!S.acc.some(a=>a.pid===p.id&&a.uid===u.uid)),M={};
+  L.forEach(u=>{let k=u.name+(specOf(u)?' – '+specOf(u):'');if(M[k])k+=' ('+u.email+')';M[k]=u});
+  if(!L.length){sheet('Request consultation','<p>No other visiting consultant is available yet.</p><p class="sm">1. The consultant installs Safeer ICU and creates an account, choosing their specialty under “Visiting consultant”.</p><p class="sm">2. The ICU admin opens Menu, then Team members, and taps “Approve as visiting consultant”.</p><p class="sm">3. Come back here and send them this patient.</p>');return}
+  const F=[['who','Consultant','r',{o:Object.keys(M),w:1}],['q','Question for the consultant','a',{req:1,w:1,rows:4,ph:'e.g. AKI on CKD, oliguric for 12 h. Need for dialysis?'}]];
+  sheet('Request consultation',`<div class="banner sm">The consultant will be able to read this patient’s whole record, photos included, until you end the consultation or the patient is discharged.</div><div class="fg">${F.map(x=>fieldHTML(x,{who:L.length===1?Object.keys(M)[0]:''})).join('')}</div>`,{submit:'Send patient',onSubmit:async f=>{
+    const d=readForm(f,F),u=M[d.who];if(!u)throw Error('Choose the consultant.');await store.addAccess(p.id,u.uid,d.q);
+    run(store.addEntry(p.id,{type:'note',kind:'Consultation',t:Date.now(),text:'Consultation requested: '+d.who+'\n'+d.q,by:S.me.name,uid:S.me.uid,createdAt:Date.now()}));toast('Sent to '+u.name)}})}
+function noteTab(p){const N=by('note'),c=consultCard(p);if(!N.length)return c+emptyTab('note');
+  return c+N.map(n=>`<div class="card"><div class="ch"><span class="chip pr">${esc(n.kind||'Note')}</span><span class="meta">${fmt(n.t)}</span></div><div class="pre">${esc(n.text)}</div><div class="meta" style="margin-top:8px">${esc(n.by||'')}${n.editedBy?' · edited by '+esc(n.editedBy):''}</div>${eBtns(n)}</div>`).join('')}
 
 function renderAdmin(){
   if(!isAdmin()){location.hash='#/';return}
   const us=[...S.users].sort((a,b)=>(!!a.approved-!!b.approved)||String(a.name).localeCompare(String(b.name)));
   $('#app').innerHTML=bar('Team members',us.length+' accounts',1)+`<main class="wrap">
-  <div class="banner" style="background:var(--ins);color:var(--in)">Approve only ICU staff you know. Approved members can see and edit all patients.</div>
+  <div class="banner" style="background:var(--ins);color:var(--in)"><b>ICU team</b> members see and edit all patients. A <b>visiting consultant</b> sees only the patients you send to them from the patient’s Notes tab. Approve only people you know.</div>
   ${us.map(u=>{const r=roleOf(u),me=u.uid===S.me.uid,ap=u.approved||r==='admin';
    return`<div class="card"><div class="phd"><div class="av">${esc(initials(u.name))}</div><div class="pm"><b>${esc(u.name)}</b>${me?' <span class="meta">(you)</span>':''}<div class="meta">${esc(u.email)}${u.grade?' · '+esc(u.grade):''} · joined ${fmtD(u.createdAt)}</div>
-   <div class="tags" style="margin:6px 0">${ap?'<span class="chip ok">Approved</span>':'<span class="chip wa">Waiting for approval</span>'}${r==='admin'?'<span class="chip pr">Admin</span>':''}</div>
-   ${me||(u.email||'').toLowerCase()===ADMIN?'':`<div class="btns">${ap?`<button class="btn sm er" data-act="revoke" data-u="${u.uid}">Remove access</button>`:`<button class="btn sm pr" data-act="approve" data-u="${u.uid}">Approve</button>`}${ap?(r==='admin'?`<button class="btn sm" data-act="unadmin" data-u="${u.uid}">Remove admin</button>`:`<button class="btn sm" data-act="mkadmin" data-u="${u.uid}">Make admin</button>`):''}</div>`}</div></div></div>`}).join('')}</main>`;
+   <div class="tags" style="margin:6px 0">${ap?'<span class="chip ok">Approved</span>':'<span class="chip wa">Waiting for approval</span>'}${r==='admin'?'<span class="chip pr">Admin</span>':r==='consultant'?`<span class="chip in">Visiting consultant · ${(S.acc||[]).filter(a=>a.uid===u.uid).length} patients</span>`:''}</div>
+   ${me||(u.email||'').toLowerCase()===ADMIN?'':`<div class="btns">${ap?`<button class="btn sm er" data-act="revoke" data-u="${u.uid}">Remove access</button>`:`<button class="btn sm ${isVis(u)?'':'pr'}" data-act="approve" data-u="${u.uid}">Approve for ICU team</button>${store.watchAccess?`<button class="btn sm ${isVis(u)?'pr':''}" data-act="approvec" data-u="${u.uid}">Approve as visiting consultant</button>`:''}`}${ap&&r!=='consultant'?(r==='admin'?`<button class="btn sm" data-act="unadmin" data-u="${u.uid}">Remove admin</button>`:`<button class="btn sm" data-act="mkadmin" data-u="${u.uid}">Make admin</button>`):''}</div>`}</div></div></div>`}).join('')}</main>`;
   S.shown='admin'}
 
 async function renderHandover(){
@@ -1323,7 +1350,7 @@ function render(){
   const v=S.r.v;
   if(v==='p')return renderDetail();
   if(v==='admin')return renderAdmin();
-  if(v==='handover'){if(S.shown!=='handover')renderHandover();return}
+  if(v==='handover'&&!isCons()){if(S.shown!=='handover')renderHandover();return}
   renderList()}
 
 /* ---------------- routing ---------------- */
@@ -1340,12 +1367,14 @@ function onRoute(){
   if(prev.v!==S.r.v||prev.pid!==S.r.pid||prev.t!==S.r.t)closeSheet();
   render();
   if(prev.v!==S.r.v||prev.pid!==S.r.pid)window.scrollTo(0,0)}
-function stopAll(){[S.unP,S.unU,S.unE].forEach(f=>f&&f());S.unP=S.unU=S.unE=null;S.patients=[];S.users=[];S.E=[];S.pid=null;S.Eready=false}
+function stopAll(){[S.unP,S.unU,S.unE,S.unA].forEach(f=>f&&f());S.unP=S.unU=S.unE=S.unA=null;S.acc=null;S.patients=[];S.users=[];S.E=[];S.pid=null;S.Eready=false}
 
 /* ---------------- actions ---------------- */
 document.addEventListener('click',async ev=>{
   const b=ev.target.closest('[data-act]');if(!b||(b.closest('#sheet form')&&!b.closest('.menu,.acts')))return;
   const a=b.dataset.act,p=P(),E=id=>S.E.find(e=>e.id===id);
+  if(isCons()&&!consOK.includes(a)){const e=b.dataset.id?E(b.dataset.id):null;
+    if(!(a==='add'&&b.dataset.t==='note')&&!(a==='edit'&&e&&e.type==='note'&&e.uid===S.me.uid)&&!(a==='edit'&&e&&e.type==='calc')){toast('View only. You can add your opinion in Notes.');return}}
   switch(a){
    case'home':location.hash='#/';break;
    case'amode':S.authMode=b.dataset.m;S.authErr='';renderAuth();break;
@@ -1373,12 +1402,15 @@ document.addEventListener('click',async ev=>{
    case'stopmed':{const m=E(b.dataset.id);if(!m||!confirm('Stop '+m.name+' now?'))break;const now=Date.now();run(store.updateEntry(S.pid,m.id,{stop:now,editedBy:S.me.name,editedAt:now,hist:[...(m.hist||[]),{a:'Stopped',by:S.me.name,at:now}]}));toast('Stopped – recorded with your name');break}
    case'restartmed':{const m=E(b.dataset.id);if(!m)break;const now=Date.now();run(store.updateEntry(S.pid,m.id,{stop:null,editedBy:S.me.name,editedAt:now,hist:[...(m.hist||[]),{a:'Restarted',to:medStr(m),by:S.me.name,at:now}]}));break}
    case'rmdev':run(store.updateEntry(S.pid,b.dataset.id,{removed:Date.now(),editedBy:S.me.name,editedAt:Date.now()}));break;
-   case'vall':S.vall=S.pid;S.shown=null;render();break;
+   case'vall':S.vall=S.pid;S.keepR=1;S.shown=null;render();break;
    case'vp':S.vp=b.dataset.k;render();break;
    case'print':if(window.Android&&Android.print)Android.print();else window.print();break;
    case'menu':openMenu();break;
    case'go':closeSheet();location.hash=b.dataset.h;break;
-   case'approve':run(store.updateUser(b.dataset.u,{approved:true}));break;
+   case'approve':{const u=S.users.find(x=>x.uid===b.dataset.u);if(u&&isVis(u)&&!confirm(u.name+' signed up as a visiting consultant.\n\nICU team members see ALL patients. Approve for the ICU team anyway?'))break;run(store.updateUser(b.dataset.u,{approved:true,role:'doctor'}));break}
+   case'approvec':try{if(S.acc===null)throw Error('setup');await store.updateUser(b.dataset.u,{approved:true,role:'consultant'});toast('Approved. Now send a patient from the patient’s Notes tab.')}catch(x){toast(/setup|role_check/.test(x.message)?'Consultant accounts are not set up on the server yet.':'Not saved: '+x.message)}break;
+   case'consult':consultForm(p);break;
+   case'endcons':{const u=S.users.find(x=>x.uid===b.dataset.u);if(!confirm('End this consultation?\n\n'+(u?u.name:'The consultant')+' will no longer see this patient. The notes stay.'))break;run(store.endAccess(p.id,b.dataset.u).then(()=>toast('Consultation ended')));break}
    case'revoke':if(confirm('Remove this member’s access to patients?'))run(store.updateUser(b.dataset.u,{approved:false,role:'doctor'}));break;
    case'mkadmin':if(confirm('Make this member an admin? Admins approve accounts and can delete patients.'))run(store.updateUser(b.dataset.u,{role:'admin'}));break;
    case'unadmin':run(store.updateUser(b.dataset.u,{role:'doctor'}));break;
@@ -1387,7 +1419,7 @@ document.addEventListener('click',async ev=>{
 function openMenu(){
   const pend=isAdmin()?S.users.filter(u=>!u.approved&&roleOf(u)!=='admin').length:0;
   sheet('Menu',`<div class="phd" style="margin-bottom:10px"><div class="av">${esc(initials(S.me.name))}</div><div><b>${esc(S.me.name)}</b><div class="meta">${esc(S.me.email)}${S.me.grade?' · '+esc(S.me.grade):''}${isAdmin()?' · Admin':''}</div></div></div>
-  <div class="menu"><button type="button" data-act="go" data-h="#/">Patients</button><button type="button" data-act="go" data-h="#/handover">Handover sheet (print)</button>
+  <div class="menu"><button type="button" data-act="go" data-h="#/">Patients</button>${isCons()?'':'<button type="button" data-act="go" data-h="#/handover">Handover sheet (print)</button>'}
   ${isAdmin()?`<button type="button" data-act="go" data-h="#/admin">Team members ${pend?`<span class="chip wa">${pend} waiting</span>`:''}</button>`:''}
   ${isAdmin()||store.mode==='demo'?'<button type="button" data-act="export">Back up all data</button>':''}${isAdmin()?'<button type="button" data-act="import">Restore from backup</button>':''}
   ${window.Android?'<button type="button" data-act="chkupd">Check for updates</button>':''}<button type="button" data-act="signout" style="color:var(--er)">Sign out</button></div>
@@ -1444,10 +1476,11 @@ async function checkUpdate(force){
 (async()=>{
   try{store=CFG.supabase&&CFG.supabase.url&&CFG.supabase.anonKey?await SupaStore(CFG):CFG.firebase&&CFG.firebase.apiKey?await FireStore(CFG):LocalStore()}
   catch(e){$('#app').innerHTML=`<div class="wrap"><div class="card err">Could not reach the team server (${esc(e.message)}). Check the internet connection and reload.</div></div>`;return}
-  store.onAuth(u=>{S.me=u;
+  store.onAuth(u=>{S.me=u;document.body.classList.toggle('cons',isCons());
     if(u&&u.approved){
       if(!S.unP)S.unP=store.watchPatients(ps=>{S.patients=ps;syncSum();setTimeout(autoApacheAll,3000);setTimeout(purgePhotos,4000);if(S.shown==='list')updList();else if(S.shown!=='handover')render()},e=>toast(e.message));
-      if(u.role==='admin'&&!S.unU)S.unU=store.watchUsers(us=>{S.users=us;if(S.shown==='admin'||S.shown==='list'){S.shown=S.shown==='list'?null:S.shown;render()}})}
+      if(store.watchAccess&&!S.unA)S.unA=store.watchAccess(a=>{S.acc=a;if(S.shown==='list')updList();else if(S.r.v==='p')render()});
+      if((u.role==='admin'||(store.watchAccess&&!isCons()))&&!S.unU)S.unU=store.watchUsers(us=>{S.users=us;if(!isAdmin())return;if(S.shown==='admin'||S.shown==='list'){S.shown=S.shown==='list'?null:S.shown;render()}})}
     else{closeSheet();stopAll()}
     S.shown=null;onRoute();recoverPhoto();
     if(u&&u.approved)checkTest(false).then(()=>{if(S.test&&S.shown==='list'){S.shown=null;render()}})});
