@@ -338,7 +338,9 @@ async function SupaStore(cfg){
     watchPatients(f,err){return live('patients',null,async()=>{try{f((await all(()=>sb.from('patients').select('id,data').order('id'))).map(row))}catch(e){err&&err(e)}})},
     newPatient(p){const id=nid();return [id,sb.from('patients').insert({id,data:clean(p)}).then(r=>{chk(r);bump('patients')})]},
     async updatePatient(id,p){chk(await sb.rpc('patch_patient',{pid:id,patch:clean(p)}));bump('patients')},
-    async deletePatient(id){chk(await sb.from('patients').delete().eq('id',id));bump('patients')},
+    async deletePatient(id){let ph=[];try{ph=(await all(()=>sb.from('entries').select('id,data').eq('patient_id',id).order('id'))).map(r=>r.data&&r.data.phid).filter(Boolean)}catch(e){}
+      for(let i=0;i<ph.length;i+=100){try{await sb.from('photos').delete().in('id',ph.slice(i,i+100))}catch(e){}}
+      chk(await sb.from('patients').delete().eq('id',id));bump('patients')},
     watchEntries(pid,f){return live('entries','patient_id=eq.'+pid,async()=>{try{f((await all(()=>sb.from('entries').select('id,data').eq('patient_id',pid).order('id'))).map(row))}catch(e){toast(e.message)}})},
     async getEntries(pid){return (await all(()=>sb.from('entries').select('id,data').eq('patient_id',pid).order('id'))).map(row)},
     async addEntry(pid,e){chk(await sb.from('entries').insert({id:nid(),patient_id:pid,data:clean(e)}));bump('entries')},
@@ -356,6 +358,18 @@ async function SupaStore(cfg){
       bump('patients');bump('entries')}
   }
 }
+
+/* photos are deleted 30 days after discharge; text records stay */
+const PHOTO_DAYS=30;
+let purging=false;
+async function purgePhotos(){if(purging||!store||!S.me||!S.me.approved)return;purging=true;
+  try{const now=Date.now();
+    for(const p of S.patients){if(p.status==='active'||!p.outAt||p.photosGone||now-p.outAt<PHOTO_DAYS*DAY)continue;
+      const es=await store.getEntries(p.id);
+      for(const e of es){if(!e.phid&&!e.thumb)continue;if(e.phid){try{await store.delPhoto(e.phid)}catch(x){}}
+        await store.updateEntry(p.id,e.id,{phid:null,thumb:null,photoRemoved:now})}
+      await store.updatePatient(p.id,{photosGone:now})}}
+  catch(e){}finally{purging=false}}
 
 /* moving patients that were saved on this phone (before the team server) to the server */
 const OLDK='icu_followup_demo_v1';
@@ -659,6 +673,9 @@ function sheet(title,body,{submit='Save',onSubmit}={}){
   return f}
 function closeSheet(){$('#sheet').classList.add('hide');$('#sheet').innerHTML='';document.body.classList.remove('noscroll')}
 
+/* photos are compressed on capture: about 250 KB each (1600 px, lowering size/quality only if needed) */
+const PHOTO_MAX=340000;/* data-URL length ≈ 250 KB file */
+async function compressPhoto(file){let last='';for(const [m,q] of [[1600,.7],[1600,.6],[1400,.55],[1200,.5],[1000,.45]]){last=await shrink(file,m,q);if(last.length<=PHOTO_MAX)return last}return last}
 async function shrink(file,max,q){const url=URL.createObjectURL(file);
   try{const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(Error('This file is not a readable image.'));i.src=url});
     const s=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*s);c.height=Math.round(img.naturalHeight*s);
@@ -697,7 +714,7 @@ function entryForm(type,e){
     if(['vitals','labs','fluid','crrt'].includes(type)){const skip=['t','o2','mode','note','vaso','per','cmod','cset','cacc','cac','cstat','fstart'];if(!Object.entries(d).some(([k,v])=>!skip.includes(k)&&v!=null&&v!==''))throw Error('Enter at least one value.')}
     if(photo){const files=[...(f.elements.files.files||[])];if(!files.length)throw Error('Take or choose at least one photo.');
       toast('Saving '+files.length+' photo'+(files.length>1?'s':'')+'…');
-      for(const file of files){let full=await shrink(file,1600,.72);if(full.length>9e5)full=await shrink(file,1200,.6);const thumb=await shrink(file,360,.6),phid=nid();
+      for(const file of files){const full=await compressPhoto(file),thumb=await shrink(file,320,.55),phid=nid();
         const pr=store.putPhoto(phid,{pid:S.pid,data:full});if(store.mode==='demo')await pr;else run(pr);
         run(store.addEntry(S.pid,{...d,type,phid,thumb,by:S.me.name,uid:S.me.uid,createdAt:Date.now()}))}
       toast('Saved');return}
@@ -710,6 +727,7 @@ function viewPhoto(e){
    <div class="acts btns"><button type="button" class="btn sm" data-act="edit" data-id="${e.id}">Edit details</button>${own(e)?`<button type="button" class="btn sm er" data-act="del" data-id="${e.id}">Delete photo</button>`:''}</div>`);
   const img=$('#big');if(isImg(e.thumb))img.src=e.thumb;
   img.onclick=()=>$('#pvw').classList.toggle('zoom');
+  if(!e.phid){$('#pvw').outerHTML=`<p class="banner">${e.photoRemoved?'This photo was removed automatically '+PHOTO_DAYS+' days after discharge.':'Photo not available.'}</p>`;return}
   store.getPhoto(e.phid).then(d=>{if(isImg(d)&&$('#big'))$('#big').src=d}).catch(()=>toast('Full photo not available offline'))}
 
 /* ---------------- summaries ---------------- */
@@ -926,8 +944,11 @@ function crrtTab(p){const R=by('crrt');if(!R.length)return emptyTab('crrt','Reco
   ${R.map(e=>{const c=crrtCalc(e,p);return`<tr data-act="edit" data-id="${e.id}"><td>${fmt(e.t)}</td><td>${esc(e.cmod||'')}</td><td>${e.qb??''}</td><td>${c.eff?Math.round(c.eff):''}</td><td class="${c.dose!=null&&c.dose<20?'lo':''}">${c.dose!=null?c.dose.toFixed(1):''}</td><td class="${c.ff>25?'hi':''}">${c.ff!=null?Math.round(c.ff)+'%':''}</td><td>${e.pfr??''}</td><td style="text-align:left">${esc(e.cac||'')}</td><td style="text-align:left">${esc(e.cstat||'')}</td><td style="text-align:left">${esc(e.by||'')}</td></tr>`}).join('')}
   </tbody></table></div></div>`}
 function photoTab(){const Ph=by('photo');if(!Ph.length)return emptyTab('photo','Keep X-rays, CT images, ECGs, lab reports, wound photos and documents with the patient.');
+  const pt=P(),gone=pt&&pt.status!=='active'&&pt.outAt?pt.outAt+PHOTO_DAYS*DAY:0;
+  return (gone&&!pt.photosGone?`<div class="banner">Photos of this patient are deleted automatically on ${new Date(gone).toLocaleDateString()} (${PHOTO_DAYS} days after discharge). Text records stay.</div>`:'')+photoGroups(Ph)}
+function photoGroups(Ph){
   const groups=PHC.map(c=>[c,Ph.filter(e=>(e.cat||'Other')===c)]).filter(g=>g[1].length);
-  return groups.map(([c,a])=>`<div class="card"><div class="ch"><h3>${esc(c)}</h3><span class="meta">${a.length}</span></div><div class="gal">${a.map(e=>`<button class="ph" data-act="ph" data-id="${e.id}">${isImg(e.thumb)?`<img src="${e.thumb}" alt="">`:'<img alt="">'}<span><b>${esc(e.cap||e.cat||'Photo')}</b>${fmt(e.t)}</span></button>`).join('')}</div></div>`).join('')}
+  return groups.map(([c,a])=>`<div class="card"><div class="ch"><h3>${esc(c)}</h3><span class="meta">${a.length}</span></div><div class="gal">${a.map(e=>`<button class="ph" data-act="ph" data-id="${e.id}">${isImg(e.thumb)?`<img src="${e.thumb}" alt="">`:'<img alt="">'}<span><b>${esc(e.cap||e.cat||'Photo')}</b>${e.photoRemoved?'Photo removed':fmt(e.t)}</span></button>`).join('')}</div></div>`).join('')}
 function ckSum(){const C=by('check');if(!C.length)return'<div class="mu sm">Tap “Fill today” to tick the FAST HUGS BID bundle.</div>';
   const c=C[0],done=c.done||[],miss=FH.filter(x=>!done.includes(x));
   return`<div style="margin-bottom:6px"><b>${done.length} / ${FH.length} done</b> <span class="meta">· ${fmt(c.t)} · ${esc(c.by||'')}</span></div>
@@ -1063,8 +1084,8 @@ document.addEventListener('click',async ev=>{
    case'pp':{const F=[['problems','Active problems','a',{w:1,rows:5,ph:'Tap the problems below or type',app:PROB}],['plan','Plan / to do','a',{w:1,rows:5,ph:'Tap the plans below or type',app:PLAN}]];
      sheet('Problems & plan',`<div class="fg">${F.map(x=>fieldHTML(x,p)).join('')}</div>`,{onSubmit:f=>{run(store.updatePatient(p.id,{...readForm(f,F),ppBy:S.me.name,ppAt:Date.now()}));toast('Saved')}});break}
    case'out':{const F=[['outcome','Outcome','r',{o:['Discharged to ward','Transferred to another hospital','Died','Discharged against medical advice']}],['outAt','Date & time','dt',{req:1}],['outNote','Discharge summary / comment','a',{w:1,rows:5}]];
-     sheet('Discharge / outcome',`<div class="fg">${F.map(x=>fieldHTML(x,{outAt:Date.now(),outcome:'Discharged to ward'})).join('')}</div>`,{submit:'Confirm',onSubmit:f=>{run(store.updatePatient(p.id,{...readForm(f,F),status:'out',outBy:S.me.name}));toast('Outcome saved')}});break}
-   case'readmit':if(confirm('Re-admit this patient to the active ICU list?'))run(store.updatePatient(p.id,{status:'active',outcome:'',outAt:null,outNote:''}));break;
+     sheet('Discharge / outcome',`<div class="fg">${F.map(x=>fieldHTML(x,{outAt:Date.now(),outcome:'Discharged to ward'})).join('')}</div><p class="meta">This patient's photos are deleted automatically ${PHOTO_DAYS} days after discharge. Text records stay.</p>`,{submit:'Confirm',onSubmit:f=>{run(store.updatePatient(p.id,{...readForm(f,F),status:'out',outBy:S.me.name}));toast('Outcome saved')}});break}
+   case'readmit':if(confirm('Re-admit this patient to the active ICU list?'))run(store.updatePatient(p.id,{status:'active',outcome:'',outAt:null,outNote:'',photosGone:null}));break;
    case'delp':if(confirm(`Permanently delete ${p.name} and ALL records? This cannot be undone.`)){await run(store.deletePatient(p.id));location.hash='#/';toast('Patient deleted')}break;
    case'add':entryForm(b.dataset.t);break;
    case'edit':{const e=E(b.dataset.id);if(e&&p){closeSheet();entryForm(e.type,e)}break}
@@ -1136,7 +1157,7 @@ async function checkUpdate(force){
   catch(e){$('#app').innerHTML=`<div class="wrap"><div class="card err">Could not reach the team server (${esc(e.message)}). Check the internet connection and reload.</div></div>`;return}
   store.onAuth(u=>{S.me=u;
     if(u&&u.approved){
-      if(!S.unP)S.unP=store.watchPatients(ps=>{S.patients=ps;syncSum();if(S.shown==='list')updList();else if(S.shown!=='handover')render()},e=>toast(e.message));
+      if(!S.unP)S.unP=store.watchPatients(ps=>{S.patients=ps;syncSum();setTimeout(purgePhotos,4000);if(S.shown==='list')updList();else if(S.shown!=='handover')render()},e=>toast(e.message));
       if(u.role==='admin'&&!S.unU)S.unU=store.watchUsers(us=>{S.users=us;if(S.shown==='admin'||S.shown==='list'){S.shown=S.shown==='list'?null:S.shown;render()}})}
     else stopAll();
     S.shown=null;onRoute()});
