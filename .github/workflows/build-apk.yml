@@ -1,14 +1,17 @@
 name: Build Safeer ICU app
 
+# beta branch -> TEST version (GitHub pre-release): only admins are told about it in the app.
+# main branch -> version for the whole team. If the same commit was already built as a test
+#                version, that exact APK is released (no rebuild). See approve.yml.
 on:
   push:
+    branches: [main, beta]
     paths:
       - 'icu/**'
       - 'docs/icu/**'
       - '*.gradle'
       - 'gradle/**'
       - 'signing/**'
-      - '.github/workflows/**'
   workflow_dispatch:
 
 permissions:
@@ -20,14 +23,29 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Release the tested APK if this commit was approved
+        id: approved
+        if: github.ref_name == 'main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" -q ".[] | select(.prerelease and .target_commitish==\"$GITHUB_SHA\") | .tag_name" | head -1)
+          if [ -n "$TAG" ]; then
+            gh release edit "$TAG" --prerelease=false --latest
+            echo "done=1" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/setup-java@v4
+        if: steps.approved.outputs.done != '1'
         with:
           distribution: temurin
           java-version: '17'
 
       - uses: gradle/actions/setup-gradle@v4
+        if: steps.approved.outputs.done != '1'
 
       - name: Unlock signing key
+        if: steps.approved.outputs.done != '1'
         env:
           SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
         run: |
@@ -39,6 +57,7 @@ jobs:
           echo "SIGNING_KEYSTORE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
 
       - name: Build APK
+        if: steps.approved.outputs.done != '1'
         env:
           SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
         run: |
@@ -48,16 +67,20 @@ jobs:
           cp icu/build/outputs/apk/release/*.apk out/Safeer-ICU.apk
 
       - uses: actions/upload-artifact@v4
+        if: steps.approved.outputs.done != '1'
         with:
           name: Safeer-ICU-APK
           path: out/*.apk
 
       - name: Publish APK as a release (direct download link)
+        if: steps.approved.outputs.done != '1'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="build-$((100 + ${{ github.run_number }}))"
+          if [ "$GITHUB_REF_NAME" = "main" ]; then KIND="--latest"; NOTE=""; else KIND="--prerelease"; NOTE="TEST VERSION – not yet approved for the team. "; fi
           gh release create "$TAG" out/Safeer-ICU.apk \
             --title "Safeer ICU – version 1.2.$((100 + ${{ github.run_number }}))" \
-            --notes "Safeer ICU – ICU patient follow-up. Developed by Dr. Ismail Hassan." \
-            --latest
+            --target "$GITHUB_SHA" \
+            --notes "${NOTE}Safeer ICU – ICU patient follow-up. Developed by Dr. Ismail Hassan." \
+            $KIND

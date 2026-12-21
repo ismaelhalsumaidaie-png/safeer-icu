@@ -1,0 +1,35 @@
+name: Approve test version for the team
+
+# Run this after trying the test version: Actions > Approve test version for the team > Run workflow.
+# It releases the exact APK that was tested and updates the iPhone / web version.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency: approve
+
+jobs:
+  approve:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Approve
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git fetch origin beta
+          SHA=$(git rev-parse origin/beta)
+          TAG=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" -q ".[] | select(.prerelease and .target_commitish==\"$SHA\") | .tag_name" | head -1)
+          if [ -z "$TAG" ]; then echo "::error::There is no test version waiting for approval (or it is still being built)."; exit 1; fi
+          git merge --ff-only origin/beta
+          git push origin HEAD:main
+          gh release edit "$TAG" --prerelease=false --latest --notes "Safeer ICU – ICU patient follow-up. Developed by Dr. Ismail Hassan."
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" || echo "::warning::The web version did not refresh by itself."
+          echo "Approved $TAG for the whole team." >> "$GITHUB_STEP_SUMMARY"
