@@ -166,7 +166,7 @@ table.t{border-collapse:collapse;font-size:13px;min-width:100%;font-variant-nume
 .ph{border:1px solid var(--ol);border-radius:14px;overflow:hidden;background:var(--s);padding:0;text-align:left;box-shadow:var(--sh)}
 .ph img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:var(--s2)}
 .ph span{display:block;padding:7px 9px;font-size:12px;color:var(--mu);line-height:1.3}.ph b{display:block;color:var(--tx);font-size:13px}
-.pvw{overflow:auto;max-height:62vh;border-radius:12px;background:#000;margin-bottom:8px}.pvw img{display:block;width:100%}.pvw.zoom img{width:260%}
+.pvw{position:relative;overflow:hidden;height:66vh;border-radius:12px;background:#000;margin-bottom:8px;touch-action:none;user-select:none;-webkit-user-select:none}.pvw img{display:block;width:100%;height:100%;object-fit:contain;transform-origin:0 0;will-change:transform;-webkit-user-drag:none;-webkit-touch-callout:none}
 .ck{display:flex;flex-wrap:wrap;gap:6px}
 .sug{display:flex;flex-direction:column;gap:4px;margin-top:4px}.sug:empty{display:none}
 .sug button{text-align:left;border:1px solid var(--ol);background:var(--s);border-radius:10px;padding:8px 10px;color:var(--tx)}.sug button b{display:block;font-size:14.5px}.sug button span{font-size:12px;color:var(--mu);font-weight:400}
@@ -476,17 +476,12 @@ const apsMort=aps=>1/(1+Math.exp(-(-4.4360+0.04726*aps)));
 const mortTxt=aps=>{const m=apsMort(aps)*100;return(m<1?'< 1':m>99?'> 99':Math.round(m))+'%'};
 const chipsOf=(P,zero)=>Object.entries(P).filter(([k,v])=>zero||v).map(([k,v])=>`<span class="chip ${v==null?'':v>=3?'er':v?'wa':'ok'}">${esc(k)} ${v==null?'–':v}</span>`).join('');
 const LIVE={
+  apache2:d=>{const r=apache2(d);return`<div class="live"><div><b>${r.total}</b><span>APACHE II</span></div><div class="meta" style="flex:1">Estimated death rate <b style="display:inline;font-size:14px">${r.rate}%</b><br>A ${r.A} + B (age) ${r.B} + C (chronic) ${r.C}${r.miss.length?'<br>Not entered (0 points): '+esc(r.miss.join(', ')):''}</div></div>`},
   sofa:(d)=>{const r=sofaCalc(d);return`<div class="live"><div><b>${r.total}</b><span>SOFA</span></div><div class="tags">${chipsOf(r.P,1)}</div></div>${r.pf!=null?`<div class="meta">P/F ratio ${Math.round(r.pf)}</div>`:''}${r.miss.length?`<div class="meta">Not entered (counted as 0): ${r.miss.join(', ')}</div>`:''}`},
   apache:(d,p)=>{const r=apache3(d,p);return`<div class="live"><div><b>${r.total}</b><span>APACHE III</span></div><div class="meta" style="flex:1">Estimated hospital mortality <b style="display:inline;font-size:14px">${mortTxt(r.aps)}</b><br>APS ${r.aps} + age ${r.age} + chronic health ${r.ch}${r.elect?' (not counted: elective surgery)':''}${r.oxl?'<br>Oxygenation scored on '+esc(r.oxl):''}</div></div><div class="tags" style="margin-top:6px">${chipsOf(r.P)}</div>`}};
-/* first-day data typed in after the score was fixed: tell the doctor, never change the score silently */
-function apLate(p,A){if(!A.auto||A.editedBy||!p.admit)return'';const r=ap3Record(p,S.E);return r&&r.score!==A.score?`<div class="banner sm" style="margin:8px 0 0">First-day data was added or changed after this score was fixed. With it, the score would be <b>${r.score}</b> (${mortTxt(r.aps)}). Use Edit values if the score should be corrected.</div>`:''}
-function scoreTab(p){const A=by('apache')[0],SO=by('sofa').slice().reverse(),out=p.status!=='active',due=p.admit?p.admit+DAY:0,early=due&&Date.now()<due;
+function scoreTab(p){const SO=by('sofa').slice().reverse(),out=p.status!=='active';
   const first=SO[0];
-  return`<div class="card"><div class="ch"><h3>APACHE III</h3>${out||A?'':`<button class="btn sm" data-act="add" data-t="apache">Calculate now</button>`}</div>
-   ${A?`<div class="live"><div><b>${A.score}</b><span>APACHE III</span></div><div class="meta" style="flex:1"><span style="font-size:13px">Estimated hospital mortality</span> <b style="display:inline;font-size:18px">${mortTxt(A.aps)}</b><br>APS ${A.aps} + age ${A.ageP} + chronic health ${A.chP}<br>${A.auto?'Calculated automatically after 24 h':'Calculated'} · ${fmt(A.t)} · ${esc(A.by||'')}</div></div>${A.auto&&!A.editedBy?`<div class="banner sm" style="margin:8px 0 0">Calculated from the worst values of the first 24 hours and now fixed: later data does not change it.${A.miss&&A.miss.length?' <b>Not recorded in that period, so counted as normal: '+esc(A.miss.join(', '))+'.</b> Use Edit values to add them.':''}</div>`:''}${A.editedBy?`<div class="meta" style="margin-top:6px">Edited by ${esc(A.editedBy)} · ${fmt(A.editedAt)}</div>`:''}${apLate(p,A)}<div class="tags" style="margin-top:8px">${chipsOf(A.parts||{})}</div><div class="btns" style="margin-top:8px"><button class="btn sm" data-act="edit" data-id="${A.id}">Edit values</button></div>`
-   :`<div class="sm">Scored from the <b>worst values in the first 24 hours</b> after ICU admission. The app fills it in from the vitals, labs and urine you recorded in that period; you check and correct.</div>`}
-   ${A?'':early?`<div class="banner sm" style="margin:10px 0 0">The first 24 hours end ${fmt(due)}. APACHE III is then calculated automatically and stays fixed.</div>`:`<div class="banner sm" style="margin:10px 0 0">The first 24 hours have ended, but the score needs vital signs and lab results from that period. Enter them with their real times and it is calculated automatically.</div>`}
-   <div class="meta" style="margin-top:8px">Score range 0–299. Mortality is estimated from the acute physiology score with the published equation of Johnson (2015, MIMIC ICU data). The official APACHE III prediction also needs the admission diagnosis, so treat this as a guide, not a prognosis for an individual patient.</div></div>
+  return`${apache2Card(p)}
   <div class="card"><div class="ch"><h3>SOFA</h3>${out?'':'<button class="btn sm pr" data-act="add" data-t="sofa">Add today’s SOFA</button>'}</div>
    ${SO.length?`<div class="tw"><table class="t"><thead><tr><th>Date</th><th>Resp</th><th>Coag</th><th>Liver</th><th>CVS</th><th>CNS</th><th>Renal</th><th>Total</th><th>Δ</th></tr></thead><tbody>
    ${SO.slice().reverse().map(e=>{const P=e.parts||{},d=e.score-(first?first.score:0);return`<tr data-act="edit" data-id="${e.id}"><td>${fmt(e.t)}</td>${['Respiratory','Coagulation','Liver','Cardiovascular','CNS','Renal'].map(k=>`<td class="${P[k]>=3?'hi':''}">${P[k]??'–'}</td>`).join('')}<td><b>${e.score}</b></td><td class="${d>=2?'hi':d<0?'lo':''}">${e===first?'':(d>0?'+':'')+d}</td></tr>`}).join('')}
@@ -541,20 +536,61 @@ const SPESI=[['p1','Age > 80',1],['p2','Cancer',1],['p3','Chronic heart or lung 
 const CHADS=[['c1','Heart failure / LV dysfunction',1],['c2','Hypertension',1],['c4','Diabetes',1],['c5','Previous stroke, TIA or embolism',2],['c6','Vascular disease (MI, PAD, aortic plaque)',1]];
 const HASB=[['h1','Uncontrolled hypertension (SBP > 160)',1],['h2','Abnormal renal function (dialysis, transplant, creatinine > 2.26 mg/dL)',1],['h3','Abnormal liver function (cirrhosis, bilirubin > 2×, enzymes > 3×)',1],['h4','Previous stroke',1],['h5','Previous major bleeding or predisposition',1],['h6','Labile INR',1],['h7','Age > 65',1],['h8','Antiplatelet or NSAID',1],['h9','Alcohol excess',1]];
 const BIS=[['b1','BUN > 25 mg/dL (urea > 53 mg/dL)',1],['b2','Impaired mental status',1],['b3','SIRS ≥ 2 criteria',1],['b4','Age > 60',1],['b5','Pleural effusion',1]];
+/* APACHE II as on the unit's sheet: points table, A + B + C, and the death-rate table by score */
 const AP2={t:[[30,4],[32,3],[34,2],[36,1],[38.5,0],[39,1],[41,3],[Infinity,4]],map:[[50,4],[70,2],[110,0],[130,2],[160,3],[Infinity,4]],hr:[[40,4],[55,3],[70,2],[110,0],[140,2],[180,3],[Infinity,4]],rr:[[6,4],[10,2],[12,1],[25,0],[35,1],[50,3],[Infinity,4]],
- ph:[[7.15,4],[7.25,3],[7.33,2],[7.5,0],[7.6,1],[7.7,3],[Infinity,4]],na:[[111,4],[120,3],[130,2],[150,0],[155,1],[160,2],[180,3],[Infinity,4]],k:[[2.5,4],[3,2],[3.5,1],[5.5,0],[6,1],[7,3],[Infinity,4]],cr:[[.6,2],[1.5,0],[2,2],[3.5,3],[Infinity,4]],hct:[[20,4],[30,2],[46,0],[50,1],[60,2],[Infinity,4]],wbc:[[1,4],[3,2],[15,0],[20,1],[40,2],[Infinity,4]]};
-function apache2(d){const w=(k,a,b)=>{const L=[nv(d[a]),nv(d[b])].filter(v=>v!=null).map(v=>upTo(v,AP2[k]));return L.length?Math.max(...L):null},A={};
-  A.Temp=w('t','tL','tH');A.MAP=w('map','mapL','mapH');A.HR=w('hr','hrL','hrH');A.RR=w('rr','rrL','rrH');
-  const po=nv(d.po2),fi=nv(d.fio2);A.Oxygenation=null;
-  if(po!=null&&fi!=null&&fi>=50){const aa=fi/100*713-(nv(d.pco2)??40)/.8-po;A.Oxygenation=aa<200?0:aa<350?2:aa<500?3:4}else if(po!=null)A.Oxygenation=po>70?0:po>60?1:po>=55?3:4;
-  A.pH=w('ph','phL','phH');A.Na=w('na','naL','naH');A.K=w('k','kL','kH');const c=w('cr','crL','crH');A.Creatinine=c==null?null:c*(Y(d.arf)?2:1);A.Hct=w('hct','hctL','hctH');A.WBC=w('wbc','wbcL','wbcH');A.GCS=nv(d.gcs)==null?null:15-d.gcs;
-  const a=nv(d.age);A.Age=a==null?null:a<45?0:a<55?2:a<65?3:a<75?5:6;A.Chronic=/^Non|^Emer/.test(d.chr||'')?5:/^Elec/.test(d.chr||'')?2:0;
-  return{A,total:Object.values(A).reduce((x,y)=>x+(y||0),0),miss:Object.keys(A).filter(k=>A[k]==null)}}
+ ph:[[7.15,4],[7.25,3],[7.33,2],[7.5,0],[7.6,1],[7.7,3],[Infinity,4]],hco3:[[15,4],[18,3],[22,2],[32,0],[41,1],[52,3],[Infinity,4]],na:[[111,4],[120,3],[130,2],[150,0],[155,1],[160,2],[180,3],[Infinity,4]],k:[[2.5,4],[3,2],[3.5,1],[5.5,0],[6,1],[7,3],[Infinity,4]],cr:[[.6,2],[1.5,0],[2,2],[3.5,3],[Infinity,4]],hct:[[20,4],[30,2],[46,0],[50,1],[60,2],[Infinity,4]],wbc:[[1,4],[3,2],[15,0],[20,1],[40,2],[Infinity,4]]};
+const AP2DR=[['0–4',4,4],['5–9',9,8],['10–14',14,15],['15–19',19,25],['20–24',24,40],['25–29',29,55],['30–34',34,75],['> 34',999,88]];
+const ap2Rate=n=>AP2DR.find(r=>n<=r[1])[2];
+const CHC=['Liver','Cardiovascular','Respiratory','Renal','Immunocompromised'],CHT=['Non-operative','Emergency postoperative','Elective postoperative'];
+const CHDEF=[['Liver','biopsy-proven cirrhosis with documented portal hypertension, past upper GI bleeding from portal hypertension, or previous hepatic failure, encephalopathy or coma.'],['Cardiovascular','New York Heart Association class IV.'],['Respiratory','chronic restrictive, obstructive or vascular disease with severe exercise restriction, documented chronic hypoxia, hypercapnia, secondary polycythaemia, severe pulmonary hypertension (> 40 mmHg), or respirator dependency.'],['Renal','receiving chronic dialysis.'],['Immunocompromised','therapy that suppresses resistance to infection (immunosuppression, chemotherapy, radiation, long-term or recent high-dose steroids) or advanced disease such as leukaemia, lymphoma or AIDS.']];
+function ap2Ox(po,fi,pc){po=nv(po);fi=nv(fi);if(po==null)return null;if(fi!=null&&fi>=50){const aa=fi/100*713-(nv(pc)??40)/.8-po;return{p:aa<200?0:aa<350?2:aa<500?3:4,v:'A–aDO₂ '+Math.round(aa)}}return{p:po>70?0:po>60?1:po>=55?3:4,v:'PaO₂ '+po}}
+function apache2(d){const R=[],w=(n,k,a,b,m=1)=>{const L=[nv(d[a]),nv(d[b])].filter(v=>v!=null).map(v=>[upTo(v,AP2[k])*m,v]);L.sort((x,y)=>y[0]-x[0]);R.push([n,L.length?L[0][1]:null,L.length?L[0][0]:null])};
+  w('Temperature (°C)','t','tL','tH');w('Mean arterial pressure','map','mapL','mapH');w('Heart rate','hr','hrL','hrH');w('Respiratory rate','rr','rrL','rrH');
+  const ox=ap2Ox(d.po2,d.fio2,d.opco2??d.pco2);R.push(['Oxygenation',ox&&ox.v,ox?ox.p:null]);
+  if(nv(d.phL)!=null||nv(d.phH)!=null)w('Arterial pH','ph','phL','phH');else if(nv(d.hcL)!=null||nv(d.hcH)!=null)w('Serum HCO₃ (no ABG)','hco3','hcL','hcH');else R.push(['Arterial pH',null,null]);
+  w('Sodium','na','naL','naH');w('Potassium','k','kL','kH');w(Y(d.arf)?'Creatinine (doubled: ARF)':'Creatinine','cr','crL','crH',Y(d.arf)?2:1);w('Haematocrit (%)','hct','hctL','hctH');w('White blood count','wbc','wbcL','wbcH');
+  const g=nv(d.gcs);R.push(['GCS (15 − actual)',g,g==null?null:15-g]);
+  const a=nv(d.age),A=R.reduce((x,r)=>x+(r[2]||0),0),B=a==null?0:a<45?0:a<55?2:a<65?3:a<75?5:6,C=(d.chc||[]).length?(/^Elec/.test(d.cht||'')?2:5):0,total=A+B+C;
+  return{R,A,B,C,total,rate:ap2Rate(total),miss:R.filter(r=>r[2]==null).map(r=>r[0].replace(/ \(.*/,'')).concat(a==null?['Age']:[])}}
+const A2F=[['t','Calculated at','dt',{req:1}],['h','Vital signs – lowest and highest in the first 24 h'],cn('tL','Temp lowest (°C, rectal / core)'),cn('tH','Temp highest'),cn('mapL','MAP lowest (mmHg)'),cn('mapH','MAP highest'),cn('hrL','HR lowest'),cn('hrH','HR highest'),cn('rrL','RR lowest'),cn('rrH','RR highest'),
+ ['h','Oxygenation and pH – worst blood gas'],cn('po2','PaO₂ (mmHg)'),cn('fio2','FiO₂ (%): 50 or more uses A–aDO₂'),cn('pco2','PaCO₂ of that gas (mmHg)'),cn('phL','pH lowest'),cn('phH','pH highest'),cn('hcL','HCO₃ lowest (only if no ABG)'),cn('hcH','HCO₃ highest (only if no ABG)'),
+ ['h','Labs – lowest and highest'],cn('naL','Na lowest'),cn('naH','Na highest'),cn('kL','K lowest'),cn('kH','K highest'),cn('crL','Creatinine lowest (mg/dL)'),cn('crH','Creatinine highest'),cy('arf','Acute renal failure (doubles the creatinine points)'),cn('hctL','Hct lowest (%)'),cn('hctH','Hct highest'),cn('wbcL','WBC lowest (×10³)'),cn('wbcH','WBC highest'),
+ ['h','GCS and age'],cn('gcs','Lowest GCS (if sedated: before sedation)'),cn('age','Age (years)'),
+ ['h','Chronic health – evident before this hospital admission'],['chc','Severe organ insufficiency or immunocompromised (definitions in the Scores tab)','c',{o:CHC}],['cht','Patient type (5 points non-operative or emergency, 2 elective)','r',{o:CHT}]];
+function ap2Prefill(p){const o=apachePrefill(p),E=inWin(p.admit||0,(p.admit||0)+DAY),L=E.filter(e=>e.type==='labs'),V=E.filter(e=>e.type==='vitals'),c=p.como||[];
+  for(const k of['chron','dial','gcsu','gE','gV','gM','albL','albH','gluL','gluH','ureaH','biliH','ph','po2','fio2','pco2','opco2'])delete o[k];
+  let w=-1,lo=Infinity;for(const e of L)if(e.po2!=null){const fi=fioAt(S.E,e),x=ap2Ox(e.po2,fi,e.pco2).p;if(x>w||(x===w&&e.po2<lo)){w=x;lo=e.po2;o.po2=e.po2;o.fio2=fi;o.pco2=e.pco2}}
+  [o.kL,o.kH]=rng(L,e=>e.k);[o.phL,o.phH]=rng(L,e=>e.ph);if(o.phL==null)[o.hcL,o.hcH]=rng(L,e=>e.hco3);
+  o.gcs=rng(V,e=>e.gcs)[0];o.chc=[...(c.includes('ESRD on dialysis')?['Renal']:[]),...(c.includes('Immunosuppressed')?['Immunocompromised']:[])];
+  o.cht=p.atype==='Surgical – elective'?CHT[2]:p.atype==='Surgical – emergency'?CHT[1]:CHT[0];
+  Object.keys(o).forEach(k=>o[k]==null&&delete o[k]);return o}
+/* things only a doctor can decide */
+function ap2Check(p,d){const c=p.como||[],q=c.filter(x=>['Liver cirrhosis','COPD','Heart failure','Malignancy'].includes(x)),m=[];
+  if(q.length)m.push(q.join(', ')+' is recorded but not counted: add chronic health points only if it meets the definition.');
+  if(!Y(d.arf)&&nv(d.crH)>=1.5&&!c.includes('ESRD on dialysis'))m.push('Creatinine is 1.5 or more: choose acute renal failure if it applies.');
+  if(d.vent==='Yes'&&nv(d.gcs)!=null&&d.gcs<15)m.push('Ventilated: if the lowest GCS ('+d.gcs+') was under sedation, enter the GCS before sedation.');
+  if(nv(d.po2)!=null&&nv(d.fio2)==null)m.push('FiO₂ of the blood gas is missing, so PaO₂ was scored directly.');return m}
+const ap2Set=d=>{const r=apache2(d);return{score:r.total,rate:r.rate,A:r.A,B:r.B,C:r.C,rows:r.R.map(([n,v,x])=>({n,v:v??null,p:x??null})),miss:r.miss}};
+function apache2Card(p){const A=by('apache2')[0],out=p.status!=='active',due=p.admit?p.admit+DAY:0,early=due&&Date.now()<due;let late=null;
+  if(A&&A.auto&&!A.editedBy&&p.admit){const r=ap2Record(p,S.E);if(r&&r.score!==A.score)late=r}
+  const chk=A&&!A.editedBy?ap2Check(p,A):[];
+  return`<div class="card"><div class="ch"><h3>APACHE II</h3>${out||A?'':'<button class="btn sm" data-act="add" data-t="apache2">Calculate now</button>'}</div>
+   ${A?`<div class="live"><div><b>${A.score}</b><span>APACHE II</span></div><div class="meta" style="flex:1"><span style="font-size:13px">Estimated death rate</span> <b style="display:inline;font-size:18px">${A.rate}%</b><br>${A.auto?'Calculated automatically after 24 h':'Calculated'} · ${fmt(A.t)} · ${esc(A.by||'')}${A.editedBy?`<br>Edited by ${esc(A.editedBy)} · ${fmt(A.editedAt)}`:''}</div></div>
+    ${A.auto&&!A.editedBy?'<div class="meta" style="margin-top:6px">Worst values of the first 24 hours. The score is fixed: later data does not change it.</div>':''}
+    ${A.miss&&A.miss.length?`<div class="banner sm" style="margin:8px 0 0"><b>Not recorded, so counted as 0 points:</b> ${esc(A.miss.join(', '))}. Use Edit values to add them.</div>`:''}
+    ${chk.length?`<div class="banner sm" style="margin:8px 0 0"><b>Please check:</b>${chk.map(x=>`<div style="margin-top:3px">${esc(x)}</div>`).join('')}</div>`:''}
+    ${late?`<div class="banner sm" style="margin:8px 0 0">First-day data was added or changed after this score was fixed. With it, the score would be <b>${late.score}</b> (${late.rate}%). Use Edit values if the score should be corrected.</div>`:''}
+    <div class="tw" style="margin-top:10px"><table class="t"><thead><tr><th>Physiologic variable</th><th>Worst value</th><th>Points</th></tr></thead><tbody>${(A.rows||[]).map(r=>`<tr><td>${esc(r.n)}</td><td>${r.v==null?'–':esc(r.v)}</td><td class="${r.p>=3?'hi':''}"><b>${r.p==null?'–':r.p}</b></td></tr>`).join('')}
+     <tr class="g"><td>A. Acute physiology score</td><td></td><td style="text-align:right">${A.A}</td></tr><tr class="g"><td>B. Age points</td><td></td><td style="text-align:right">${A.B}</td></tr><tr class="g"><td>C. Chronic health points</td><td></td><td style="text-align:right">${A.C}</td></tr><tr><td><b>Total (A + B + C)</b></td><td></td><td><b>${A.score}</b></td></tr></tbody></table></div>
+    <div class="btns" style="margin-top:10px"><button class="btn sm" data-act="edit" data-id="${A.id}">Edit values</button></div>`
+   :early?`<div class="banner sm" style="margin:0">The first 24 hours end ${fmt(due)}. APACHE II is then calculated automatically from the worst values and stays fixed.</div>`
+   :'<div class="banner sm" style="margin:0">The score needs vital signs and lab results from the first 24 hours after admission. Enter them with their real times and it is calculated automatically.</div>'}
+   <div class="fh" style="margin:14px 0 6px">Interpretation of score</div><table class="t"><thead><tr><th>Score</th><th>Death rate</th></tr></thead><tbody>${AP2DR.map(([l,mx,r],i)=>{const on=A&&ap2Rate(A.score)===r;return`<tr${on?' style="background:var(--prs)"':''}><td${on?' style="background:var(--prs)"':''}>${on?'<b>'+l+'</b>':l}</td><td>${on?'<b>'+r+'%</b>':r+'%'}</td></tr>`}).join('')}</tbody></table>
+   <details style="margin-top:10px"><summary class="lnk" style="cursor:pointer">Chronic health definitions</summary><div class="sm" style="margin-top:6px">5 points for non-operative or emergency postoperative patients, 2 points for elective postoperative patients. The condition must have been evident before this hospital admission.${CHDEF.map(([k,t])=>`<div style="margin-top:5px"><b>${k}:</b> ${t}</div>`).join('')}</div></details>
+   <div class="meta" style="margin-top:8px">Knaus 1985. The death rate is the approximate rate for the score range, not the full equation with the admission diagnosis. It is a guide, not a prognosis for an individual patient.</div></div>`}
 const CALC={
-apache2:{g:'Severity',n:'APACHE II',d:'Worst values of the first 24 h',r:'Knaus 1985',f:[['h','Vital signs – lowest and highest'],cn('tL','Temp lowest (°C)'),cn('tH','Temp highest'),cn('mapL','MAP lowest'),cn('mapH','MAP highest'),cn('hrL','HR lowest'),cn('hrH','HR highest'),cn('rrL','RR lowest'),cn('rrH','RR highest'),['h','Blood gas'],cn('po2','PaO₂ (mmHg)'),cn('fio2','FiO₂ (%)'),cn('pco2','PaCO₂ (mmHg)'),cn('phL','pH lowest'),cn('phH','pH highest'),['h','Labs'],cn('naL','Na lowest'),cn('naH','Na highest'),cn('kL','K lowest'),cn('kH','K highest'),cn('crL','Creatinine lowest (mg/dL)'),cn('crH','Creatinine highest'),cy('arf','Acute renal failure (doubles creatinine points)'),cn('hctL','Hct lowest (%)'),cn('hctH','Hct highest'),cn('wbcL','WBC lowest (×10³)'),cn('wbcH','WBC highest'),['h','Neurology, age, chronic health'],cn('gcs','Lowest GCS (before sedation)'),cn('age','Age (years)'),cr('chr','Severe chronic organ failure or immunocompromised','None','Non-operative','Emergency surgery','Elective surgery')],
- pre:c=>c.ap2(),any:1,c:d=>{const r=apache2(d),t=r.total;return{v:t,u:'/ 71',k:t>=25?'er':t>=15?'wa':'ok',s:'Higher score = higher risk of death. Mortality also depends on the admission diagnosis, so no percentage is shown.',x:[r.miss.length?'Not entered (counted as 0): '+r.miss.join(', '):''],p:r.A}}},
 qsofa:{g:'Severity',n:'qSOFA',d:'Quick bedside sepsis screen',r:'Sepsis-3, 2016',f:[cn('rr','RR (/min)'),cn('sbp','SBP (mmHg)'),cn('gcs','GCS')],q:['rr','sbp','gcs'],pre:c=>c.v('rr','sbp','gcs'),c:d=>{const n=(d.rr>=22)+(d.sbp<=100)+(d.gcs<15);return{v:n,u:'/ 3',k:n>=2?'er':'ok',s:n>=2?'2 or more: higher risk of poor outcome if infection is suspected.':'Below 2. This does not exclude sepsis.'}}},
-nutric:{g:'Severity',n:'Modified NUTRIC',d:'Nutrition risk without IL-6',r:'Rahman 2016',f:[cn('age','Age (years)'),cn('ap','APACHE II'),cn('so','SOFA'),cn('co','Number of comorbidities'),cn('dy','Days in hospital before ICU')],q:['age','ap','so','co','dy'],pre:c=>({age:c.p.age,ap:c.last('apache2'),so:c.sofa,co:(c.p.como||[]).filter(x=>x!=='Smoker').length}),c:d=>{const n=upTo(d.age,[[50,0],[75,1],[999,2]])+upTo(d.ap,[[15,0],[20,1],[28,2],[999,3]])+upTo(d.so,[[6,0],[10,1],[99,2]])+(d.co>=2?1:0)+(d.dy>=1?1:0);return{v:n,u:'/ 9',k:n>=5?'er':'ok',s:n>=5?'High nutrition risk (5 or more).':'Low nutrition risk (0–4).'}}},
+nutric:{g:'Severity',n:'Modified NUTRIC',d:'Nutrition risk without IL-6',r:'Rahman 2016',f:[cn('age','Age (years)'),cn('ap','APACHE II'),cn('so','SOFA'),cn('co','Number of comorbidities'),cn('dy','Days in hospital before ICU')],q:['age','ap','so','co','dy'],pre:c=>({age:c.p.age,ap:by('apache2')[0]?by('apache2')[0].score:null,so:c.sofa,co:(c.p.como||[]).filter(x=>x!=='Smoker').length}),c:d=>{const n=upTo(d.age,[[50,0],[75,1],[999,2]])+upTo(d.ap,[[15,0],[20,1],[28,2],[999,3]])+upTo(d.so,[[6,0],[10,1],[99,2]])+(d.co>=2?1:0)+(d.dy>=1?1:0);return{v:n,u:'/ 9',k:n>=5?'er':'ok',s:n>=5?'High nutrition risk (5 or more).':'Low nutrition risk (0–4).'}}},
 pf:{g:'Respiratory',n:'P/F ratio',d:'PaO₂ / FiO₂ and ARDS severity',r:'Berlin definition, 2012',f:[cn('po2','PaO₂ (mmHg)'),cn('fio2','FiO₂ (%)'),cn('peep','PEEP / CPAP (cmH₂O)')],q:['po2','fio2'],pre:c=>({...c.gas(),peep:c.vent('vpeep')}),c:d=>{const v=d.po2/(d.fio2/100),p=nv(d.peep);return{v:Math.round(v),u:'mmHg',k:v<=200?'er':v<=300?'wa':'ok',s:v>300?'Above 300: outside the ARDS range.':(v<=100?'Severe':v<=200?'Moderate':'Mild')+' range for ARDS.',x:[v<=300?(p==null||p<5?'The Berlin grade needs PEEP or CPAP of at least 5 cmH₂O. ':'')+'ARDS also needs bilateral opacities, onset within 1 week, and oedema not fully explained by heart failure.':'']}}},
 aa:{g:'Respiratory',n:'A–a gradient',d:'Alveolar–arterial oxygen difference',r:'Alveolar gas equation, sea level, RQ 0.8',f:[cn('po2','PaO₂ (mmHg)'),cn('pco2','PaCO₂ (mmHg)'),cn('fio2','FiO₂ (%)'),cn('age','Age (years)')],q:['po2','pco2','fio2'],pre:c=>({...c.gas(),pco2:c.l('pco2'),age:c.p.age}),c:d=>{const PA=d.fio2/100*713-d.pco2/.8,v=PA-d.po2,e=nv(d.age)!=null?d.age/4+4:null;return{v:Math.round(v),u:'mmHg',k:d.fio2<=21&&e!=null?(v>e?'wa':'ok'):'',s:e!=null?'Expected for age on room air: up to about '+Math.round(e)+' mmHg.':'Enter age to see the expected value.',x:['PAO₂ '+Math.round(PA)+' mmHg.'+(d.fio2>21?' The normal range applies to room air; the gradient rises with FiO₂.':''),v<0?'A negative result means a value is wrong: check FiO₂ and PaO₂.':'']}}},
 rox:{g:'Respiratory',n:'ROX index',d:'Risk of high-flow oxygen failure',r:'Roca 2019',f:[cn('spo2','SpO₂ (%)'),cn('fio2','FiO₂ (%)'),cn('rr','RR (/min)'),cr('hr','Hours on high-flow','2','6','12')],q:['spo2','fio2','rr'],pre:c=>c.v('spo2','fio2','rr'),c:d=>{const v=d.spo2/(d.fio2/100)/d.rr,cut={2:2.85,6:3.47,12:3.85}[d.hr];return{v:r1(v,2),u:'',k:v>=4.88?'ok':cut&&v<cut?'er':'wa',s:v>=4.88?'4.88 or more: lower risk of intubation.':cut&&v<cut?'Below '+cut+' at '+d.hr+' h: high risk of failure. Reassess for intubation.':'Between the cut-offs: reassess closely.',x:['For high-flow nasal oxygen in pneumonia with respiratory failure.']}}},
@@ -593,9 +629,7 @@ has:{g:'Clots & bleeding',n:'HAS-BLED',d:'Bleeding risk on anticoagulation',r:'P
 function calcCtx(p){const now=Date.now(),V=by('vitals').filter(e=>e.t>now-DAY),L=by('labs').filter(e=>e.t>now-2*DAY),X=by('vent').filter(e=>e.t>now-DAY);
   const f=(A,k)=>{const e=A.find(e=>e[k]!=null&&e[k]!=='');return e?e[k]:null};
   return{p,l:k=>f(L,k),v:(...ks)=>Object.fromEntries(ks.map(k=>[k,f(V,k)])),vent:k=>f(X,k),lmin:k=>rng(by('labs'),e=>e[k])[0],sofa:by('sofa')[0]?by('sofa')[0].score:null,
-    last:id=>{const e=by('calc').find(e=>e.cid===id);return e?+e.val:null},gas:()=>{const e=L.find(e=>e.po2!=null);return e?{po2:e.po2,fio2:fioAt(S.E,e)}:{}},
-    ap2:()=>{const o=apachePrefill(p),E=inWin(p.admit||0,(p.admit||0)+DAY),La=E.filter(e=>e.type==='labs'),[a,b]=rng(La,e=>e.k),[c,d]=rng(La,e=>e.ph);
-      return{...o,kL:a,kH:b,phL:c,phH:d,gcs:rng(E.filter(e=>e.type==='vitals'),e=>e.gcs)[0],chr:'None'}}}}
+    last:id=>{const e=by('calc').find(e=>e.cid===id);return e?+e.val:null},gas:()=>{const e=L.find(e=>e.po2!=null);return e?{po2:e.po2,fio2:fioAt(S.E,e)}:{}}}}
 function calcRun(id,d){const C=CALC[id];if(C.q&&C.q.some(k=>d[k]==null||d[k]===''))return null;
   for(const [k,,kind] of C.f)if(kind==='n'&&d[k]!=null&&d[k]<0)return null;
   if(C.any&&!C.f.some(([k,,kind])=>kind==='n'&&!['age','wt'].includes(k)&&nv(d[k])!=null))return null;
@@ -689,7 +723,7 @@ const PHC=['X-ray','CT / MRI','ECG','Echo / US','Lab report','Culture report','W
 const PHF=[['t','Date','dt',{req:1}],['cat','Type','r',{o:PHC}],['cap','Caption','t',{w:1,ph:'e.g. CXR – bilateral infiltrates'}]];
 const FH=['Feeding','Analgesia','Sedation target','Thromboprophylaxis','Head of bed 30°','Ulcer prophylaxis','Glucose control','Spontaneous breathing trial','Bowel care','Lines & catheters reviewed','Antibiotics de-escalated'];
 const CKF=[['t','Time','dt',{req:1}],['done','Done today (FAST HUGS BID)','c',{o:FH}],['note','Comment','t',{w:1}]];
-const T={vitals:{f:VF,n:'vital signs'},labs:{f:LF,n:'lab results'},culture:{f:CF,n:'culture'},med:{f:MF,n:'medication'},crrt:{f:RF,n:'CRRT record'},device:{f:DF,n:'line / device'},fluid:{f:FF,n:'fluid balance'},photo:{f:PHF,n:'photo'},sofa:{f:SF,n:'SOFA score'},apache:{f:AF,n:'APACHE III'},note:{f:NF,n:'note'},vent:{f:VTF,n:'ventilator record'},check:{f:CKF,n:'daily checklist'},calc:{f:[],n:'calculator result'}};
+const T={vitals:{f:VF,n:'vital signs'},labs:{f:LF,n:'lab results'},culture:{f:CF,n:'culture'},med:{f:MF,n:'medication'},crrt:{f:RF,n:'CRRT record'},device:{f:DF,n:'line / device'},fluid:{f:FF,n:'fluid balance'},photo:{f:PHF,n:'photo'},sofa:{f:SF,n:'SOFA score'},apache:{f:AF,n:'APACHE III'},note:{f:NF,n:'note'},vent:{f:VTF,n:'ventilator record'},check:{f:CKF,n:'daily checklist'},calc:{f:[],n:'calculator result'},apache2:{f:A2F,n:'APACHE II'}};
 const TABS=[['sum','Summary'],['score','Scores'],['vitals','Vitals'],['vent','Ventilator'],['labs','Labs'],['culture','Cultures'],['med','Meds'],['crrt','CRRT'],['device','Lines'],['fluid','Fluids'],['photo','Photos'],['note','Notes']];
 $('#drugs').innerHTML=DRUGS.map(d=>`<option value="${d}">`).join('');
 
@@ -815,10 +849,10 @@ function entryForm(type,e){
   if(!e&&type==='crrt'&&last.id){['cmod','cset','cacc','qb','pbp','rpre','rpost','qd','pfr','cac','chep','ccal','fstart'].forEach(k=>{if(last[k]!=null&&last[k]!=='')val[k]=last[k]});copied=true}
   if(!e&&type==='vitals'&&last.o2){val.o2=last.o2}
   if(!e&&type==='vent'){val.evt='Settings check';if(last.id){KEEPV.forEach(k=>{if(last[k]!=null&&last[k]!=='')val[k]=last[k]});copied=true}}
-  const pre=!e&&(type==='sofa'||type==='apache');if(pre)Object.assign(val,type==='sofa'?sofaPrefill():apachePrefill(P()));
+  const pre=!e&&(type==='sofa'||type==='apache2');if(pre)Object.assign(val,type==='sofa'?sofaPrefill():ap2Prefill(P()));
   const photo=type==='photo'&&!e;
   const sf=sheet((e?'Edit ':'Add ')+n,
-    (LIVE[type]?'<div id="live"></div>':'')+(pre?'<div class="banner sm">Filled in from the data recorded'+(type==='apache'?' in the first 24 hours after admission':' in the last 24 hours')+'. Check every value and correct it before saving.</div>':'')+(copied?`<div class="banner sm">Settings copied from the last ${type==='vent'?'ventilator':'CRRT'} record. Check them before saving.</div>`:'')+
+    (LIVE[type]?'<div id="live"></div>':'')+(pre?'<div class="banner sm">Filled in from the data recorded'+(type==='apache2'?' in the first 24 hours after admission':' in the last 24 hours')+'. Check every value and correct it before saving.</div>':'')+(copied?`<div class="banner sm">Settings copied from the last ${type==='vent'?'ventilator':'CRRT'} record. Check them before saving.</div>`:'')+
     (!e&&last.id&&type==='vitals'?'<div class="meta" style="margin-bottom:10px">Grey numbers show the last reading. Tap − or + to start from it.</div>':'')+
     (photo?'<div class="f w" style="margin-bottom:12px"><span>Photos *</span><div class="btns" style="display:flex;gap:8px"><label class="btn pr" style="position:relative;flex:1">📷 Take photo<input type="file" name="cam" data-ph accept="image/*" capture="environment" aria-label="Take photo" style="position:absolute;inset:0;opacity:0"></label><label class="btn" style="position:relative;flex:1">🖼 From gallery<input type="file" name="files" data-ph accept="image/*" multiple aria-label="Choose from gallery" style="position:absolute;inset:0;opacity:0"></label></div><div class="pv"></div><p class="meta phn" style="margin:6px 0 0"></p></div>':'')+
     `<div class="fg">${fields.map(x=>fieldHTML(x,val,last)).join('')}</div>${e?`<p class="meta" style="margin-top:14px">Recorded by ${esc(e.by)} · ${fmt(e.createdAt)}${e.editedBy?` · edited by ${esc(e.editedBy)} ${fmt(e.editedAt)}`:''}</p>`:''}`,
@@ -832,6 +866,7 @@ function entryForm(type,e){
         d.hist=[...(e.hist||[]),...ch.map(c=>({...c,by:me,at:now}))]}}
     if(type==='sofa'){const r=sofaCalc(d);d.score=r.total;d.parts=r.P}
     if(type==='apache'){const r=apache3(d,P());d.score=r.total;d.aps=r.aps;d.ageP=r.age;d.chP=r.ch;d.parts=r.P}
+    if(type==='apache2'){if(apache2(d).miss.length>12)throw Error('Enter at least one value.');Object.assign(d,ap2Set(d))}
     if(['vitals','labs','fluid','crrt'].includes(type)){const skip=['t','o2','mode','note','vaso','per','cmod','cset','cacc','cac','cstat','fstart'];if(!Object.entries(d).some(([k,v])=>!skip.includes(k)&&v!=null&&v!==''))throw Error('Enter at least one value.')}
     if(photo){const files=f._ph||[];if(!files.length)throw Error('Take or choose at least one photo.');
       toast('Saving '+files.length+' photo'+(files.length>1?'s':'')+'…');
@@ -843,11 +878,27 @@ function entryForm(type,e){
     else run(store.addEntry(S.pid,{...d,type,by:S.me.name,uid:S.me.uid,createdAt:Date.now()}));
     toast('Saved')}});
   if(LIVE[type]){const up=()=>{const l=$('#live');if(l)l.innerHTML=LIVE[type](readForm(sf,fields),P())};sf.addEventListener('input',up);sf.addEventListener('change',up);sf.addEventListener('click',()=>setTimeout(up,0));up()}}
+/* photo zoom like the phone gallery: two fingers zoom around the point between them, one finger moves, double-tap zooms in / resets */
+function pinchZoom(box,img){let k=1,x=0,y=0,pd=0,pm=null,tap=null,moved=false;const T=new Map(),MAX=8;
+  const put=()=>{const w=box.clientWidth,h=box.clientHeight;x=Math.min(0,Math.max(w-w*k,x));y=Math.min(0,Math.max(h-h*k,y));img.style.transform=`translate(${x}px,${y}px) scale(${k})`};
+  const at=(nk,cx,cy)=>{nk=Math.min(MAX,Math.max(1,nk));x=cx-(cx-x)*nk/k;y=cy-(cy-y)*nk/k;k=nk;put()};
+  const pos=e=>{const r=box.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+  const pair=()=>{const [a,b]=[...T.values()];return{d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,m:[(a[0]+b[0])/2,(a[1]+b[1])/2]}};
+  const reset=()=>{if(T.size>=2){const q=pair();pd=q.d;pm=q.m}else pm=T.size?[...T.values()][0]:null};
+  box.addEventListener('pointerdown',e=>{e.preventDefault();try{box.setPointerCapture(e.pointerId)}catch(z){}if(!T.size)moved=false;else moved=true;if(T.size<2)T.set(e.pointerId,pos(e));reset()});
+  box.addEventListener('pointermove',e=>{if(!T.has(e.pointerId))return;const c=pos(e),o=T.get(e.pointerId);if(Math.hypot(c[0]-o[0],c[1]-o[1])>2)moved=true;T.set(e.pointerId,c);
+    if(T.size===2){const q=pair();x+=q.m[0]-pm[0];y+=q.m[1]-pm[1];at(k*q.d/pd,q.m[0],q.m[1]);pd=q.d;pm=q.m}
+    else if(k>1){x+=c[0]-pm[0];y+=c[1]-pm[1];pm=c;put()}});
+  const end=e=>{if(!T.delete(e.pointerId))return;reset();if(T.size||moved||e.type!=='pointerup')return;
+    const c=pos(e),n=Date.now();if(tap&&n-tap.n<320&&Math.hypot(c[0]-tap.c[0],c[1]-tap.c[1])<30){tap=null;img.style.transition='transform .18s';at(k>1.05?1:2.5,c[0],c[1]);setTimeout(()=>img.style.transition='',200)}else tap={n,c}};
+  box.addEventListener('pointerup',end);box.addEventListener('pointercancel',end);
+  box.addEventListener('wheel',e=>{e.preventDefault();const c=pos(e);at(k*Math.exp(-e.deltaY/400),c[0],c[1])},{passive:false});
+  box.addEventListener('gesturestart',e=>e.preventDefault());put()}
 function viewPhoto(e){
-  sheet(e.cat||'Photo',`<div class="pvw" id="pvw"><img id="big" alt="${esc(e.cap||'')}"></div><p class="meta">Tap the photo to zoom.</p>${e.cap?`<p>${esc(e.cap)}</p>`:''}<p class="meta">${fmt(e.t)} · ${esc(e.by||'')}</p>
+  sheet(e.cat||'Photo',`<div class="pvw" id="pvw"><img id="big" alt="${esc(e.cap||'')}"></div><p class="meta">Pinch with two fingers to zoom, drag to move. Double-tap to zoom in or reset.</p>${e.cap?`<p>${esc(e.cap)}</p>`:''}<p class="meta">${fmt(e.t)} · ${esc(e.by||'')}</p>
    <div class="acts btns"><button type="button" class="btn sm" data-act="edit" data-id="${e.id}">Edit details</button>${own(e)?`<button type="button" class="btn sm er" data-act="del" data-id="${e.id}">Delete photo</button>`:''}</div>`);
   const img=$('#big');if(isImg(e.thumb))img.src=e.thumb;
-  img.onclick=()=>$('#pvw').classList.toggle('zoom');
+  pinchZoom($('#pvw'),img);
   if(!e.phid){$('#pvw').outerHTML=`<p class="banner">${e.photoRemoved?'This photo was removed automatically '+PHOTO_DAYS+' days after discharge.':'Photo not available.'}</p>`;return}
   store.getPhoto(e.phid).then(d=>{if(isImg(d)&&$('#big'))$('#big').src=d}).catch(()=>toast('Full photo not available offline'))}
 
@@ -861,26 +912,23 @@ function summarize(E){
     pressor:meds.some(m=>/Vasopressor/.test(m.cat||''))||!!(v&&v.vaso),
     pend:cx.filter(c=>c.status==='Pending').length,pos:cx.filter(c=>c.status==='Positive').length,
     abx:meds.filter(m=>/^Anti/.test(m.cat||'')).map(m=>m.name),lines:dev.length,
-    sofa:(()=>{const x=b('sofa')[0];return x?x.score:null})(),apache:(()=>{const x=b('apache')[0];return x?x.score:null})(),apMort:(()=>{const x=b('apache')[0];return x&&x.aps!=null?Math.round(apsMort(x.aps)*100):null})(),
+    sofa:(()=>{const x=b('sofa')[0];return x?x.score:null})(),ap2:(()=>{const x=b('apache2')[0];return x?x.score:null})(),ap2r:(()=>{const x=b('apache2')[0];return x?x.rate:null})(),
     crrt:(()=>{const r=b('crrt')[0];return !!(r&&/Running|Paused/.test(r.cstat||''))})()}}
-/* APACHE III: calculated once, 24 h after admission, from the worst values of those 24 h. After that it stays fixed; only a doctor can edit it. */
-const AP3IN=[['Heart rate',['hrL']],['MAP',['mapL']],['Temperature',['tL']],['Respiratory rate',['rrL']],['PaO₂',['po2']],['pH / PaCO₂',['ph','pco2']],['Hct',['hctL']],['WBC',['wbcL']],['Creatinine',['crL','crH']],['Urine output (full 24 h)',['uo']],['Urea',['ureaH']],['Na',['naL']],['Albumin',['albL']],['Bilirubin',['biliH']],['Glucose',['gluL']],['Age',['age']]];
-const ap3Miss=d=>AP3IN.filter(([,ks])=>ks.some(k=>nv(d[k])==null)).map(x=>x[0]).concat(d.gcsu==='Assessed'&&!(d.gE&&d.gV&&d.gM)?['GCS']:[]);
-function ap3Record(p,E){const keep=S.E;S.E=E;           // the prefill helpers read S.E; nothing here waits, so the swap is safe
-  try{const W=inWin(p.admit,p.admit+DAY);if(!W.some(e=>e.type==='vitals')||!W.some(e=>e.type==='labs'))return null;
-    const d=apachePrefill(p),como=p.como||[];d.chron=como.includes('Liver cirrhosis')?'Cirrhosis':como.includes('Immunosuppressed')?'Immunosuppression':'None';
-    const r=apache3(d,p);return clean({...d,score:r.total,aps:r.aps,ageP:r.age,chP:r.ch,parts:r.P,miss:ap3Miss(d)})}finally{S.E=keep}}
+/* APACHE II: calculated once, 24 h after admission, from the worst values of those 24 h. After that it stays fixed; only a doctor can edit it.
+   APACHE III is switched off for now: apache3() and old records are kept, nothing shows or calculates it. */
+function ap2Record(p,E){const keep=S.E;S.E=E;           // the prefill helpers read S.E; nothing here waits, so the swap is safe
+  try{const W=inWin(p.admit,p.admit+DAY);if(!W.some(e=>e.type==='vitals')||!W.some(e=>e.type==='labs'))return null;const d=ap2Prefill(p);return clean({...d,...ap2Set(d)})}finally{S.E=keep}}
 const apBusy={},apNext={};
 async function autoApache(p,E){
   if(!p.admit||p.status!=='active'||Date.now()<p.admit+DAY||apBusy[p.id])return;apBusy[p.id]=1;
-  try{E=E||await store.getEntries(p.id);if(E.some(e=>e.type==='apache'))return;
-    const rec=ap3Record(p,E);if(!rec)return;
-    await store.addEntry(p.id,{...rec,type:'apache',t:p.admit+DAY,auto:true,by:'Safeer ICU (automatic)',uid:'auto',createdAt:Date.now()},'ap3-'+p.id);
-    if(S.pid===p.id&&S.Eready)toast('APACHE III calculated automatically');
-    else await store.updatePatient(p.id,{sum:{...(p.sum||{}),apache:rec.score,apMort:Math.round(apsMort(rec.aps)*100)}})}
+  try{E=E||await store.getEntries(p.id);if(E.some(e=>e.type==='apache2'))return;
+    const rec=ap2Record(p,E);if(!rec)return;
+    await store.addEntry(p.id,{...rec,type:'apache2',t:p.admit+DAY,auto:true,by:'Safeer ICU (automatic)',uid:'auto',createdAt:Date.now()},'ap2-'+p.id);
+    if(S.pid===p.id&&S.Eready)toast('APACHE II calculated automatically');
+    else await store.updatePatient(p.id,{sum:{...(p.sum||{}),ap2:rec.score,ap2r:rec.rate}})}
   catch(e){}finally{setTimeout(()=>delete apBusy[p.id],5000)}}
 function autoApacheAll(){if(!store||!S.me||!S.me.approved)return;const now=Date.now();
-  for(const p of S.patients)if(p.status==='active'&&p.admit&&now>=p.admit+DAY&&!(p.sum&&p.sum.apache!=null)&&!apBusy[p.id]&&!(apNext[p.id]>now)){apNext[p.id]=now+10*6e4;autoApache(p)}}
+  for(const p of S.patients)if(p.status==='active'&&p.admit&&now>=p.admit+DAY&&!(p.sum&&p.sum.ap2!=null)&&!apBusy[p.id]&&!(apNext[p.id]>now)){apNext[p.id]=now+10*6e4;autoApache(p)}}
 setInterval(autoApacheAll,6e4);
 function syncSum(){const p=P();if(!p||!S.Eready||p.status!=='active')return;autoApache(p,S.E);const s=summarize(S.E);if(stab(s)!==stab(p.sum||{}))run(store.updatePatient(p.id,{sum:s}))}
 function vitLine(v){if(!v)return'';const m=mapOf(v),x=[];
@@ -897,7 +945,7 @@ function tags(p){const s=p.sum||{},t=[];
   if(s.crrt)t.push('<span class="chip in">CRRT</span>');
   if(s.medChg)t.push(`<span class="chip wa">${s.medChg} med change${s.medChg>1?'s':''} today</span>`);
   if(s.sofa!=null)t.push(`<span class="chip ${s.sofa>=10?'er':s.sofa>=6?'wa':''}">SOFA ${s.sofa}</span>`);
-  if(s.apache!=null)t.push(`<span class="chip">APACHE III ${s.apache}${s.apMort!=null?' · '+s.apMort+'%':''}</span>`);
+  if(s.ap2!=null)t.push(`<span class="chip">APACHE II ${s.ap2}${s.ap2r!=null?' · '+s.ap2r+'%':''}</span>`);
   if(s.pend)t.push(`<span class="chip wa">${s.pend} pending culture${s.pend>1?'s':''}</span>`);
   if(s.pos)t.push(`<span class="chip er">${s.pos} positive culture${s.pos>1?'s':''}</span>`);
   if(p.code&&p.code!=='Full code')t.push(`<span class="chip er">${esc(p.code)}</span>`);
@@ -1019,7 +1067,7 @@ function sumTab(p){
   <div class="card"><div class="ch"><h3>Key labs</h3><a class="lnk" href="#/p/${p.id}/labs">All →</a></div>${labTiles?`<div class="kv">${labTiles}</div><div class="meta" style="margin-top:8px">Latest: ${fmt(Lb[0].t)}</div>`:'<div class="mu sm">No lab results.</div>'}</div>
   <div class="card"><div class="ch"><h3>Microbiology</h3><a class="lnk" href="#/p/${p.id}/culture">All →</a></div>${C.length?C.slice(0,5).map(cxRow).join(''):'<div class="mu sm">No cultures sent.</div>'}</div>
   <div class="card"><div class="ch"><h3>Active treatment</h3><a class="lnk" href="#/p/${p.id}/med">All →</a></div>${M.length?M.map(m=>`<div class="it"><div class="m"><b>${esc(m.name)}</b> <span class="mu sm">${esc([m.dose,m.route,m.freq].filter(Boolean).join(' · '))}</span><div class="meta">${esc(m.cat||'')}${m.ind?' · '+esc(m.ind):''}</div></div><span class="chip ${/^Anti/.test(m.cat||'')?'wa':'pr'}">Day ${dayN(m.t)}</span></div>`).join(''):'<div class="mu sm">No active medications recorded.</div>'}</div>
-  <div class="card"><div class="ch"><h3>Severity scores</h3><a class="lnk" href="#/p/${p.id}/score">Scores →</a></div>${(()=>{const so=by('sofa')[0],ap=by('apache')[0];return so||ap?`<div class="kv">${so?`<div>SOFA (${fmtD(so.t)})<b class="${so.score>=10?'hi':''}">${so.score}</b></div>`:''}${ap?`<div>APACHE III<b>${ap.score}</b></div><div>Est. mortality<b>${mortTxt(ap.aps)}</b></div>`:''}</div>`:'<div class="mu sm">No scores yet. Open Scores to calculate SOFA and APACHE III.</div>'})()}</div>
+  <div class="card"><div class="ch"><h3>Severity scores</h3><a class="lnk" href="#/p/${p.id}/score">Scores →</a></div>${(()=>{const so=by('sofa')[0],ap=by('apache2')[0];return so||ap?`<div class="kv">${so?`<div>SOFA (${fmtD(so.t)})<b class="${so.score>=10?'hi':''}">${so.score}</b></div>`:''}${ap?`<div>APACHE II<b>${ap.score}</b></div><div>Est. death rate<b>${ap.rate}%</b></div>`:''}</div>`:'<div class="mu sm">No scores yet. Open Scores to calculate SOFA and APACHE III.</div>'})()}</div>
   ${ventSum(p)}
   ${(()=>{const C=medChanges(48);return C.length?`<div class="card"><div class="ch"><h3>Medication changes (48 h)</h3><a class="lnk" href="#/p/${p.id}/med">Meds →</a></div><div class="mlog">${C.map(h=>`<div class="${Date.now()-h.at<DAY?'new':''}"><b>${esc(h.name)} – ${esc(h.a)}</b>${h.from||h.to?` <span>${esc(h.from||'')}${h.from&&h.to?' → ':''}${esc(h.to||'')}</span>`:''}<i>${esc(h.by)} · ${fmt(h.at)}</i></div>`).join('')}</div></div>`:''})()}
   ${crrtSum(p)}
