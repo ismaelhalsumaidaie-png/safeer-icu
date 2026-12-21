@@ -361,7 +361,7 @@ const ICON={
 
 /* ---------------- state ---------------- */
 let store;
-const S={me:undefined,users:[],patients:[],r:{v:'list'},tab:'active',q:'',pid:null,E:[],Eready:false,unE:null,unP:null,unU:null,vp:'hr',shown:null,authMode:'in',authErr:''};
+const S={upd:0,me:undefined,users:[],patients:[],r:{v:'list'},tab:'active',q:'',pid:null,E:[],Eready:false,unE:null,unP:null,unU:null,vp:'hr',shown:null,authMode:'in',authErr:''};
 const P=()=>S.patients.find(p=>p.id===S.pid);
 const by=t=>S.E.filter(e=>e.type===t).sort((a,b)=>(b.t||0)-(a.t||0));
 
@@ -532,7 +532,7 @@ function renderPending(){
 function renderList(){
   if(S.shown!=='list'){
     $('#app').innerHTML=bar('Safeer ICU',S.me.name+(S.me.grade?' · '+S.me.grade:''))+`<main class="wrap">
-    ${store.mode==='demo'?backupBanner():''}
+    ${S.upd?`<div class="banner" style="background:var(--ins);color:var(--in)"><b>A new version of Safeer ICU is available.</b> Your patients stay saved when you update.<div style="margin-top:8px"><a class="btn sm pr" href="https://github.com/ismaelhalsumaidaie-png/-crrt-simulator/releases/latest/download/Safeer-ICU.apk">Download update</a></div></div>`:''}${store.mode==='demo'?backupBanner():''}
     <div class="stats" id="stats"></div>
     <div class="seg"><button data-act="ltab" data-t="active" id="ta">Active</button><button data-act="ltab" data-t="out" id="to">Discharged</button></div>
     <input class="search" id="q" type="search" placeholder="Search name, bed, MRN, diagnosis" value="${esc(S.q)}">
@@ -793,6 +793,7 @@ document.addEventListener('click',async ev=>{
    case'edit':{const e=E(b.dataset.id);if(e&&p){closeSheet();entryForm(e.type,e)}break}
    case'ph':{const e=E(b.dataset.id);if(e)viewPhoto(e);break}
    case'import':importForm();break;
+   case'chkupd':{closeSheet();toast('Checking…');const n=await checkUpdate(true);S.upd=n;if(n){S.shown=null;location.hash='#/';render();toast('Update available')}else toast('You have the latest version');break}
    case'del':if(confirm('Delete this record?')){const e=E(b.dataset.id);closeSheet();run(store.deleteEntry(S.pid,b.dataset.id));if(e&&e.phid)run(store.delPhoto(e.phid));toast('Deleted')}break;
    case'stopmed':run(store.updateEntry(S.pid,b.dataset.id,{stop:Date.now(),editedBy:S.me.name,editedAt:Date.now()}));break;
    case'rmdev':run(store.updateEntry(S.pid,b.dataset.id,{removed:Date.now(),editedBy:S.me.name,editedAt:Date.now()}));break;
@@ -812,8 +813,8 @@ function openMenu(){
   <div class="menu"><button type="button" data-act="go" data-h="#/">Patients</button><button type="button" data-act="go" data-h="#/handover">Handover sheet (print)</button>
   ${isAdmin()?`<button type="button" data-act="go" data-h="#/admin">Team members ${pend?`<span class="chip wa">${pend} waiting</span>`:''}</button>`:''}
   ${isAdmin()||store.mode==='demo'?'<button type="button" data-act="export">Back up all data</button>':''}${isAdmin()?'<button type="button" data-act="import">Restore from backup</button>':''}
-  <button type="button" data-act="signout" style="color:var(--er)">Sign out</button></div>
-  <p class="meta" style="margin-top:14px">${store.mode==='demo'?'Patients are saved on this phone only. Back up regularly.':'Connected to the team server – changes sync live.'}<br>Developed by Dr. Ismail Hassan</p>`);
+  ${window.Android?'<button type="button" data-act="chkupd">Check for updates</button>':''}<button type="button" data-act="signout" style="color:var(--er)">Sign out</button></div>
+  <p class="meta" style="margin-top:14px">${store.mode==='demo'?'Patients are saved on this phone only. Back up regularly.':'Connected to the team server – changes sync live.'}<br>${window.Android&&Android.version?'Version 1.2.'+Android.version()+' · ':''}Developed by Dr. Ismail Hassan</p>`);
 }
 async function exportAll(){closeSheet();toast('Preparing backup…');
   try{const photos={};
@@ -836,6 +837,17 @@ function importForm(){
     toast('Restoring…');await store.importAll(d);toast(`Restored ${d.patients.length} patients`)}});
   $('#sheet').querySelector('[name=bk]').onchange=e=>{$('#bkn').textContent=e.target.files[0]?e.target.files[0].name:''}}
 
+
+/* update check: compares this app's build with the newest release on GitHub */
+const REL='https://api.github.com/repos/ismaelhalsumaidaie-png/-crrt-simulator/releases/latest';
+async function checkUpdate(force){
+  if(!(window.Android&&Android.version))return 0;
+  const cur=+Android.version()||0;let rel=null;
+  try{rel=JSON.parse(localStorage.getItem('upd_rel')||'null');const last=+localStorage.getItem('upd_chk')||0;
+    if(force||!rel||Date.now()-last>6*36e5){const r=await fetch(REL,{cache:'no-store'});if(r.ok){const j=await r.json();rel={tag:j.tag_name||'',name:j.name||''};localStorage.setItem('upd_rel',JSON.stringify(rel));localStorage.setItem('upd_chk',String(Date.now()))}}}catch(e){}
+  const n=+((String(rel&&rel.tag||'').match(/build-(\d+)/)||[])[1])||0;
+  return n>cur?n:0}
+
 /* ---------------- start ---------------- */
 (async()=>{
   try{store=CFG.firebase&&CFG.firebase.apiKey?await FireStore(CFG):LocalStore()}
@@ -847,6 +859,7 @@ function importForm(){
     else stopAll();
     S.shown=null;onRoute()});
   addEventListener('hashchange',onRoute);
+  checkUpdate(false).then(n=>{if(n){S.upd=n;if(S.shown==='list'){S.shown=null;render()}}});
   window.appBack=()=>{if(!$('#sheet').classList.contains('hide')){closeSheet();return true}if(S.r.v!=='list'&&S.me&&S.me.approved){location.hash='#/';return true}return false};
   if('serviceWorker' in navigator&&location.protocol==='https:'&&!window.Android)navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();

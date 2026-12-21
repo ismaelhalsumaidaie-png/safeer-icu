@@ -2,6 +2,7 @@ package com.ismailhassan.crrtsim;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.os.Build;
@@ -9,6 +10,7 @@ import android.os.Bundle;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -62,10 +64,17 @@ public class MainActivity extends Activity {
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                // Everything is bundled in the app; never leave it.
-                return !request.getUrl().toString().startsWith("file:///android_asset/");
+                String u = request.getUrl().toString();
+                if (u.startsWith("file:///android_asset/")) return false;
+                // Links such as "Download update" open in the phone's browser.
+                if (u.startsWith("https://")) {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, request.getUrl())); } catch (Exception ignored) { }
+                }
+                return true;
             }
         });
+
+        webView.addJavascriptInterface(new Bridge(), "Android");
 
         setContentView(root);
 
@@ -73,6 +82,15 @@ public class MainActivity extends Activity {
             webView.restoreState(savedInstanceState);
         } else {
             webView.loadUrl(START_URL);
+        }
+    }
+
+    class Bridge {
+        @JavascriptInterface
+        @SuppressWarnings("deprecation")
+        public int version() {
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; }
+            catch (Exception e) { return 0; }
         }
     }
 

@@ -137,6 +137,12 @@ public class MainActivity extends Activity {
     /** Lets the web app print (handover sheet) and save its data export. */
     class Bridge {
         @JavascriptInterface
+        @SuppressWarnings("deprecation")
+        public int version() {
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; }
+            catch (Exception e) { return 0; }
+        }
+        @JavascriptInterface
         public void print() {
             runOnUiThread(() -> {
                 PrintManager pm = (PrintManager) getSystemService(PRINT_SERVICE);

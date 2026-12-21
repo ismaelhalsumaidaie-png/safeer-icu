@@ -2,6 +2,9 @@ plugins {
     id 'com.android.application'
 }
 
+// Build number comes from the build server, so every new build is a newer version.
+def buildNo = (project.findProperty('buildNo') ?: '3') as Integer
+
 android {
     namespace 'com.ismailhassan.icufollowup'
     compileSdk 35
@@ -10,8 +13,8 @@ android {
         applicationId 'com.ismailhassan.icufollowup'
         minSdk 26
         targetSdk 35
-        versionCode 2
-        versionName '1.1'
+        versionCode buildNo
+        versionName "1.2." + buildNo
     }
 
     // The web app in docs/icu is the single source: it is packed into the APK as-is.
@@ -19,20 +22,24 @@ android {
         main.assets.srcDirs += ['../docs/icu']
     }
 
+    // Release key is stored encrypted in signing/; the build server decrypts it with the
+    // SIGNING_PASSWORD secret. Local builds without the secret use the debug key.
     signingConfigs {
-        shared {
-            storeFile file('../app/crrt-sim.keystore')
-            storePassword 'crrtsim2026'
-            keyAlias 'crrtsim'
-            keyPassword 'crrtsim2026'
+        release {
+            def ks = System.getenv('SIGNING_KEYSTORE')
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv('SIGNING_PASSWORD')
+                keyAlias 'safeer'
+                keyPassword System.getenv('SIGNING_PASSWORD')
+            }
         }
     }
 
     buildTypes {
-        debug { signingConfig signingConfigs.shared }
         release {
             minifyEnabled false
-            signingConfig signingConfigs.shared
+            signingConfig System.getenv('SIGNING_KEYSTORE') ? signingConfigs.release : signingConfigs.debug
         }
     }
 

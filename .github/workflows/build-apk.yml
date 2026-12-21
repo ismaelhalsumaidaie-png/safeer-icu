@@ -8,6 +8,7 @@ on:
       - 'docs/icu/**'
       - '*.gradle'
       - 'gradle/**'
+      - 'signing/**'
       - '.github/workflows/**'
   workflow_dispatch:
 
@@ -27,10 +28,23 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      - name: Unlock signing key
+        env:
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+        run: |
+          if [ -z "$SIGNING_PASSWORD" ]; then
+            echo "::error::Add the SIGNING_PASSWORD secret (Settings > Secrets and variables > Actions) before building."
+            exit 1
+          fi
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in signing/release.keystore.enc -out "$RUNNER_TEMP/release.keystore" -pass env:SIGNING_PASSWORD
+          echo "SIGNING_KEYSTORE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+
       - name: Build APK
+        env:
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon :app:assembleRelease :icu:assembleRelease
+          ./gradlew --no-daemon -PbuildNo=$((100 + ${{ github.run_number }})) :app:assembleRelease :icu:assembleRelease
           mkdir -p out
           cp app/build/outputs/apk/release/*.apk out/CRRT-Simulator.apk
           cp icu/build/outputs/apk/release/*.apk out/Safeer-ICU.apk
@@ -44,9 +58,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          VER=$(grep versionName app/build.gradle | sed "s/.*'\(.*\)'.*/\1/")
-          TAG="v${VER}-build${{ github.run_number }}"
+          TAG="build-$((100 + ${{ github.run_number }}))"
           gh release create "$TAG" out/CRRT-Simulator.apk out/Safeer-ICU.apk \
-            --title "Android apps – build ${{ github.run_number }}" \
+            --title "Safeer ICU & CRRT Simulator – version 1.2.$((100 + ${{ github.run_number }}))" \
             --notes "Safeer-ICU.apk = Safeer ICU patient follow-up. CRRT-Simulator.apk = CRRT simulator. Developed by Dr. Ismail Hassan." \
             --latest

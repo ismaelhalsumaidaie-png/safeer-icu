@@ -156,6 +156,7 @@ th:first-child,td:first-child{text-align:left}
 .bd{position:absolute;top:9px;left:calc(50% + 12px);width:10px;height:10px;border-radius:50%;background:var(--er);border:2px solid #0D1528;display:none}.bd.on{display:block;animation:b 1s infinite}
 </style></head><body>
 
+<a id="upd" class="hide" href="https://github.com/ismaelhalsumaidaie-png/-crrt-simulator/releases/latest/download/CRRT-Simulator.apk" style="display:block;background:#35D0BA;color:#04211C;text-align:center;padding:10px 12px;font-weight:700;text-decoration:none">New version available – tap to download the update</a>
 <header class="appbar">
  <div class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="8" y="3" width="8" height="18" rx="2"/><path d="M10.5 7v10M13.5 7v10M4 19v-5h4M20 5v5h-4"/></svg></div>
  <div class="ttl"><b>CRRT Simulator</b><span>by Dr. Ismail Hassan</span></div>
@@ -435,5 +436,16 @@ function nav(v){cur=v;document.querySelectorAll('.view').forEach(e=>e.classList.
 document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>nav(b.dataset.v));
 window.appBack=()=>{if(cur!=='patient'){nav('patient');return true}return false};
 showQ();
+
+/* update check: compares this app's build with the newest release on GitHub */
+const REL='https://api.github.com/repos/ismaelhalsumaidaie-png/-crrt-simulator/releases/latest';
+async function checkUpdate(force){
+  if(!(window.Android&&Android.version))return 0;
+  const cur=+Android.version()||0;let rel=null;
+  try{rel=JSON.parse(localStorage.getItem('upd_rel')||'null');const last=+localStorage.getItem('upd_chk')||0;
+    if(force||!rel||Date.now()-last>6*36e5){const r=await fetch(REL,{cache:'no-store'});if(r.ok){const j=await r.json();rel={tag:j.tag_name||'',name:j.name||''};localStorage.setItem('upd_rel',JSON.stringify(rel));localStorage.setItem('upd_chk',String(Date.now()))}}}catch(e){}
+  const n=+((String(rel&&rel.tag||'').match(/build-(\d+)/)||[])[1])||0;
+  return n>cur?n:0}
+checkUpdate(false).then(n=>{if(n)$('upd').classList.remove('hide')});
 
 </script></body></html>
