@@ -5,7 +5,11 @@
 <title>Safeer ICU</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Safeer ICU">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <script src="config.js"></script>
 <style>
 :root{--bg:#F2F5F9;--s:#fff;--s2:#F6F8FB;--ol:#E1E7EF;--tx:#0F172A;--mu:#64748B;--pr:#0E7C86;--prs:#E2F3F3;--bar:#0E7C86;--er:#DC2626;--ers:#FDECEC;--wa:#B45309;--was:#FEF1DE;--ok:#15803D;--oks:#E6F5EA;--in:#1D4ED8;--ins:#E8EEFD;--r:16px;--sh:0 1px 2px rgba(15,23,42,.05),0 4px 14px rgba(15,23,42,.05)}
@@ -1061,4 +1065,19 @@ async function checkUpdate(force){
   window.appBack=()=>{if(!$('#sheet').classList.contains('hide')){closeSheet();return true}if(S.r.v!=='list'&&S.me&&S.me.approved){location.hash='#/';return true}return false};
   if('serviceWorker' in navigator&&location.protocol==='https:'&&!window.Android)navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
-</script></body></html>
+</script>
+<script>
+/* Install hint for the web version: iPhone -> Add to Home Screen; Android browser -> get the app */
+(function(){if(window.Android)return;var ua=navigator.userAgent||'',ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),
+ and=/Android/.test(ua),standalone=window.navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
+ if(standalone||!(ios||and))return;try{if(localStorage.getItem('safeer_hint_off'))return}catch(e){}
+ var safari=ios&&!/CriOS|FxiOS|EdgiOS|OPiOS|GSA\//.test(ua),d=document.createElement('div');
+ d.setAttribute('style','position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:9999;background:#0E7C86;color:#fff;border-radius:16px;padding:14px 16px;font:14px/1.45 system-ui,-apple-system,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25)');
+ var msg=ios?(safari?'<b>Install Safeer ICU on this iPhone:</b> tap the Share button <span style="font-size:17px">&#x2191;&#xFE0E;</span> then <b>Add to Home Screen</b>, then <b>Add</b>. Open it from the new icon.'
+   :'<b>To install on iPhone,</b> open this link in <b>Safari</b>, then tap Share and <b>Add to Home Screen</b>.')
+   :'<b>Safeer ICU for Android:</b> <a style="color:#fff;text-decoration:underline;font-weight:600" href="https://github.com/ismaelhalsumaidaie-png/-crrt-simulator/releases/latest/download/Safeer-ICU.apk">download the app</a> and allow installing from this source when asked.';
+ d.innerHTML=msg+'<div style="margin-top:6px;font-size:12px;opacity:.85">Patients you add are saved on this device only.</div><button type="button" aria-label="Close" style="position:absolute;top:6px;right:8px;background:none;border:0;color:#fff;font-size:22px;line-height:1;padding:4px">&times;</button>';
+ d.querySelector('button').onclick=function(){d.remove();try{localStorage.setItem('safeer_hint_off','1')}catch(e){}};
+ document.body.appendChild(d)})();
+</script>
+</body></html>
