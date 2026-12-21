@@ -11,6 +11,7 @@ import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -74,6 +75,7 @@ public class MainActivity extends Activity {
             }
         });
 
+        webView.setWebChromeClient(new WebChromeClient()); // confirm() dialogs
         webView.addJavascriptInterface(new Bridge(), "Android");
 
         setContentView(root);
@@ -118,8 +120,7 @@ public class MainActivity extends Activity {
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
-        // Back first returns to the Patient screen; from there it asks before exiting.
-        webView.evaluateJavascript("window.appBack&&window.appBack()", result -> {
+        webView.evaluateJavascript("window.appBack?window.appBack():false", result -> {
             if ("true".equals(result)) return;
             new AlertDialog.Builder(this)
                     .setTitle("Exit CRRT Simulator?")
