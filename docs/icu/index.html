@@ -320,9 +320,11 @@ async function SupaStore(cfg){
     onAuth(f){let last;
       const emit=u=>{curUser=u;if(unProf){unProf();unProf=null}
         if(!u)return f(null);
-        const isA=(u.email||'').toLowerCase()===ADMIN,md=u.user_metadata||{};
+        const isA=(u.email||'').toLowerCase()===ADMIN,md=u.user_metadata||{};let sent='';
         unProf=live('profiles','id=eq.'+u.id,async()=>{const r=await sb.from('profiles').select('*').eq('id',u.id).maybeSingle();const p=r.data;
-          f({uid:u.id,email:u.email,name:(p&&p.name)||md.name||u.email,grade:(p&&p.grade)||md.grade||'',role:isA||(p&&p.role==='admin')?'admin':'doctor',approved:isA||!!(p&&p.approved),missing:!r.error&&!p})})};
+          if(curUser!==u||(r.error&&sent))return;/* network blip: keep the last known state */
+          const me=({uid:u.id,email:u.email,name:(p&&p.name)||md.name||u.email,grade:(p&&p.grade)||md.grade||'',role:isA||(p&&p.role==='admin')?'admin':'doctor',approved:isA||!!(p&&p.approved),missing:!r.error&&!p});
+          const k=JSON.stringify(me);if(k===sent)return;sent=r.error?'':k;f(me)})};
       sb.auth.onAuthStateChange((ev,s)=>{
         if(ev==='PASSWORD_RECOVERY')setTimeout(async()=>{const pw=prompt('Choose a new password (at least 8 characters):');if(pw&&pw.length>=8){const r=await sb.auth.updateUser({password:pw});toast(r.error?r.error.message:'Password changed')}},300);
         const u=(s&&s.user)||null,id=u?u.id:null;if(id===last&&ev!=='USER_UPDATED')return;last=id;setTimeout(()=>emit(u),0)})},
@@ -592,7 +594,8 @@ const TABS=[['sum','Summary'],['score','Scores'],['vitals','Vitals'],['vent','Ve
 $('#drugs').innerHTML=DRUGS.map(d=>`<option value="${d}">`).join('');
 
 /* ---------------- helpers ---------------- */
-const fmt=ms=>ms?new Date(ms).toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+/* times are shown on the 12-hour clock everywhere: 22 Dec, 12:59 AM */
+const fmt=ms=>{if(!ms)return'';const d=new Date(ms),h=d.getHours();return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short'})+', '+(h%12||12)+':'+String(d.getMinutes()).padStart(2,'0')+(h<12?' AM':' PM')};
 const fmtD=ms=>ms?new Date(ms).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}):'';
 const toLocal=ms=>{const d=new Date(ms);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)};
 const ago=ms=>{const m=Math.round((Date.now()-ms)/6e4);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
@@ -628,7 +631,7 @@ function fieldHTML([k,l,kind,o={}],val,last={}){
   let inp;
   if(kind==='n'){const lv=last[k];const i0=`<input name="${k}" type="number" inputmode="decimal" step="any" value="${v??''}" placeholder="${lv!=null&&lv!==''?esc(num(lv)):''}" ${req}>`;
     inp=o.ns?i0:`<div class="num"><button type="button" class="sb" data-step="-1" data-st="${o.st||1}" data-d="${lv!=null&&lv!==''?esc(lv):o.d??''}">−</button>${i0}<button type="button" class="sb" data-step="1" data-st="${o.st||1}" data-d="${lv!=null&&lv!==''?esc(lv):o.d??''}">+</button></div>`}
-  else if(kind==='dt')inp=`<input name="${k}" type="datetime-local" value="${v?toLocal(v):''}" ${req}>${o.req?'':`<button type="button" class="lnk" data-now="${k}">Set to now</button>`}`;
+  else if(kind==='dt')inp=`<input name="${k}" type="datetime-local" value="${v?toLocal(v):''}" ${req}><span class="meta" data-t12="${k}">${v?fmt(v):''}</span>${o.req?'':`<button type="button" class="lnk" data-now="${k}">Set to now</button>`}`;
   else if(kind==='s')inp=`<select name="${k}">${o.o.map(x=>`<option value="${esc(x)}" ${x===(v??'')?'selected':''}>${esc(x||'—')}</option>`).join('')}</select>`;
   else if(kind==='r')inp=`<div class="chips">${o.o.map(x=>`<label><input type="radio" name="${k}" value="${esc(x)}" ${String(x)===String(v??'')?'checked':''}><span>${esc(x)}</span></label>`).join('')}</div>`;
   else if(kind==='c')inp=`<div class="chips">${o.o.map(x=>`<label><input type="checkbox" name="${k}" value="${esc(x)}" ${(v||[]).includes(x)?'checked':''}><span>${esc(x)}</span></label>`).join('')}</div>`;
@@ -662,16 +665,34 @@ function sheet(title,body,{submit='Save',onSubmit}={}){
       inp.value=String(+cur.toFixed(dec));inp.dispatchEvent(new Event('input',{bubbles:true}))}
     else if(d.fill){const inp=f.elements[d.fill];inp.value=d.v;if(d.cat){const r=f.querySelector(`input[name="cat"][value="${CSS.escape(d.cat)}"]`);if(r)r.checked=true}}
     else if(d.app){const ta=f.elements[d.app],line='• '+d.v;ta.value=ta.value.trim()?ta.value.replace(/\s+$/,'')+'\n'+line:line}
-    else if(d.now){f.elements[d.now].value=toLocal(Date.now())}
+    else if(d.now){const inp=f.elements[d.now];inp.value=toLocal(Date.now());inp.dispatchEvent(new Event('input',{bubbles:true}))}
     else if(d.sug!=null){const x=DRUGDB.find(r=>r[0]===d.sug);if(!x)return;f.elements.name.value=x[0];
       const set=(n,v)=>{const r=f.querySelector(`input[name="${n}"][value="${CSS.escape(v)}"]`);if(r)r.checked=true};set('cat',x[1]);set('route',x[3]);
       if(!f.elements.dose.value)f.elements.dose.value=x[2];if(!f.elements.freq.value)f.elements.freq.value=x[4];f.querySelector('.sug').innerHTML=''}});
   f.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.ac){const box=e.target.parentElement.querySelector('.sug');const L=e.target.value.trim().length?drugSug(e.target.value):[];
     box.innerHTML=L.map(x=>`<button type="button" data-sug="${esc(x[0])}"><b>${esc(x[0])}</b><span>${esc(x[1])} · ${esc(x[2])} ${esc(x[3])} ${esc(x[4])}</span></button>`).join('')}});
-  f.addEventListener('change',e=>{if(e.target.name==='files'){const pv=f.querySelector('.pv');pv.innerHTML='';[...e.target.files].forEach(x=>{const i=new Image();i.src=URL.createObjectURL(x);pv.appendChild(i)})}
+  f.addEventListener('input',e=>{if(e.target.type==='datetime-local'){const o=f.querySelector(`[data-t12="${e.target.name}"]`);if(o)o.textContent=e.target.value?fmt(new Date(e.target.value).getTime()):''}});
+  f.addEventListener('click',e=>{if(e.target.name==='cam')try{localStorage.setItem('safeer_cam',S.pid||'')}catch(x){}});
+  f.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.ph!=null){const L=[...e.target.files];e.target.value='';addPhotos(f,L)}
     if(['gE','gV','gM'].includes(e.target.name)){const g=n=>{const c=f.querySelector(`input[name="${n}"]:checked`);return c?c.value:null},E=g('gE'),V=g('gV'),M=g('gM');if(E&&V&&M)f.elements.gcs.value=+E+(V==='T'?1:+V)+(+M)}});
   return f}
 function closeSheet(){$('#sheet').classList.add('hide');$('#sheet').innerHTML='';document.body.classList.remove('noscroll')}
+
+/* photos waiting in the open form (camera and gallery add to the same list) */
+function addPhotos(f,L){f._ph=f._ph||[];const pv=f.querySelector('.pv'),nt=f.querySelector('.phn');
+  const cnt=()=>{nt.textContent=f._ph.length?f._ph.length+' photo'+(f._ph.length>1?'s':'')+' ready. Tap a photo to remove it, or Save.':''};
+  L.forEach(x=>{if(!x.size){toast('The photo came back empty. Please take it again.');return}
+    f._ph.push(x);const i=new Image();i.alt='Photo to save. Tap to remove';i.src=URL.createObjectURL(x);
+    i.onclick=()=>{if(confirm('Remove this photo?')){f._ph=f._ph.filter(y=>y!==x);URL.revokeObjectURL(i.src);i.remove();cnt()}};pv.appendChild(i)});cnt()}
+/* Android may close the app while the camera is open (low memory): bring the photo back into the same patient's form */
+let recovering=false;
+function recoverPhoto(){if(recovering||!S.me||!S.me.approved||!window.Android||!Android.takePhoto)return;
+  let pid='';try{pid=localStorage.getItem('safeer_cam')||''}catch(e){}
+  if(!pid)return;const d=Android.takePhoto();if(!d)return;recovering=true;
+  const b=atob(d),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
+  const file=new File([u],'photo.jpg',{type:'image/jpeg'});location.hash='#/p/'+pid+'/photo';
+  let n=0;const t=setInterval(()=>{if(S.pid===pid&&S.r.t==='photo'&&P()&&S.Eready){clearInterval(t);recovering=false;entryForm('photo');addPhotos($('#sheet form'),[file]);toast('Your photo is here. Check the patient, then Save.')}
+    else if(++n>100){clearInterval(t);recovering=false;toast('The photo could not be added. Please take it again.')}},200)}
 
 /* photos are compressed on capture: about 250 KB each (1600 px, lowering size/quality only if needed) */
 const PHOTO_MAX=340000;/* data-URL length ≈ 250 KB file */
@@ -699,7 +720,7 @@ function entryForm(type,e){
   const sf=sheet((e?'Edit ':'Add ')+n,
     (LIVE[type]?'<div id="live"></div>':'')+(pre?'<div class="banner sm">Filled in from the data recorded'+(type==='apache'?' in the first 24 hours after admission':' in the last 24 hours')+'. Check every value and correct it before saving.</div>':'')+(copied?`<div class="banner sm">Settings copied from the last ${type==='vent'?'ventilator':'CRRT'} record. Check them before saving.</div>`:'')+
     (!e&&last.id&&type==='vitals'?'<div class="meta" style="margin-bottom:10px">Grey numbers show the last reading. Tap − or + to start from it.</div>':'')+
-    (photo?'<div class="f w" style="margin-bottom:12px"><span>Photos *</span><label class="btn pr full" style="position:relative">📷 Take or choose photos<input type="file" name="files" accept="image/*" multiple style="position:absolute;inset:0;opacity:0"></label><div class="pv"></div></div>':'')+
+    (photo?'<div class="f w" style="margin-bottom:12px"><span>Photos *</span><div class="btns" style="display:flex;gap:8px"><label class="btn pr" style="position:relative;flex:1">📷 Take photo<input type="file" name="cam" data-ph accept="image/*" capture="environment" aria-label="Take photo" style="position:absolute;inset:0;opacity:0"></label><label class="btn" style="position:relative;flex:1">🖼 From gallery<input type="file" name="files" data-ph accept="image/*" multiple aria-label="Choose from gallery" style="position:absolute;inset:0;opacity:0"></label></div><div class="pv"></div><p class="meta phn" style="margin:6px 0 0"></p></div>':'')+
     `<div class="fg">${fields.map(x=>fieldHTML(x,val,last)).join('')}</div>${e?`<p class="meta" style="margin-top:14px">Recorded by ${esc(e.by)} · ${fmt(e.createdAt)}${e.editedBy?` · edited by ${esc(e.editedBy)} ${fmt(e.editedAt)}`:''}</p>`:''}`,
     {onSubmit:async f=>{
     const d=readForm(f,fields);
@@ -712,7 +733,7 @@ function entryForm(type,e){
     if(type==='sofa'){const r=sofaCalc(d);d.score=r.total;d.parts=r.P}
     if(type==='apache'){const r=apache3(d,P());d.score=r.total;d.aps=r.aps;d.ageP=r.age;d.chP=r.ch;d.parts=r.P}
     if(['vitals','labs','fluid','crrt'].includes(type)){const skip=['t','o2','mode','note','vaso','per','cmod','cset','cacc','cac','cstat','fstart'];if(!Object.entries(d).some(([k,v])=>!skip.includes(k)&&v!=null&&v!==''))throw Error('Enter at least one value.')}
-    if(photo){const files=[...(f.elements.files.files||[])];if(!files.length)throw Error('Take or choose at least one photo.');
+    if(photo){const files=f._ph||[];if(!files.length)throw Error('Take or choose at least one photo.');
       toast('Saving '+files.length+' photo'+(files.length>1?'s':'')+'…');
       for(const file of files){const full=await compressPhoto(file),thumb=await shrink(file,320,.55),phid=nid();
         const pr=store.putPhoto(phid,{pid:S.pid,data:full});if(store.mode==='demo')await pr;else run(pr);
@@ -1064,7 +1085,8 @@ function onRoute(){
       S.unE=store.watchEntries(S.pid,E=>{S.E=E;S.Eready=true;syncSum();if(S.r.v==='p')render()})}}
   else if(S.r.v!=='p'&&S.unE){S.unE();S.unE=null;S.pid=null;S.E=[];S.Eready=false}
   if(prev.v!==S.r.v||prev.pid!==S.r.pid||(S.r.v==='handover'))S.shown=null;
-  closeSheet();render();
+  if(prev.v!==S.r.v||prev.pid!==S.r.pid||prev.t!==S.r.t)closeSheet();
+  render();
   if(prev.v!==S.r.v||prev.pid!==S.r.pid)window.scrollTo(0,0)}
 function stopAll(){[S.unP,S.unU,S.unE].forEach(f=>f&&f());S.unP=S.unU=S.unE=null;S.patients=[];S.users=[];S.E=[];S.pid=null;S.Eready=false}
 
@@ -1159,8 +1181,8 @@ async function checkUpdate(force){
     if(u&&u.approved){
       if(!S.unP)S.unP=store.watchPatients(ps=>{S.patients=ps;syncSum();setTimeout(purgePhotos,4000);if(S.shown==='list')updList();else if(S.shown!=='handover')render()},e=>toast(e.message));
       if(u.role==='admin'&&!S.unU)S.unU=store.watchUsers(us=>{S.users=us;if(S.shown==='admin'||S.shown==='list'){S.shown=S.shown==='list'?null:S.shown;render()}})}
-    else stopAll();
-    S.shown=null;onRoute()});
+    else{closeSheet();stopAll()}
+    S.shown=null;onRoute();recoverPhoto()});
   addEventListener('hashchange',onRoute);
   checkUpdate(false).then(n=>{if(n){S.upd=n;if(S.shown==='list'){S.shown=null;render()}}});
   window.appBack=()=>{if(!$('#sheet').classList.contains('hide')){closeSheet();return true}if(S.r.v!=='list'&&S.me&&S.me.approved){location.hash='#/';return true}return false};
@@ -1177,7 +1199,7 @@ async function checkUpdate(force){
  var msg=ios?(safari?'<b>Install Safeer ICU on this iPhone:</b> tap the Share button <span style="font-size:17px">&#x2191;&#xFE0E;</span> then <b>Add to Home Screen</b>, then <b>Add</b>. Open it from the new icon.'
    :'<b>To install on iPhone,</b> open this link in <b>Safari</b>, then tap Share and <b>Add to Home Screen</b>.')
    :'<b>Safeer ICU for Android:</b> <a style="color:#fff;text-decoration:underline;font-weight:600" href="https://github.com/ismaelhalsumaidaie-png/safeer-icu/releases/latest/download/Safeer-ICU.apk">download the app</a> and allow installing from this source when asked.';
- d.innerHTML=msg+'<div style="margin-top:6px;font-size:12px;opacity:.85">Patients you add are saved on this device only.</div><button type="button" aria-label="Close" style="position:absolute;top:6px;right:8px;background:none;border:0;color:#fff;font-size:22px;line-height:1;padding:4px">&times;</button>';
+ d.innerHTML=msg+'<button type="button" aria-label="Close" style="position:absolute;top:6px;right:8px;background:none;border:0;color:#fff;font-size:22px;line-height:1;padding:4px">&times;</button>';
  d.querySelector('button').onclick=function(){d.remove();try{localStorage.setItem('safeer_hint_off','1')}catch(e){}};
  document.body.appendChild(d)})();
 </script>

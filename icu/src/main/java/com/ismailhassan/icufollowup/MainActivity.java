@@ -23,11 +23,15 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.util.Base64;
 import android.widget.FrameLayout;
+import android.widget.Toast;
 
 import androidx.webkit.WebViewAssetLoader;
 
+import java.io.DataInputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
@@ -39,7 +43,8 @@ public class MainActivity extends Activity {
     private static final String START = "https://" + HOST + "/assets/index.html";
     private WebView web;
     private ValueCallback<Uri[]> fileCb;
-    private Uri camUri;
+    private String camName;      // file the camera app is writing to
+    private File lostPhoto;      // photo taken while Android had closed this screen
     private static final int PICK = 42;
 
     @Override
@@ -83,31 +88,31 @@ public class MainActivity extends Activity {
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> cb, FileChooserParams params) {
                 if (fileCb != null) fileCb.onReceiveValue(null);
                 fileCb = cb;
-                camUri = null;
+                camName = null;
                 boolean image = false;
                 for (String t : params.getAcceptTypes()) if (t != null && t.startsWith("image")) image = true;
-                Intent pick = new Intent(Intent.ACTION_GET_CONTENT);
-                pick.addCategory(Intent.CATEGORY_OPENABLE);
-                pick.setType(image ? "image/*" : "*/*");
-                if (params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
-                Intent chooser = Intent.createChooser(pick, image ? "Add photo" : "Choose file");
-                if (image) {
-                    try {
-                        camUri = CamProvider.uriFor(MainActivity.this, "photo_" + System.currentTimeMillis() + ".jpg");
-                        Intent cam = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
-                        cam.putExtra(MediaStore.EXTRA_OUTPUT, camUri);
-                        cam.setClipData(ClipData.newRawUri("photo", camUri));
-                        cam.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                        chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{cam});
-                    } catch (Exception e) {
-                        camUri = null;
-                    }
+                Intent chooser;
+                if (image && params.isCaptureEnabled()) {
+                    // "Take photo": open the camera directly and let it write into our private cache.
+                    camName = "photo_" + System.currentTimeMillis() + ".jpg";
+                    Uri out = CamProvider.uriFor(MainActivity.this, camName);
+                    chooser = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+                    chooser.putExtra(MediaStore.EXTRA_OUTPUT, out);
+                    chooser.setClipData(ClipData.newRawUri("photo", out));
+                    chooser.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                } else {
+                    Intent pick = new Intent(Intent.ACTION_GET_CONTENT);
+                    pick.addCategory(Intent.CATEGORY_OPENABLE);
+                    pick.setType(image ? "image/*" : "*/*");
+                    if (params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                    chooser = Intent.createChooser(pick, image ? "Choose photos" : "Choose file");
                 }
                 try {
                     startActivityForResult(chooser, PICK);
                 } catch (Exception e) {
-                    fileCb.onReceiveValue(null);
                     fileCb = null;
+                    camName = null;
+                    Toast.makeText(MainActivity.this, "Could not open the camera or gallery on this phone.", Toast.LENGTH_LONG).show();
                     return false;
                 }
                 return true;
@@ -130,8 +135,9 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "Android");
 
         setContentView(root);
-        if (savedInstanceState != null) web.restoreState(savedInstanceState);
-        else web.loadUrl(START);
+        if (savedInstanceState != null) camName = savedInstanceState.getString("camName");
+        else CamProvider.clean(this);
+        if (savedInstanceState == null || web.restoreState(savedInstanceState) == null) web.loadUrl(START);
     }
 
     /** Lets the web app print (handover sheet) and save its data export. */
@@ -142,6 +148,18 @@ public class MainActivity extends Activity {
             try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; }
             catch (Exception e) { return 0; }
         }
+        /** A photo taken while Android had closed this screen, as base64 JPEG (once), or "". */
+        @JavascriptInterface
+        public String takePhoto() {
+            File f;
+            synchronized (MainActivity.this) { f = lostPhoto; lostPhoto = null; }
+            if (f == null) return "";
+            byte[] b = new byte[(int) f.length()];
+            try (DataInputStream in = new DataInputStream(new FileInputStream(f))) { in.readFully(b); }
+            catch (Exception e) { return ""; }
+            return Base64.encodeToString(b, Base64.NO_WRAP);
+        }
+
         @JavascriptInterface
         public void print() {
             runOnUiThread(() -> {
@@ -176,20 +194,26 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode != PICK || fileCb == null) return;
+        if (requestCode != PICK) return;
         Uri[] result = null;
-        if (resultCode == RESULT_OK) {
-            if (data != null && data.getClipData() != null && data.getClipData().getItemCount() > 0
-                    && !"photo".contentEquals(String.valueOf(data.getClipData().getDescription().getLabel()))) {
+        if (camName != null) {
+            // Some camera apps report "cancelled" or odd data; what counts is whether the file was written.
+            File f = new File(CamProvider.dir(this), camName);
+            if (f.length() > 0) {
+                if (fileCb == null) { synchronized (this) { lostPhoto = f; } }
+                else result = new Uri[]{CamProvider.uriFor(this, camName)};
+            }
+            camName = null;
+        } else if (resultCode == RESULT_OK && data != null) {
+            if (data.getClipData() != null && data.getClipData().getItemCount() > 0) {
                 int n = data.getClipData().getItemCount();
                 result = new Uri[n];
                 for (int i = 0; i < n; i++) result[i] = data.getClipData().getItemAt(i).getUri();
-            } else if (data != null && data.getData() != null) {
+            } else if (data.getData() != null) {
                 result = new Uri[]{data.getData()};
-            } else if (camUri != null) {
-                result = new Uri[]{camUri};
             }
         }
+        if (fileCb == null) return;
         fileCb.onReceiveValue(result);
         fileCb = null;
     }
@@ -198,6 +222,7 @@ public class MainActivity extends Activity {
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
         web.saveState(outState);
+        outState.putString("camName", camName);
     }
 
     @Override
