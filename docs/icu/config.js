@@ -1,10 +1,13 @@
-// ICU Follow-up — configuration
+// Safeer ICU — configuration
 // ---------------------------------------------------------------
-// firebase: null  -> DEMO mode: data is saved only on this device.
-// To let the whole team share the same patients, paste your
-// Firebase web-app config here (see SETUP.md) and set adminEmail
-// to the email of the doctor who approves new accounts.
+// supabase: null -> DEMO mode: data is saved only on this device.
+// Team server: put the Supabase project URL and its public "anon" key here
+// (never the service_role / secret key), and set adminEmail to the doctor
+// who approves new accounts. The database is set up with supabase/schema.sql.
+// site: the web address of the app, used in confirmation / password emails
+// opened from the Android app.
 window.ICU_CONFIG = {
+  supabase: null,   // e.g. { url: "https://xxxx.supabase.co", anonKey: "eyJ...", site: "https://ismaelhalsumaidaie-png.github.io/safeer-icu/icu/" }
   firebase: null,
   adminEmail: ""
 };

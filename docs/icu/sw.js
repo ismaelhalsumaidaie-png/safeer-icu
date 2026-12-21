@@ -1,6 +1,6 @@
-// Offline shell for Safeer ICU. Patient data itself syncs through Firestore's own offline cache.
-const C='safeer-icu-v3';
-self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(['./','index.html','config.js','manifest.json','icon-192.png','apple-touch-icon.png']).catch(()=>{})))});
+// Offline shell for Safeer ICU. Patient data itself lives on the team server (or this device in demo mode).
+const C='safeer-icu-v4';
+self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(['./','index.html','config.js','manifest.json','icon-192.png','apple-touch-icon.png','supabase.js']).catch(()=>{})))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);
   if(e.request.method!=='GET'||!(u.origin===location.origin||u.host==='www.gstatic.com'))return;
