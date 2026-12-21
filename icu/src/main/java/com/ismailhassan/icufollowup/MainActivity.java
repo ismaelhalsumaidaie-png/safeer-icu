@@ -1,10 +1,13 @@
 package com.ismailhassan.icufollowup;
 
+import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.NotificationManager;
 import android.content.ClipData;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.net.Uri;
@@ -13,6 +16,7 @@ import android.os.Bundle;
 import android.print.PrintAttributes;
 import android.print.PrintManager;
 import android.provider.MediaStore;
+import android.provider.Settings;
 import android.view.View;
 import android.view.WindowInsets;
 import android.webkit.JavascriptInterface;
@@ -46,6 +50,7 @@ public class MainActivity extends Activity {
     private String camName;      // file the camera app is writing to
     private File lostPhoto;      // photo taken while Android had closed this screen
     private static final int PICK = 42;
+    private static final int ASK_NOTIFY = 43;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -137,7 +142,21 @@ public class MainActivity extends Activity {
         setContentView(root);
         if (savedInstanceState != null) camName = savedInstanceState.getString("camName");
         else CamProvider.clean(this);
-        if (savedInstanceState == null || web.restoreState(savedInstanceState) == null) web.loadUrl(START);
+        if (savedInstanceState == null || web.restoreState(savedInstanceState) == null) web.loadUrl(START + patientHash(getIntent()));
+    }
+
+    /** A tapped notification opens its patient. */
+    private static String patientHash(Intent i) {
+        String pid = i == null ? null : i.getStringExtra("pid");
+        return pid != null && pid.matches("[A-Za-z0-9_-]{1,80}") ? "#/p/" + pid + "/sum" : "";
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        String h = patientHash(intent);
+        if (!h.isEmpty()) web.evaluateJavascript("location.hash='" + h + "'", null);
     }
 
     /** Lets the web app print (handover sheet) and save its data export. */
@@ -148,6 +167,34 @@ public class MainActivity extends Activity {
             try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; }
             catch (Exception e) { return 0; }
         }
+        @JavascriptInterface
+        public String deviceCode() { return Notify.code(MainActivity.this); }
+
+        @JavascriptInterface
+        public void notifyStart(String url, String key) {
+            Notify.start(getApplicationContext(), url, key);
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+                    requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, ASK_NOTIFY);
+            });
+            notifyCheck();
+        }
+
+        @JavascriptInterface
+        public void notifyStop() { Notify.stop(getApplicationContext()); }
+
+        @JavascriptInterface
+        public void notifyCheck() { new Thread(() -> Notify.poll(getApplicationContext())).start(); }
+
+        @JavascriptInterface
+        public String notifyState() { return getSystemService(NotificationManager.class).areNotificationsEnabled() ? "on" : "off"; }
+
+        @JavascriptInterface
+        public void notifySettings() {
+            try { startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName())); }
+            catch (Exception ignored) { }
+        }
+
         /** A photo taken while Android had closed this screen, as base64 JPEG (once), or "". */
         @JavascriptInterface
         public String takePhoto() {
@@ -189,6 +236,13 @@ public class MainActivity extends Activity {
                 return "Could not save: " + e.getMessage();
             }
         }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
+        super.onRequestPermissionsResult(code, perms, results);
+        if (code == ASK_NOTIFY && results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED)
+            new Thread(() -> Notify.poll(getApplicationContext())).start();
     }
 
     @Override
