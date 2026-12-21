@@ -1018,7 +1018,7 @@ function renderPending(){
 function renderList(){
   if(S.shown!=='list'){
     $('#app').innerHTML=bar('Safeer ICU',S.me.name+(S.me.grade?' · '+S.me.grade:''))+`<main class="wrap">
-    ${S.upd?`<div class="banner" style="background:var(--ins);color:var(--in)"><b>A new version of Safeer ICU is available.</b> Your patients stay saved when you update.<div style="margin-top:8px"><a class="btn sm pr" href="${esc(S.updUrl||APK)}">Download update</a></div></div>`:''}${store.mode==='demo'?backupBanner():''}${store.mode==='cloud'&&isAdmin()?moveBanner():''}
+    ${testBanner()}${S.upd&&!(S.test&&S.test.kind==='new')?`<div class="banner" style="background:var(--ins);color:var(--in)"><b>A new version of Safeer ICU is available.</b> Your patients stay saved when you update.<div style="margin-top:8px"><a class="btn sm pr" href="${esc(S.updUrl||APK)}">Download update</a></div></div>`:''}${store.mode==='demo'?backupBanner():''}${store.mode==='cloud'&&isAdmin()?moveBanner():''}
     <div class="stats" id="stats"></div>
     <div class="seg"><button data-act="ltab" data-t="active" id="ta">Active</button><button data-act="ltab" data-t="out" id="to">Discharged</button></div>
     <input class="search" id="q" type="search" placeholder="Search name, bed, MRN, diagnosis" value="${esc(S.q)}">
@@ -1290,7 +1290,7 @@ document.addEventListener('click',async ev=>{
    case'import':importForm();break;
    case'movelocal':moveLocal();break;
    case'movelater':localStorage.setItem('safeer_moved','skip');S.shown=null;render();break;
-   case'chkupd':{closeSheet();toast('Checking…');const n=await checkUpdate(true);S.upd=n;if(n){S.shown=null;location.hash='#/';render();toast('Update available')}else toast('You have the latest version');break}
+   case'chkupd':{closeSheet();toast('Checking…');const n=await checkUpdate(true);S.upd=n;await checkTest(true);if(n||(S.test&&S.test.kind==='new')){S.shown=null;location.hash='#/';render();toast(n?'Update available':'Test version available')}else toast('You have the latest version');break}
    case'del':if(confirm('Delete this record?')){const e=E(b.dataset.id);closeSheet();run(store.deleteEntry(S.pid,b.dataset.id));if(e&&e.phid)run(store.delPhoto(e.phid));toast('Deleted')}break;
    case'stopmed':{const m=E(b.dataset.id);if(!m||!confirm('Stop '+m.name+' now?'))break;const now=Date.now();run(store.updateEntry(S.pid,m.id,{stop:now,editedBy:S.me.name,editedAt:now,hist:[...(m.hist||[]),{a:'Stopped',by:S.me.name,at:now}]}));toast('Stopped – recorded with your name');break}
    case'restartmed':{const m=E(b.dataset.id);if(!m)break;const now=Date.now();run(store.updateEntry(S.pid,m.id,{stop:null,editedBy:S.me.name,editedAt:now,hist:[...(m.hist||[]),{a:'Restarted',to:medStr(m),by:S.me.name,at:now}]}));break}
@@ -1339,6 +1339,19 @@ function importForm(){
 /* update check: compares this app's build with the newest release on GitHub */
 const APK='https://github.com/ismaelhalsumaidaie-png/safeer-icu/releases/latest/download/Safeer-ICU.apk';
 const RELS=['https://api.github.com/repos/ismaelhalsumaidaie-png/safeer-icu/releases/latest','https://api.github.com/repos/ismaelhalsumaidaie-png/-crrt-simulator/releases/latest'];
+/* test versions (GitHub pre-releases): only admins are told, everyone else stays on the approved version */
+const APPROVE='https://github.com/ismaelhalsumaidaie-png/safeer-icu/actions/workflows/approve.yml';
+async function checkTest(force){S.test=null;
+  if(!(window.Android&&Android.version)||!isAdmin())return;const cur=+Android.version()||0;
+  try{let L=JSON.parse(localStorage.getItem('upd_test')||'null');
+    if(force||!L||Date.now()-L.at>36e5||!L.r.some(x=>x.n===cur)){const r=await fetch(RELS[0].replace('/latest','?per_page=15'),{cache:'no-store'});
+      if(r.ok){L={at:Date.now(),r:(await r.json()).filter(j=>!j.draft).map(j=>{const a=(j.assets||[]).find(x=>x.name==='Safeer-ICU.apk');return{n:+((String(j.tag_name).match(/^build-(\d+)$/)||[])[1])||0,pre:!!j.prerelease,url:a?a.browser_download_url:''}}).filter(x=>x.n&&x.url)};localStorage.setItem('upd_test',JSON.stringify(L))}}
+    if(!L)return;const team=Math.max(0,...L.r.filter(x=>!x.pre).map(x=>x.n)),t=L.r.filter(x=>x.pre&&x.n>team).sort((a,b)=>b.n-a.n)[0];
+    if(t&&t.n>cur&&/^https:\/\/github\.com\/ismaelhalsumaidaie-png\//.test(t.url))S.test={kind:'new',n:t.n,url:t.url,team};
+    else if(t&&t.n===cur)S.test={kind:'on',n:cur,team}}catch(e){}}
+function testBanner(){const t=S.test;if(!t||!isAdmin())return'';
+  return t.kind==='new'?`<div class="banner"><b>Test version 1.2.${t.n} is ready. Only admins see this.</b> Try it on your phone first. The team stays on 1.2.${t.team} until you approve it.<div style="margin-top:8px"><a class="btn sm pr" href="${esc(t.url)}">Download test version</a></div></div>`
+   :`<div class="banner"><b>You are using test version 1.2.${t.n}.</b> The team is still on 1.2.${t.team}. Try the changes with a dummy patient: test entries are saved on the same team server.<div style="margin-top:8px"><a class="btn sm pr" href="${APPROVE}">Approve for the team</a></div><div style="margin-top:6px;font-size:12px">On the GitHub page, sign in and press Run workflow twice.</div></div>`}
 async function checkUpdate(force){
   if(!(window.Android&&Android.version))return 0;
   const cur=+Android.version()||0;let rel=null;
@@ -1357,7 +1370,8 @@ async function checkUpdate(force){
       if(!S.unP)S.unP=store.watchPatients(ps=>{S.patients=ps;syncSum();setTimeout(autoApacheAll,3000);setTimeout(purgePhotos,4000);if(S.shown==='list')updList();else if(S.shown!=='handover')render()},e=>toast(e.message));
       if(u.role==='admin'&&!S.unU)S.unU=store.watchUsers(us=>{S.users=us;if(S.shown==='admin'||S.shown==='list'){S.shown=S.shown==='list'?null:S.shown;render()}})}
     else{closeSheet();stopAll()}
-    S.shown=null;onRoute();recoverPhoto()});
+    S.shown=null;onRoute();recoverPhoto();
+    if(u&&u.approved)checkTest(false).then(()=>{if(S.test&&S.shown==='list'){S.shown=null;render()}})});
   addEventListener('hashchange',onRoute);
   checkUpdate(false).then(n=>{if(n){S.upd=n;if(S.shown==='list'){S.shown=null;render()}}});
   window.appBack=()=>{if(!$('#sheet').classList.contains('hide')){closeSheet();return true}if(S.r.v!=='list'&&S.me&&S.me.approved){location.hash='#/';return true}return false};
