@@ -729,7 +729,7 @@ function renderPending(){
 function renderList(){
   if(S.shown!=='list'){
     $('#app').innerHTML=bar('Safeer ICU',S.me.name+(S.me.grade?' · '+S.me.grade:''))+`<main class="wrap">
-    ${S.upd?`<div class="banner" style="background:var(--ins);color:var(--in)"><b>A new version of Safeer ICU is available.</b> Your patients stay saved when you update.<div style="margin-top:8px"><a class="btn sm pr" href="https://github.com/ismaelhalsumaidaie-png/-crrt-simulator/releases/latest/download/Safeer-ICU.apk">Download update</a></div></div>`:''}${store.mode==='demo'?backupBanner():''}
+    ${S.upd?`<div class="banner" style="background:var(--ins);color:var(--in)"><b>A new version of Safeer ICU is available.</b> Your patients stay saved when you update.<div style="margin-top:8px"><a class="btn sm pr" href="${esc(S.updUrl||APK)}">Download update</a></div></div>`:''}${store.mode==='demo'?backupBanner():''}
     <div class="stats" id="stats"></div>
     <div class="seg"><button data-act="ltab" data-t="active" id="ta">Active</button><button data-act="ltab" data-t="out" id="to">Discharged</button></div>
     <input class="search" id="q" type="search" placeholder="Search name, bed, MRN, diagnosis" value="${esc(S.q)}">
@@ -1041,12 +1041,14 @@ function importForm(){
 
 
 /* update check: compares this app's build with the newest release on GitHub */
-const REL='https://api.github.com/repos/ismaelhalsumaidaie-png/-crrt-simulator/releases/latest';
+const APK='https://github.com/ismaelhalsumaidaie-png/-crrt-simulator/releases/latest/download/Safeer-ICU.apk';
+const RELS=['https://api.github.com/repos/ismaelhalsumaidaie-png/safeer-icu/releases/latest','https://api.github.com/repos/ismaelhalsumaidaie-png/-crrt-simulator/releases/latest'];
 async function checkUpdate(force){
   if(!(window.Android&&Android.version))return 0;
   const cur=+Android.version()||0;let rel=null;
   try{rel=JSON.parse(localStorage.getItem('upd_rel')||'null');const last=+localStorage.getItem('upd_chk')||0;
-    if(force||!rel||Date.now()-last>6*36e5){const r=await fetch(REL,{cache:'no-store'});if(r.ok){const j=await r.json();rel={tag:j.tag_name||'',name:j.name||''};localStorage.setItem('upd_rel',JSON.stringify(rel));localStorage.setItem('upd_chk',String(Date.now()))}}}catch(e){}
+    if(force||!rel||Date.now()-last>6*36e5){for(const u of RELS){let r;try{r=await fetch(u,{cache:'no-store'})}catch(x){continue}if(!r.ok)continue;const j=await r.json(),a=(j.assets||[]).find(x=>x.name==='Safeer-ICU.apk');rel={tag:j.tag_name||'',name:j.name||'',url:a?a.browser_download_url:''};localStorage.setItem('upd_rel',JSON.stringify(rel));localStorage.setItem('upd_chk',String(Date.now()));break}}}catch(e){}
+  try{S.updUrl=rel&&/^https:\/\/github\.com\/ismaelhalsumaidaie-png\//.test(rel.url||'')?rel.url:''}catch(e){}
   const n=+((String(rel&&rel.tag||'').match(/build-(\d+)/)||[])[1])||0;
   return n>cur?n:0}
 

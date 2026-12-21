@@ -1,9 +1,8 @@
-name: Build Android apps
+name: Build Safeer ICU app
 
 on:
   push:
     paths:
-      - 'app/**'
       - 'icu/**'
       - 'docs/icu/**'
       - '*.gradle'
@@ -44,14 +43,13 @@ jobs:
           SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon -PbuildNo=$((100 + ${{ github.run_number }})) :app:assembleRelease :icu:assembleRelease
+          ./gradlew --no-daemon -PbuildNo=$((100 + ${{ github.run_number }})) :icu:assembleRelease
           mkdir -p out
-          cp app/build/outputs/apk/release/*.apk out/CRRT-Simulator.apk
           cp icu/build/outputs/apk/release/*.apk out/Safeer-ICU.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Android-APKs
+          name: Safeer-ICU-APK
           path: out/*.apk
 
       - name: Publish APK as a release (direct download link)
@@ -59,7 +57,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="build-$((100 + ${{ github.run_number }}))"
-          gh release create "$TAG" out/CRRT-Simulator.apk out/Safeer-ICU.apk \
-            --title "Safeer ICU & CRRT Simulator – version 1.2.$((100 + ${{ github.run_number }}))" \
-            --notes "Safeer-ICU.apk = Safeer ICU patient follow-up. CRRT-Simulator.apk = CRRT simulator. Developed by Dr. Ismail Hassan." \
+          gh release create "$TAG" out/Safeer-ICU.apk \
+            --title "Safeer ICU – version 1.2.$((100 + ${{ github.run_number }}))" \
+            --notes "Safeer ICU – ICU patient follow-up. Developed by Dr. Ismail Hassan." \
             --latest
