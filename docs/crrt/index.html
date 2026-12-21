@@ -127,6 +127,23 @@ select{width:100%;height:46px;border-radius:12px;border:1px solid var(--ol);back
 .nav button{flex:1;border:0;background:none;color:var(--mu);font-size:12px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
 .nav button.on{color:var(--pri)}
 .foot{font-size:11.5px;color:var(--mu);margin:16px 4px}
+.cst{display:flex;gap:4px;margin-bottom:14px}.cst span{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--mu);font-weight:600;text-align:center}
+.cst i{font-style:normal;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#E2E8F0;font-weight:800}.cst .on{color:var(--ink)}.cst .on i{background:var(--pri);color:#fff}.cst .dn i{background:#DCF3E5;color:#15803D}
+.ch2{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}.ch2 button{min-height:38px;padding:6px 12px;border-radius:12px;border:1.5px solid var(--ol);background:#F6F8FB;font-weight:600;font-size:13.5px;text-align:left}
+.ch2 button small{display:block;font-weight:400;font-size:11.5px;color:var(--mu)}.ch2 button.on{border-color:var(--pri);background:#EAF2FF;color:#0A4FA0}
+.vig{background:#FFFBEB;border-color:#F5D58A}.vig b{display:block;margin-bottom:4px}
+.ind{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;background:#fff;border:1.5px solid var(--ol);border-radius:14px;padding:12px;margin-bottom:8px;font-size:13px;color:var(--mu)}
+.ind i{font-style:normal;flex:none;width:24px;height:24px;border-radius:7px;border:2px solid var(--ol);display:grid;place-items:center;color:#fff;font-weight:800;font-size:14px}
+.ind.on{border-color:var(--pri);background:#F3F8FF}.ind.on i{background:var(--pri);border-color:var(--pri)}
+.ind b{display:block;font-size:15px;color:var(--ink)}.ind small{display:block;font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--pri)}
+.ind em{display:block;font-style:normal;font-weight:700;margin-top:4px}.ind em.ok{color:#15803D}.ind em.bad{color:#C42B30}.ind em.mu2{color:#B26A00}
+.kvg{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:8px;margin-bottom:8px}
+.kv{text-align:left;background:#F6F8FB;border:1px solid var(--ol);border-radius:12px;padding:8px 10px;font-size:11.5px;color:var(--mu)}.kv span{display:block}.kv b{display:block;font-size:19px;color:var(--ink);font-variant-numeric:tabular-nums}.kv small{font-size:10.5px}
+.kv b.hi{color:#C42B30}.kv b.lo{color:#1D4ED8}
+.f2{display:flex;flex-direction:column;gap:4px;margin-bottom:10px;font-size:12.5px;color:var(--mu);font-weight:600}.f2 input{height:46px;border-radius:12px;border:1px solid var(--ol);background:#F6F8FB;padding:0 12px;font:inherit;color:var(--ink)}
+.tip{font-size:13.5px;padding:9px 12px;border-radius:12px;margin-bottom:6px;border-left:4px solid}.tip.e{background:#FDECEC;border-color:#E5484D}.tip.w{background:#FEF3E2;border-color:#F5A524}.tip.i{background:#EAF2FF;border-color:#4C9AFF}.tip.o{background:#E7F6EC;border-color:#2FBF71}
+.calc2{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:8px}.calc2 div{background:#F6F8FB;border-radius:12px;padding:8px 10px;font-size:11.5px;color:var(--mu)}.calc2 b{display:block;font-size:19px;color:var(--ink)}.calc2 b.hi{color:#C42B30}
+details.ev summary{font-weight:700;cursor:pointer}details.ev p{font-size:13.5px;margin:8px 0}
 #upd{display:block;background:#2FBF71;color:#052014;text-align:center;padding:10px;font-weight:800;text-decoration:none}
 </style></head><body>
 <a id="upd" class="hide" href="https://github.com/ismaelhalsumaidaie-png/-crrt-simulator/releases/latest/download/CRRT-Simulator.apk">New version available – tap to download the update</a>
@@ -148,18 +165,128 @@ const $=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,c=>
 const r0=x=>Math.round(x),f1=x=>(Math.round(x*10)/10).toFixed(1);
 const hm=h=>Math.floor(h)+':'+String(Math.floor(h*60%60)).padStart(2,'0');
 
-const CASES=[
- {id:'sep',n:'Septic AKI with hyperkalaemia',d:'80 kg · K⁺ 6.4 · urea 150 · oliguric',ic:'K⁺',c:'#E5484D',P:{wt:80,hct:30,k:6.4,urea:150,cr:4.5,fo:4,ica:1.15,liv:0,map:68},rec:'CVVHDF'},
- {id:'cr',n:'Cardiorenal – fluid overload',d:'95 kg · 9 L positive · diuretic-resistant',ic:'H₂O',c:'#4C9AFF',P:{wt:95,hct:34,k:5.2,urea:90,cr:2.8,fo:9,ica:1.15,liv:0,map:74},rec:'SCUF / CVVH'},
- {id:'liv',n:'Liver failure + AKI on citrate',d:'70 kg · shock · impaired citrate metabolism',ic:'Cit',c:'#F5A524',P:{wt:70,hct:28,k:5.0,urea:80,cr:3.1,fo:3,ica:1.05,liv:1,map:62},rec:'CVVHDF with care'},
- {id:'ttp',n:'TTP – plasma exchange',d:'65 kg · platelets 18 · schistocytes',ic:'TPE',c:'#A970FF',P:{wt:65,hct:36,k:4.1,urea:30,cr:0.9,fo:0,ica:1.15,liv:0,map:80},rec:'TPE'}];
 const THER={SCUF:{p:[],d:'Slow continuous ultrafiltration – fluid removal only.'},CVVH:{p:['pbp','rep'],d:'Haemofiltration – convection.'},CVVHD:{p:['pbp','dia'],d:'Haemodialysis – diffusion.'},CVVHDF:{p:['pbp','dia','rep'],d:'Haemodiafiltration – convection + diffusion.'},TPE:{p:['rep'],d:'Therapeutic plasma exchange.'}};
 const SETS={'M60':{min:11,ther:['SCUF','CVVH','CVVHD','CVVHDF'],qb:[50,180],d:'Small patients'},'M100':{min:30,ther:['SCUF','CVVH','CVVHD','CVVHDF'],qb:[75,400],d:'0.9 m²'},'M150 / ST150':{min:30,ther:['SCUF','CVVH','CVVHD','CVVHDF'],qb:[100,450],d:'1.5 m² – standard adult'},
  'oXiris':{min:30,ther:['SCUF','CVVH','CVVHD','CVVHDF'],qb:[100,450],d:'Adsorptive; not in HIT'},'HF1400':{min:30,ther:['CVVH','CVVHDF'],qb:[100,450],d:'High-flux, high exchange'},'TPE 2000':{min:30,ther:['TPE'],qb:[100,250],d:'Plasma filter'}};
-const DIAL={'K 0 / Ca 2.5':{k:0,ca:1},'K 2 / Ca 3.5':{k:2,ca:1},'K 4 / Ca 2.5':{k:4,ca:1},'K 4 / Ca 0 (calcium-free)':{k:4,ca:0},'Phosphate K 4 / Ca 1.25':{k:4,ca:1}};
+const DIAL={'K 0 / Ca 2.5':{k:0,ca:1},'K 2 / Ca 0 (calcium-free)':{k:2,ca:0},'K 2 / Ca 3.5':{k:2,ca:1},'K 4 / Ca 2.5':{k:4,ca:1},'K 4 / Ca 0 (calcium-free)':{k:4,ca:0},'Phosphate K 4 / Ca 1.25':{k:4,ca:1}};
 const PBPF={'Citrate 18 mmol/L (Ca-free)':{cit:1},'Pre-dilution K 4 / Ca 2.5':{cit:0}};
 const STEPS=['Patient','Therapy','Set','Fluids','Prime','Rx','Review','Connect'];
 const RANGE={qb:[10,450,'mL/min','Blood flow'],pbp:[0,4000,'mL/h','Pre-blood pump (PBP)'],dia:[0,8000,'mL/h','Dialysate'],rep:[0,8000,'mL/h','Replacement'],pfr:[0,2000,'mL/h','Patient fluid removal (PFR)'],hep:[0,3000,'IU/h','Heparin syringe'],ca:[0,100,'mL/h','CaCl₂ infusion (external)'],wt:[3,250,'kg','Patient weight'],hct:[10,60,'%','Haematocrit']};
+/* ---------- clinical workup (before the machine) ---------- */
+const CASES=[
+ {id:'sep',n:'Septic shock with oliguric AKI',ic:'K⁺',c:'#E5484D',vig:'62-year-old man, day 2 of pneumonia-related septic shock. Ventilated, on noradrenaline 0.25 mcg/kg/min. Urine 40 mL in 6 h despite fluids; K⁺ rising after insulin–dextrose and calcium; ECG shows peaked T waves.',
+  pt:{age:62,sex:'Male',wt:80,ht:175,dx:'Septic shock – pneumonia, oliguric AKI',map:63,vaso:'High dose',vent:'Yes',uo6:40,fb:4,bleed:'None',hit:'No',liverf:'No',icp:'No'},
+  inv:{urea:150,cr:4.5,bcr:1.0,k:6.7,na:134,cl:100,hco3:13,ca:8.0,ica:1.05,mg:2.4,phos:6.5,bili:1.4,alt:60,ast:75,alb:2.6,nh3:40,hb:9.8,hct:30,wbc:21,plt:140,ldh:320,pt:15,inr:1.4,aptt:38,fib:450,ph:7.12,pco2:38,po2:85,lac:4.5},ecg:'Peaked T waves'},
+ {id:'cr',n:'Cardiorenal syndrome – fluid overload',ic:'H₂O',c:'#4C9AFF',vig:'71-year-old woman with acute decompensated heart failure. 9 L positive, bilateral crackles, on high-flow oxygen. No response to furosemide infusion plus metolazone over 48 h.',
+  pt:{age:71,sex:'Female',wt:95,ht:165,dx:'Acute decompensated heart failure – cardiorenal syndrome',map:72,vaso:'Low dose',vent:'No',uo6:90,fb:9,bleed:'None',hit:'No',liverf:'No',icp:'No'},
+  inv:{urea:90,cr:2.8,bcr:1.6,k:5.2,na:129,cl:95,hco3:21,ca:8.8,ica:1.15,mg:2.0,phos:4.8,bili:1.8,alt:45,ast:52,alb:3.1,nh3:30,hb:11.2,hct:34,wbc:9,plt:210,ldh:260,pt:13,inr:1.2,aptt:32,fib:380,ph:7.33,pco2:36,po2:68,lac:1.8},ecg:'Normal'},
+ {id:'liv',n:'Acute liver failure + AKI',ic:'NH₃',c:'#F5A524',vig:'45-year-old man, paracetamol-induced acute liver failure. Grade 4 encephalopathy, intubated; noradrenaline 0.15. Ammonia rising, severe lactic acidosis, oliguric.',
+  pt:{age:45,sex:'Male',wt:70,ht:172,dx:'Acute liver failure (paracetamol) with AKI',map:62,vaso:'High dose',vent:'Yes',uo6:60,fb:3,bleed:'None',hit:'No',liverf:'Yes',icp:'Yes'},
+  inv:{urea:80,cr:3.1,bcr:0.9,k:5.0,na:128,cl:96,hco3:12,ca:7.8,ica:1.0,mg:1.8,phos:1.8,bili:8.5,alt:5200,ast:6400,alb:2.8,nh3:220,hb:10.5,hct:31,wbc:14,plt:45,ldh:2100,pt:42,inr:4.1,aptt:58,fib:110,ph:7.12,pco2:30,po2:110,lac:9.2},ecg:'Normal'},
+ {id:'ttp',n:'TTP – plasma exchange',ic:'TPE',c:'#A970FF',vig:'34-year-old woman with confusion, fever and petechiae. Microangiopathic haemolytic anaemia with schistocytes, very low platelets, high LDH. Renal function preserved.',
+  pt:{age:34,sex:'Female',wt:65,ht:162,dx:'Thrombotic thrombocytopenic purpura (TTP)',map:84,vaso:'None',vent:'No',uo6:420,fb:0.5,bleed:'None',hit:'No',liverf:'No',icp:'No'},
+  inv:{urea:35,cr:1.1,bcr:0.8,k:4.2,na:138,cl:104,hco3:23,ca:9.0,ica:1.18,mg:2.0,phos:3.5,bili:2.6,alt:30,ast:48,alb:3.8,nh3:25,hb:7.8,hct:24,wbc:10,plt:18,ldh:1850,pt:12.5,inr:1.1,aptt:30,fib:300,ph:7.40,pco2:38,po2:92,lac:1.6},ecg:'Normal'},
+ {id:'new',n:'New patient – enter your own',ic:'+',c:'#5B6B84',vig:'Enter your own patient’s data.',
+  pt:{age:50,sex:'Male',wt:70,ht:170,dx:'',map:75,vaso:'None',vent:'No',uo6:200,fb:0,bleed:'None',hit:'No',liverf:'No',icp:'No'},
+  inv:{urea:40,cr:1.0,bcr:1.0,k:4.5,na:140,cl:102,hco3:24,ca:9.2,ica:1.2,mg:2.0,phos:3.5,bili:0.8,alt:30,ast:30,alb:4.0,nh3:30,hb:13,hct:40,wbc:8,plt:250,ldh:200,pt:12,inr:1.0,aptt:30,fib:300,ph:7.40,pco2:40,po2:90,lac:1.0},ecg:'Normal'}];
+const IND=[
+ ['hyperk','Metabolic','Refractory hyperkalaemia','K⁺ ≥ 6.5 mmol/L, or K⁺ ≥ 6 with ECG changes, despite medical treatment'],
+ ['acid','Metabolic','Severe metabolic acidosis','pH < 7.15 not corrected by treating the cause'],
+ ['fluid','Volume','Diuretic-resistant fluid overload','Pulmonary oedema or worsening oxygenation; large positive balance with poor urine output despite diuretics'],
+ ['uraem','Uraemia','Uraemic complications','Pericarditis, encephalopathy or uraemic bleeding (clinical diagnosis)'],
+ ['tox','Intoxication','Dialysable poison or drug','Lithium, methanol, ethylene glycol, salicylate, metformin-associated lactic acidosis, valproate'],
+ ['aki3','Severe AKI','KDIGO stage 3 with severe azotaemia / prolonged oliguria','Urea ≥ ~240 mg/dL (BUN ≥ 112) or oligo-anuria > 72 h – the AKIKI-2 “mandatory” criteria'],
+ ['nh3','Metabolic','Hyperammonaemia','Ammonia > 150 µmol/L with encephalopathy (acute liver failure, urea-cycle defects)'],
+ ['dysna','Metabolic','Severe dysnatraemia needing controlled correction','Na⁺ < 115 or > 160 mmol/L, especially with AKI'],
+ ['tpe','Plasma exchange','Plasma-exchange indication','TTP (ASFA category I), Guillain–Barré, myasthenic crisis, anti-GBM disease, hyperviscosity']];
+const INV=[['Renal function & electrolytes',[['urea','Urea','mg/dL',15,45],['cr','Creatinine','mg/dL',.6,1.3],['bcr','Baseline creatinine','mg/dL',null,null],['k','Potassium','mmol/L',3.5,5.1],['na','Sodium','mmol/L',135,145],['cl','Chloride','mmol/L',98,107],['hco3','Bicarbonate','mmol/L',22,26],['ca','Calcium (total)','mg/dL',8.5,10.5],['ica','Ionised calcium','mmol/L',1.12,1.32],['mg','Magnesium','mg/dL',1.7,2.4],['phos','Phosphate','mg/dL',2.5,4.5]]],
+ ['Liver function',[['bili','Bilirubin','mg/dL',.2,1.2],['alt','ALT','U/L',0,40],['ast','AST','U/L',0,40],['alb','Albumin','g/dL',3.5,5],['nh3','Ammonia','µmol/L',0,50]]],
+ ['Complete blood count',[['hb','Haemoglobin','g/dL',12,17],['hct','Haematocrit','%',36,50],['wbc','WBC','×10³/µL',4,11],['plt','Platelets','×10³/µL',150,400],['ldh','LDH','U/L',140,280]]],
+ ['Coagulation',[['pt','PT','s',11,13.5],['inr','INR','',.8,1.2],['aptt','aPTT','s',25,35],['fib','Fibrinogen','mg/dL',200,400]]],
+ ['Arterial blood gas',[['ph','pH','',7.35,7.45],['pco2','PaCO₂','mmHg',35,45],['po2','PaO₂','mmHg',80,100],['lac','Lactate','mmol/L',0,2]]]];
+const ISTEP={ph:.01,inr:.1,cr:.1,bcr:.1,bili:.1,ica:.01,mg:.1,phos:.1,alb:.1,hb:.1,lac:.1,k:.1,ca:.1};
+INV.forEach(g=>g[1].forEach(([k,l,u])=>{RANGE['i.'+k]=[0,k==='ph'?8:99999,u,l,ISTEP[k]||1]}));
+Object.assign(RANGE,{'p.age':[0,110,'years','Age',1],'p.wt':[3,250,'kg','Weight',1],'p.ht':[100,220,'cm','Height',1],'p.map':[20,160,'mmHg','Mean arterial pressure',1],'p.uo6':[0,3000,'mL','Urine output – last 6 h',10],'p.fb':[-10,30,'L','Fluid balance since admission',.5],
+ 'pl.dose':[10,60,'mL/kg/h','Prescribed effluent dose',1],'pl.uf':[0,1000,'mL/h','Net fluid removal (PFR)',10],'pl.pvx':[.5,2,'× plasma volume','Exchange volume',.1]});
+const kdigo=(p,i)=>{const r=i.bcr?i.cr/i.bcr:1,uo=p.uo6/p.wt/6;let s=r>=3||i.cr>=4?3:r>=2?2:r>=1.5?1:0;if(uo<.5)s=Math.max(s,1);return s};
+const RULE={hyperk:(p,i,e)=>i.k>=6.5||(i.k>=6&&e!=='Normal'),acid:(p,i)=>i.ph<7.15,fluid:(p,i)=>p.fb>=5&&p.uo6/p.wt/6<.5,uraem:()=>null,tox:()=>null,
+ aki3:(p,i)=>kdigo(p,i)>=3&&i.urea>=240,nh3:(p,i)=>i.nh3>150,dysna:(p,i)=>i.na<115||i.na>160,tpe:(p)=>/TTP|thrombotic|Guillain|myasthen|anti-GBM|hyperviscosity/i.test(p.dx||'')?true:null};
+const WHY={hyperk:i=>`K⁺ ${i.k}`,acid:i=>`pH ${i.ph}`,fluid:(i,p)=>`balance +${p.fb} L, urine ${(p.uo6/p.wt/6).toFixed(2)} mL/kg/h`,aki3:(i,p)=>`KDIGO stage ${kdigo(p,i)}, urea ${i.urea}`,nh3:i=>`ammonia ${i.nh3}`,dysna:i=>`Na⁺ ${i.na}`};
+const MODS={CVVHDF:'CRRT – convection + diffusion',CVVH:'CRRT – convection',CVVHD:'CRRT – diffusion',SCUF:'Fluid removal only',IHD:'Intermittent haemodialysis',SLED:'Sustained low-efficiency dialysis',TPE:'Therapeutic plasma exchange'};
+const ACC={'Right IJV':'15 cm catheter – first choice','Right femoral':'24 cm – second choice','Left IJV':'20 cm – third choice','Left femoral':'24 cm','Subclavian':'avoid – stenosis risk'};
+const CHK=['Indication documented and team / family informed','Catheter inserted (12–14 Fr) and position confirmed','Platelets, INR and fibrinogen reviewed','Baseline labs sent: K⁺, Mg, phosphate, iCa, ABG','Anticoagulation prepared per unit protocol','Monitoring plan: electrolytes and iCa every 4–6 h, fluid balance hourly','Machine, set and solutions available'];
+function loadCase(id){const c=CASES.find(x=>x.id===id);S.caseId=id;S.pt={...c.pt};S.inv={...c.inv};S.ecg=c.ecg;S.ind=[];S.indChecked=false;S.plan={mod:'',acc:'',ac:'',dose:30,uf:0,bath:'',repl:'FFP',pvx:1.0};S.chk={}}
+const flagI=(k,v)=>{let r;INV.forEach(g=>g[1].forEach(x=>{if(x[0]===k)r=x}));if(!r||r[3]==null||v==null)return'';return v<r[3]?'lo':v>r[4]?'hi':''};
+function planIssues(){const p=S.pt,i=S.inv,pl=S.plan,out=[],add=(l,t)=>out.push([l,t]),shock=p.map<65||p.vaso!=='None',sel=S.ind;
+  if(!pl.mod)add('e','Choose a modality.');if(!pl.acc)add('e','Choose the vascular access site.');if(!pl.ac)add('e','Choose the anticoagulation strategy.');
+  if(['IHD','SLED'].includes(pl.mod)){if(shock)add('w',`${pl.mod} in a patient with MAP ${p.map} on ${p.vaso.toLowerCase()} vasopressor – KDIGO suggests CRRT for haemodynamically unstable patients.`);if(p.icp==='Yes'||p.liverf==='Yes')add('w','Brain injury / raised ICP or acute liver failure: CRRT is preferred – intermittent dialysis can worsen cerebral oedema.');add('e',`This simulator’s machine runs CRRT, SCUF and TPE. ${pl.mod} uses a different dialysis machine – choose a CRRT modality to continue.`)}
+  if(pl.mod==='SCUF'&&(sel.includes('hyperk')||sel.includes('acid')||sel.includes('nh3')))add('e','SCUF removes fluid only – it gives almost no solute clearance for hyperkalaemia, acidosis or ammonia.');
+  if(sel.includes('tpe')&&pl.mod&&pl.mod!=='TPE')add('e','A plasma-exchange indication needs TPE, not CRRT.');if(pl.mod==='TPE'&&!sel.includes('tpe'))add('w','TPE chosen without a plasma-exchange indication.');
+  if(pl.acc==='Subclavian')add('w','Subclavian access risks central venous stenosis – KDIGO places it last.');if(pl.acc==='Left IJV')add('i','Left IJV needs a longer catheter (≈ 20 cm) and has more dysfunction than right IJV.');
+  if(pl.ac==='Heparin'){if(p.hit==='Yes')add('e','Heparin-induced thrombocytopenia: heparin is contraindicated.');if(i.plt<50||i.inr>2||p.bleed!=='None')add('w',`Bleeding risk (platelets ${i.plt}, INR ${i.inr}${p.bleed!=='None'?', '+p.bleed.toLowerCase():''}) – heparin is hazardous; consider citrate or none.`)}
+  if(pl.ac==='Regional citrate'&&(p.liverf==='Yes'||i.lac>4)){add('w',`Citrate accumulation risk (${p.liverf==='Yes'?'liver failure':''}${p.liverf==='Yes'&&i.lac>4?', ':''}${i.lac>4?'lactate '+i.lac:''}) – use reduced citrate dose and check total : ionised Ca every 4–6 h, or avoid citrate.`)}
+  if(pl.ac==='None'&&!(i.plt<50||i.inr>2||p.bleed!=='None'))add('i','No anticoagulation: expect short filter life. KDIGO suggests regional citrate if there is no contraindication.');
+  if(pl.ac==='None'&&(i.plt<50||i.inr>2))add('o','Severe coagulopathy – running without anticoagulation is reasonable; keep Qb high and FF low.');
+  if(pl.mod&&!['SCUF','TPE'].includes(pl.mod)){if(pl.dose<25)add('w',`Prescribed ${pl.dose} mL/kg/h – prescribe 25–30 to deliver 20–25 after downtime (KDIGO).`);if(pl.dose>35)add('i','Higher intensity (> 35 mL/kg/h) did not improve survival (RENAL, ATN trials) and removes more drugs, phosphate and potassium.')}
+  if(pl.mod&&pl.mod!=='TPE'){if(shock&&pl.uf>p.wt*1.5)add('w',`Net removal ${pl.uf} mL/h on vasopressors – start low (0–1.5 mL/kg/h) and increase as tolerated.`);if(sel.includes('fluid')&&pl.uf===0)add('w','Fluid overload is the indication but net removal is 0 mL/h.')}
+  if(pl.mod&&!['SCUF','TPE'].includes(pl.mod)){if(!pl.bath)add('e','Choose the solution potassium.');if(pl.bath==='K 4'&&i.k>=6)add('w','K⁺ ≥ 6 – start with a K 0 or K 2 solution, then switch to K 4 as K⁺ falls.');if(pl.bath==='K 0'&&i.k<5)add('e','K 0 solution with K⁺ < 5 – risk of dangerous hypokalaemia.');if(pl.bath==='K 0'&&i.k>=5)add('i','K 0 solution: recheck K⁺ every 2 h and switch to K 2/K 4 early.')}
+  if(pl.mod==='TPE'&&/TTP|thrombotic/i.test(p.dx||'')&&pl.repl!=='FFP')add('w','TTP: replace with plasma (FFP) – it supplies the missing ADAMTS13.');
+  return out}
+function clinHTML(){const st=S.cstep,steps=['Indication','Patient','Tests','Plan','Checklist'],p=S.pt,i=S.inv,pl=S.plan;
+  let h=`<div class="cst">${steps.map((s,k)=>`<span class="${k+1<st?'dn':k+1===st?'on':''}"><i>${k+1<st?'✓':k+1}</i>${s}</span>`).join('')}</div>`;
+  const nav=(next,ok=true,label='Next')=>`<div class="row" style="margin-top:14px">${st>1?'<button class="btn" data-act="cback">Back</button>':''}<button class="btn p" data-act="${next}" ${ok?'':'disabled'} style="flex:2">${label}</button></div>`;
+  const kv=(k,l,u,cls)=>`<button class="kv" data-kp="${k}"><span>${esc(l)}</span><b class="${cls||''}">${esc(String(k.startsWith('i.')?i[k.slice(2)]:p[k.slice(2)]))}</b><small>${esc(u)}</small></button>`;
+  const chips=(obj,key,opts,note)=>`<div class="ch2">${opts.map(o=>`<button class="${obj[key]===o?'on':''}" data-cs="${obj===S.plan?'pl':obj===S.pt?'p':'s'}.${key}" data-v="${esc(o)}">${esc(o)}${note&&note[o]?`<small>${esc(note[o])}</small>`:''}</button>`).join('')}</div>`;
+  if(st===1){h+=`<h2>Why start CRRT?</h2><div class="sub">Pick the teaching case, read it, then select every indication you think applies.</div>
+   <div class="ch2" style="margin:10px 0">${CASES.map(c=>`<button class="${S.caseId===c.id?'on':''}" data-loadcase="${c.id}">${esc(c.n)}</button>`).join('')}</div>
+   <div class="card vig"><b>${esc((CASES.find(c=>c.id===S.caseId)||{}).n)}</b><div>${esc((CASES.find(c=>c.id===S.caseId)||{}).vig)}</div></div>
+   <h3 style="margin-top:14px">Indications for renal replacement therapy</h3>
+   ${IND.map(([id,g,t,d])=>{const on=S.ind.includes(id),r=RULE[id](p,i,S.ecg);let fb='';
+     if(S.indChecked){if(on&&r===true)fb=`<em class="ok">✓ Supported by the data${WHY[id]?' – '+WHY[id](i,p):''}</em>`;else if(on&&r===false)fb=`<em class="bad">⚠ Not supported by this patient’s data${WHY[id]?' – '+WHY[id](i,p):''}</em>`;else if(on)fb='<em class="mu2">• Clinical judgement – confirm at the bedside</em>';else if(r===true)fb=`<em class="bad">✗ Missed – the data meet this indication${WHY[id]?' – '+WHY[id](i,p):''}</em>`}
+     return`<button class="ind ${on?'on':''}" data-ind="${id}"><i>${on?'✓':''}</i><span><small>${esc(g)}</small><b>${esc(t)}</b>${esc(d)}${fb}</span></button>`}).join('')}
+   <details class="card ev"><summary>Evidence behind these indications</summary>
+    <p><b>KDIGO AKI guideline (2012):</b> start RRT emergently for life-threatening changes in fluid, electrolyte and acid–base balance; decide on the whole clinical picture and trends, not a single urea or creatinine value.</p>
+    <p><b>Timing:</b> STARRT-AKI (NEJM 2020) – accelerated RRT did not lower 90-day mortality and left more survivors dialysis-dependent. AKIKI (NEJM 2016) and IDEAL-ICU (NEJM 2018) – with a delayed strategy many patients never needed RRT. AKIKI-2 (Lancet 2021) – waiting beyond the standard criteria gave no benefit and possible harm. ELAIN (JAMA 2016) – early RRT helped in one surgical centre but this was not confirmed in larger trials.</p>
+    <p><b>Dose:</b> RENAL (NEJM 2009) and ATN (NEJM 2008) – higher intensity did not improve survival; KDIGO: deliver 20–25 mL/kg/h.</p>
+    <p><b>Modality:</b> KDIGO suggests CRRT rather than intermittent dialysis for haemodynamically unstable patients and for acute brain injury, raised intracranial pressure or fulminant liver failure.</p>
+    <p><b>Plasma exchange:</b> ASFA guidelines – TTP is a category I indication (first-line).</p></details>
+   ${S.indChecked?nav('cnext',S.ind.length>0,'Continue to patient data'):nav('checkind',S.ind.length>0,'Check my choice')}`}
+  if(st===2){const uo=p.uo6/p.wt/6;h+=`<h2>Patient data</h2><div class="sub">Confirm or correct before planning. Tap a value to change it.</div>
+   <div class="card"><div class="f2"><label>Diagnosis</label><input id="dx" value="${esc(p.dx)}" placeholder="Primary diagnosis"></div>
+   <div class="kvg">${kv('p.age','Age','years')}${kv('p.wt','Weight','kg')}${kv('p.ht','Height','cm')}</div>${chips(p,'sex',['Male','Female'])}</div>
+   <div class="card"><h3>Haemodynamics & support</h3><div class="kvg">${kv('p.map','MAP','mmHg',p.map<65?'hi':'')}</div><div class="sub">Vasopressor</div>${chips(p,'vaso',['None','Low dose','High dose'])}<div class="sub">Mechanical ventilation</div>${chips(p,'vent',['No','Yes'])}</div>
+   <div class="card"><h3>Kidney & fluid</h3><div class="kvg">${kv('p.uo6','Urine – last 6 h','mL',uo<.5?'hi':'')}${kv('p.fb','Fluid balance','L',p.fb>=5?'hi':'')}</div><div class="sub">Urine output ${uo.toFixed(2)} mL/kg/h${uo<.5?' – oliguric (< 0.5)':''}</div></div>
+   <div class="card"><h3>Risks that change the plan</h3><div class="sub">Bleeding</div>${chips(p,'bleed',['None','Active bleeding','Recent surgery / high risk'])}<div class="sub">Heparin-induced thrombocytopenia (HIT)</div>${chips(p,'hit',['No','Yes'])}<div class="sub">Liver failure</div>${chips(p,'liverf',['No','Yes'])}<div class="sub">Brain injury / raised ICP</div>${chips(p,'icp',['No','Yes'])}</div>${nav('cnext')}`}
+  if(st===3){const ag=i.na-(i.cl+i.hco3),cca=i.ca+0.8*(4-i.alb),kd=kdigo(p,i);
+   h+=`<h2>Baseline investigations</h2><div class="sub">Review every result as you would for a real patient. Red = high, blue = low. Tap to edit.</div>
+   ${INV.map(([g,a])=>`<div class="card"><h3>${esc(g)}</h3><div class="kvg">${a.map(([k,l,u])=>kv('i.'+k,l,u,flagI(k,i[k]))).join('')}</div></div>`).join('')}
+   <div class="card"><h3>ECG</h3>${chips(S,'ecg',['Normal','Peaked T waves','Wide QRS / arrhythmia'])}</div>
+   <div class="card"><h3>Interpretation</h3><div class="calc2"><div>KDIGO AKI stage<b class="${kd>=3?'hi':''}">${kd}</b></div><div>Anion gap<b class="${ag>12?'hi':''}">${r0(ag)}</b></div><div>Corrected Ca<b>${cca.toFixed(1)}</b>mg/dL</div><div>Creatinine × baseline<b>${i.bcr?(i.cr/i.bcr).toFixed(1):'–'}</b></div></div>
+   ${i.k>=6?'<div class="tip e">Hyperkalaemia – confirm membrane stabilisation and shifting treatment have been given.</div>':''}${i.ph<7.2?'<div class="tip e">Severe acidaemia.</div>':''}${i.plt<50||i.inr>2?'<div class="tip w">Coagulopathy – affects anticoagulation choice.</div>':''}${i.lac>4?'<div class="tip w">Lactate > 4 – citrate metabolism may be impaired.</div>':''}${i.nh3>150?'<div class="tip e">Ammonia > 150 µmol/L.</div>':''}</div>${nav('cnext')}`}
+  if(st===4){const iss=planIssues(),blk=iss.some(x=>x[0]==='e'),shock=p.map<65||p.vaso!=='None';
+   h+=`<h2>Treatment plan</h2><div class="sub">Choose the modality and prescription. Problems appear below as you choose.</div>
+   <div class="card"><h3>Modality</h3>${chips(pl,'mod',Object.keys(MODS),MODS)}</div>
+   <div class="card"><h3>Vascular access</h3>${chips(pl,'acc',Object.keys(ACC),ACC)}</div>
+   <div class="card"><h3>Anticoagulation</h3>${chips(pl,'ac',['Regional citrate','Heparin','None'],{'Regional citrate':'KDIGO first choice if no contraindication','Heparin':'systemic, syringe pump','None':'for severe coagulopathy'})}</div>
+   ${pl.mod==='TPE'?`<div class="card"><h3>Plasma exchange</h3><div class="sub">Replacement fluid</div>${chips(pl,'repl',['FFP','Albumin 5%'])}<div class="kvg">${kv2('pl.pvx','Exchange volume','× PV')}</div><div class="sub">Plasma volume ≈ ${f1(p.wt*70*(1-i.hct/100)/1000)} L (70 mL/kg × (1 − Hct))</div></div>`
+    :`<div class="card"><h3>Prescription</h3><div class="kvg">${pl.mod==='SCUF'?'':kv2('pl.dose','Effluent dose','mL/kg/h')}${kv2('pl.uf','Net fluid removal','mL/h')}</div>${pl.mod==='SCUF'?'':`<div class="sub">= ${r0(pl.dose*p.wt)} mL/h effluent for ${p.wt} kg</div><div class="sub" style="margin-top:8px">Solution potassium</div>${chips(pl,'bath',['K 0','K 2','K 4'])}`}</div>`}
+   <div class="card"><h3>Plan check</h3>${iss.length?iss.map(([l,t])=>`<div class="tip ${l}">${l==='e'?'⛔ ':l==='w'?'⚠ ':l==='o'?'✓ ':'ℹ '}${esc(t)}</div>`).join(''):'<div class="tip o">✓ No problems found in this plan.</div>'}${blk?'<div class="sub" style="margin-top:6px">Fix the ⛔ items to continue.</div>':''}</div>${nav('cnext',!blk)}`}
+  if(st===5){const all=CHK.every((_,k)=>S.chk[k]);h+=`<h2>Before connecting</h2><div class="sub">Tick each item – as you would at the bedside.</div><div class="card">${CHK.map((c,k)=>`<button class="ind ${S.chk[k]?'on':''}" data-chk="${k}"><i>${S.chk[k]?'✓':''}</i><span><b style="font-weight:500">${esc(c)}</b></span></button>`).join('')}</div>
+   <div class="card"><h3>Summary</h3><div class="sub" style="color:var(--ink)">${esc(p.dx)} · ${p.wt} kg<br>Indication: ${S.ind.map(x=>IND.find(y=>y[0]===x)[2]).join(', ')}<br>${esc(pl.mod)} via ${esc(pl.acc)} · ${esc(pl.ac)}${pl.mod==='TPE'?` · ${pl.pvx} × PV with ${pl.repl}`:pl.mod==='SCUF'?` · net ${pl.uf} mL/h`:` · ${pl.dose} mL/kg/h · net ${pl.uf} mL/h · ${pl.bath} solution`}</div></div>${nav('gomachine',all,'Go to the machine →')}`}
+  return h+`<p class="foot">Developed by Dr. Ismail Hassan for education and training only. Not a medical device; not affiliated with or endorsed by Baxter. Always follow your unit protocol.</p>`}
+const kv2=(k,l,u)=>`<button class="kv" data-kp="${k}"><span>${esc(l)}</span><b>${esc(String(S.plan[k.slice(3)]))}</b><small>${esc(u)}</small></button>`;
+function applyPlan(){const p=S.pt,i=S.inv,pl=S.plan,wt=p.wt;
+  S.P={wt,hct:i.hct,k:i.k,urea:i.urea,cr:i.cr,fo:p.fb,ica:i.ica,liv:p.liverf==='Yes'?1:0,map:p.map,hco3:i.hco3,ph:i.ph,pco2:i.pco2};S.lab={...S.P,ratio:2.0};
+  S.ther=pl.mod;S.ac=pl.ac==='Regional citrate'?'Citrate':pl.ac==='Heparin'?'Heparin':'None';
+  const kb={'K 0':'K 0 / Ca 2.5','K 2':'K 2 / Ca 3.5','K 4':'K 4 / Ca 2.5'}[pl.bath]||'K 4 / Ca 2.5';
+  const cf=pl.bath==='K 4'?'K 4 / Ca 0 (calcium-free)':'K 2 / Ca 0 (calcium-free)';
+  S.bag={pbp:S.ac==='Citrate'?'Citrate 18 mmol/L (Ca-free)':'Pre-dilution K 4 / Ca 2.5',dia:S.ac==='Citrate'?cf:kb,rep:S.ac==='Citrate'?cf:kb};
+  const qb=pl.mod==='TPE'?120:S.ac==='Citrate'?150:200,pbp=S.ac==='Citrate'&&pl.mod!=='TPE'&&pl.mod!=='SCUF'?Math.round(qb*60*3/18/100)*100:0,eff=pl.dose*wt,uf=pl.mod==='TPE'?0:pl.uf;
+  const rest=Math.max(0,eff-uf-pbp);let rep=0,dia=0;
+  if(pl.mod==='CVVHDF'){rep=Math.max(200,Math.round(rest*.4/100)*100);dia=Math.max(0,Math.round((rest-rep)/100)*100)}if(pl.mod==='CVVH')rep=Math.round(rest/100)*100;if(pl.mod==='CVVHD')dia=Math.round(rest/100)*100;
+  if(pl.mod==='TPE'){const pv=wt*70*(1-i.hct/100);rep=Math.round(pv*pl.pvx/2/100)*100;S.bag.rep=pl.repl==='FFP'?'Fresh frozen plasma':'Albumin 5%'}
+  S.rx={qb,pbp,dia,rep,repPost:true,pfr:uf,hep:500,ca:30};S.set=pl.mod==='TPE'?'TPE 2000':'M150 / ST150';S.view='sim';S.mode='SETUP';S.step=1;S.prime=0;S.primed=false;S.ptest=false}
+
 const FAULTS={'':'None','acc':'Catheter on vessel wall (access extremely negative)','kink':'Kinked return line (return extremely positive)','adis':'Access disconnection','rdis':'Return disconnection','fclamp':'Clamped line after filter (filter extremely positive)','air':'Air in the blood line','bld':'Blood leak in effluent','eobs':'Effluent line obstructed (flow problem)','robs':'Replacement / PBP line clamped (flow problem)','clot':'Rapid filter clotting'};
 
 let S;
@@ -170,7 +297,7 @@ function fresh(){S={view:'start',caseId:'sep',P:{...CASES[0].P},mode:'SETUP',ste
   vol:{eff:0,pbp:0,dia:0,rep:0,syr:0},pfrTot:0,pfrHour:0,pfrLast:null,hourMark:0,down:0,var:0,
   lab:null,hist:[],ev:[],press:[],al:null,minim:false,mute:0,ovr:0,nextTest:10/60,testUntil:0,op:null,airFixed:false,bldFixed:false,ovl:null,histTab:'rx'};
   S.lab={...S.P,ratio:2.0}}
-fresh();
+fresh();S.cstep=1;loadCase('sep');
 
 /* ---------- calculations ---------- */
 function calc(){const P=S.P,r=S.rx,t=THER[S.ther].p,on=k=>t.includes(k);
@@ -192,7 +319,7 @@ function press(c){const cl=S.clot,f=S.fault;let acc=-(25+c.qb*.38),ret=35+c.qb*.
 
 /* ---------- setup screens ---------- */
 function sim(){const v=$('#v-sim');
-  if(S.view==='start')return v.innerHTML=startHTML();
+  if(S.view==='start')return v.innerHTML=clinHTML();
   v.innerHTML=`<div class="dev">${toolbar()}<div class="scr" id="scr">${S.mode==='SETUP'?setupHTML():opsHTML()}</div></div>${instructorHTML()}`;
   if(S.mode!=='SETUP')drawOps()}
 function startHTML(){return`<h2>Start a simulated CRRT session</h2><div class="sub" style="margin-bottom:12px">Choose a teaching case. You will power on the machine, set it up step by step as on a real PrisMax, start therapy and manage alarms.</div>
@@ -355,7 +482,7 @@ function tick(){if(S.view!=='sim'||S.mode==='SETUP')return;const c=calc(),p=pres
     S.clot=Math.min(100,S.clot+clotRate(c)*dh);
     if(!S.hold){S.vol.eff+=c.eff*dh;S.vol.pbp+=c.pbp*dh;S.vol.dia+=c.dia*dh;S.vol.rep+=c.rep*dh;S.pfrTot+=c.pfr*dh;S.pfrHour+=c.pfr*dh;
       if(S.fault==='eobs')S.var+=c.eff*.3*dh;if(S.fault==='robs')S.var-=(c.pbp+c.rep)*.4*dh;
-      const L=S.lab,P=S.P,V=.6*P.wt,K=c.ddose*P.wt/1000;if(S.ther!=='SCUF'&&S.ther!=='TPE'){const bk=bathK();L.k+=(.05-K/V*(L.k-(bk??L.k)))*dh;L.urea+=(.5-K/V*L.urea)*dh;L.cr+=(.06-K/V*L.cr)*dh}
+      const L=S.lab,P=S.P,V=.6*P.wt,K=c.ddose*P.wt/1000;if(S.ther!=='SCUF'&&S.ther!=='TPE'){const bk=bathK();L.k+=(.05-K/V*(L.k-(bk??L.k)))*dh;L.urea+=(.5-K/V*L.urea)*dh;L.cr+=(.06-K/V*L.cr)*dh;L.hco3+=(-.15-K/V*(L.hco3-30))*dh;L.ph=6.1+Math.log10(Math.max(1,L.hco3)/(0.03*(L.pco2||40)))}
       else if(S.ther==='SCUF'){L.k+=.03*dh;L.urea+=.5*dh;L.cr+=.06*dh}
       if(S.ac==='Citrate'&&c.cit){const loss=c.eff/1000*.9,inf=S.rx.ca*.136*1.0;L.ica=Math.min(1.6,Math.max(.6,L.ica+(inf-loss)/(P.wt*.2)*dh));L.ratio=Math.min(4,Math.max(2,L.ratio+((P.liv?.12:.01)*(c.cit/3)-(P.liv?0:.02))*dh))}
       L.fo=P.fo-S.pfrTot/1000;const pk=c.pfr/P.wt;L.map+=((pk>3?-(pk-3)*1.6:0)+(P.map-L.map)*.15)*dh}
@@ -375,14 +502,14 @@ setInterval(()=>{if(S.al&&S.al.l!=='a'&&S.mute<Date.now())beep()},4000);
 let AC;function beep(){if(S.mute>Date.now())return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=S.al&&S.al.l==='w'?880:660;g.gain.value=.05;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+.18)}catch(e){}}
 
 /* ---------- instructor & patient panel ---------- */
-function instructorHTML(){if(S.mode==='SETUP')return`<div class="card" style="margin-top:12px"><h3>Case</h3><div class="sub">${esc((CASES.find(c=>c.id===S.caseId)||{}).n||'')} · K⁺ ${S.P.k} · urea ${S.P.urea} · creatinine ${S.P.cr} · fluid overload ${S.P.fo} L</div></div>`;
+function instructorHTML(){if(S.mode==='SETUP')return`<div class="card" style="margin-top:12px"><h3>Your plan</h3><div class="sub">${esc(S.pt.dx)} · ${S.pt.wt} kg · K⁺ ${S.inv.k} · pH ${S.inv.ph} · ${esc(S.plan.mod)} · ${esc(S.plan.ac)}. The machine is pre-filled from your plan – check each step.</div></div>`;
   return`<div class="card" style="margin-top:12px"><h3>Patient response</h3><div class="lab" id="lab"></div><div class="tips" id="tips" style="margin-top:10px"></div></div>
   <div class="card"><h3>Instructor</h3><div class="sub">Simulation speed</div><div class="sel">${[[1,'1× real time'],[60,'60× (1 s = 1 min)'],[600,'600× (1 s = 10 min)']].map(([v,l])=>`<button data-speed="${v}" class="${S.speed===v?'on':''}">${l}</button>`).join('')}</div>
   <div class="sub">Inject a fault for the trainee</div><select id="fault">${Object.entries(FAULTS).map(([k,v])=>`<option value="${k}" ${S.fault===k?'selected':''}>${esc(v)}</option>`).join('')}</select>
   <div class="row" style="margin-top:10px"><button class="btn" data-act="newpt">New patient</button></div></div>`}
 function inst(){const el=$('#lab');if(!el)return;const L=S.lab,c=calc();
   const t=(l,v,k)=>`<div>${l}<b class="${k||''}">${v}</b></div>`;
-  el.innerHTML=t('K⁺ (mmol/L)',L.k.toFixed(1),L.k>6?'e':L.k>5.5?'w':L.k<3.5?'w':'g')+t('Urea (mg/dL)',r0(L.urea))+t('Creatinine (mg/dL)',L.cr.toFixed(1))+t('Fluid overload (L)',f1(L.fo),L.fo<=0?'g':'')+t('MAP (mmHg)',r0(L.map),L.map<60?'e':L.map<65?'w':'g')+t('Systemic iCa',L.ica.toFixed(2),L.ica<.9?'e':L.ica<1?'w':'g')+(S.ac==='Citrate'?t('Post-filter iCa',c.pfi.toFixed(2),c.pfi>.45||c.pfi<.2?'w':'g')+t('Total : ionised Ca',L.ratio.toFixed(1),L.ratio>2.5?'e':'g'):'');
+  el.innerHTML=t('K⁺ (mmol/L)',L.k.toFixed(1),L.k>6?'e':L.k>5.5?'w':L.k<3.5?'w':'g')+t('Urea (mg/dL)',r0(L.urea))+t('Creatinine (mg/dL)',L.cr.toFixed(1))+t('Fluid overload (L)',f1(L.fo),L.fo<=0?'g':'')+(L.hco3!=null?t('HCO₃⁻',f1(L.hco3),L.hco3<18?'e':L.hco3<22?'w':'g')+t('pH',L.ph.toFixed(2),L.ph<7.2?'e':L.ph<7.35?'w':'g'):'')+t('MAP (mmHg)',r0(L.map),L.map<60?'e':L.map<65?'w':'g')+t('Systemic iCa',L.ica.toFixed(2),L.ica<.9?'e':L.ica<1?'w':'g')+(S.ac==='Citrate'?t('Post-filter iCa',c.pfi.toFixed(2),c.pfi>.45||c.pfi<.2?'w':'g')+t('Total : ionised Ca',L.ratio.toFixed(1),L.ratio>2.5?'e':'g'):'');
   const T=[],a=(k,x)=>T.push(`<div class="${k}">${x}</div>`);
   if(c.ff>25)a('e',`Filtration fraction ${r0(c.ff)}% – high clotting risk. Raise Qb, reduce UF or shift replacement to pre-dilution / PBP.`);
   if(S.ther!=='SCUF'&&S.ther!=='TPE')c.ddose<20?a('w',`Delivered dose ${f1(c.ddose)} mL/kg/h is below the KDIGO 20–25 target.`):a('o',`Delivered dose ${f1(c.ddose)} mL/kg/h meets the KDIGO target.`);
@@ -395,17 +522,19 @@ function inst(){const el=$('#lab');if(!el)return;const L=S.lab,c=calc();
 /* ---------- overlays & keypad ---------- */
 function openOv(html,closable=true){if(closable&&S.al)S.minim=true;const o=$('#ov');o.innerHTML=html;o.classList.remove('hide');o.dataset.cl=closable?'1':'';delete o.dataset.al}
 function closeOv(){const o=$('#ov');o.classList.add('hide');o.innerHTML='';delete o.dataset.al}
-function keypad(k){const R=RANGE[k];if(!R)return;if(['pbp','dia','rep'].includes(k)&&!THER[S.ther].p.includes(k))return;const isP=k==='wt'||k==='hct';let cur=String(isP?S.P[k]:S.rx[k]);const step={qb:10,pbp:100,dia:100,rep:100,pfr:10,hep:50,ca:1,wt:1,hct:1}[k];
+const getv=k=>k.startsWith('i.')?S.inv[k.slice(2)]:k.startsWith('pl.')?S.plan[k.slice(3)]:k.startsWith('p.')?S.pt[k.slice(2)]:(k==='wt'||k==='hct')?S.P[k]:S.rx[k];
+function keypad(k){const R=RANGE[k];if(!R)return;if(S.view==='sim'&&['pbp','dia','rep'].includes(k)&&!THER[S.ther].p.includes(k))return;const clin=k.includes('.'),isP=k==='wt'||k==='hct';let cur=String(getv(k));const step=R[4]||{qb:10,pbp:100,dia:100,rep:100,pfr:10,hep:50,ca:1,wt:1,hct:1}[k]||1;
   const draw=()=>{$('#kpv').innerHTML=esc(cur||'0')+`<small>${R[2]}</small>`};
   openOv(`<div class="sheet"><div class="shh">${esc(R[3])}<button class="x" data-act="close">✕</button></div><div class="shb">
    <div class="kp-v" id="kpv"></div><div class="kp-r">Range ${R[0]} – ${R[1]} ${R[2]}</div>
-   <div class="kp-q">${[-step*10,-step,step,step*10].map(d=>`<button data-qd="${d}">${d>0?'+':''}${d}</button>`).join('')}</div>
+   <div class="kp-q">${[-step*10,-step,step,step*10].map(d=>`<button data-qd="${d}">${d>0?'+':''}${+d.toFixed(2)}</button>`).join('')}</div>
    <div class="kp">${['1','2','3','4','5','6','7','8','9','.','0','⌫'].map(x=>`<button data-kk="${x}">${x}</button>`).join('')}</div><div class="kp-err" id="kpe"></div>
    <div class="row" style="margin-top:8px"><button class="dbtn sec" data-act="close" style="flex:1">CANCEL</button><button class="dbtn" id="kpok" style="flex:1">OK</button></div></div></div>`);
   draw();let fresh=true;
   $('#ov').querySelector('.kp').onclick=e=>{const x=e.target.dataset.kk;if(!x)return;if(fresh&&x!=='⌫'){cur='';fresh=false}if(x==='⌫')cur=cur.slice(0,-1);else if(x==='.'){if(!cur.includes('.'))cur+=cur?'.':'0.'}else if(cur.length<6)cur=cur==='0'?x:cur+x;draw()};
-  $('#ov').querySelector('.kp-q').onclick=e=>{const d=+e.target.dataset.qd;if(!d)return;fresh=false;cur=String(Math.max(R[0],Math.min(R[1],Math.round(((+cur||0)+d)*10)/10)));draw()};
+  $('#ov').querySelector('.kp-q').onclick=e=>{const d=+e.target.dataset.qd;if(!d)return;fresh=false;cur=String(Math.max(R[0],Math.min(R[1],Math.round(((+cur||0)+d)*100)/100)));draw()};
   $('#kpok').onclick=()=>{const v=+cur;if(cur===''||isNaN(v)||v<R[0]||v>R[1]){$('#kpe').textContent=`Enter a value between ${R[0]} and ${R[1]}.`;return}
+    if(clin){if(k.startsWith('i.'))S.inv[k.slice(2)]=v;else if(k.startsWith('pl.'))S.plan[k.slice(3)]=v;else S.pt[k.slice(2)]=v;closeOv();sim();return}
     if(isP)S.P[k]=v;else{const old=S.rx[k];S.rx[k]=v;if(S.mode!=='SETUP'&&old!==v)log('n',`${R[3]} changed ${old} → ${v} ${R[2]}`)}
     if(k==='qb'&&S.mode!=='SETUP')S.op=null;closeOv();sim();if(S.mode!=='SETUP')setTimeout(()=>{S.op=press(calc())},50)}}
 function stopMenu(){openOv(`<div class="sheet"><div class="shh">Treatment stopped<button class="x" data-act="close">✕</button></div><div class="shb" style="display:grid;gap:8px">
@@ -426,8 +555,11 @@ function toolsOv(){openOv(`<div class="sheet"><div class="shh">Tools<button clas
 document.addEventListener('click',e=>{
   const n=e.target.closest('[data-nav]');if(n){document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b===n));$('#v-sim').classList.toggle('hide',n.dataset.nav!=='sim');$('#v-learn').classList.toggle('hide',n.dataset.nav!=='learn');if(n.dataset.nav==='learn')learn();window.scrollTo(0,0);return}
   if(e.target===$('#ov')){if($('#ov').dataset.cl)closeOv();return}
-  const t=e.target.closest('[data-case],[data-ther],[data-ac],[data-set],[data-bag],[data-rp],[data-kp],[data-speed],[data-ht],[data-act]');if(!t)return;const d=t.dataset;
-  if(d.case){S.caseId=d.case;sim();return}
+  const t=e.target.closest('[data-loadcase],[data-ind],[data-cs],[data-chk],[data-case],[data-ther],[data-ac],[data-set],[data-bag],[data-rp],[data-kp],[data-speed],[data-ht],[data-act]');if(!t)return;const d=t.dataset;
+  if(d.loadcase){loadCase(d.loadcase);sim();return}
+  if(d.ind){const k=d.ind;S.ind=S.ind.includes(k)?S.ind.filter(x=>x!==k):[...S.ind,k];S.indChecked=false;sim();return}
+  if(d.cs){const [o,key]=d.cs.split('.');(o==='pl'?S.plan:o==='p'?S.pt:S)[key]=d.v;sim();return}
+  if(d.chk!=null){S.chk[d.chk]=!S.chk[d.chk];sim();return}
   if(d.ther){S.ther=d.ther;if(d.ther==='TPE'){S.rx.qb=120;S.rx.rep=1500;S.rx.pfr=0;S.ac='Heparin';S.bag.rep='Albumin 5%'}else{S.rx.rep=1000;if(S.bag.rep==='Albumin 5%'||S.bag.rep==='Fresh frozen plasma')S.bag.rep='K 4 / Ca 2.5'}if(d.ther==='SCUF')S.rx.pfr=200;sim();return}
   if(d.ac){S.ac=d.ac;if(d.ac==='Citrate'){S.rx.qb=150;S.rx.pbp=1500;S.rx.rep=200;S.rx.dia=1500;S.bag.pbp='Citrate 18 mmol/L (Ca-free)';S.bag.dia='K 4 / Ca 0 (calcium-free)';S.bag.rep='K 4 / Ca 0 (calcium-free)'}else if(S.bag.pbp.startsWith('Citrate')){S.bag.pbp='Pre-dilution K 4 / Ca 2.5';S.rx.pbp=0}sim();return}
   if(d.set){S.set=d.set;sim();return}
@@ -441,9 +573,13 @@ document.addEventListener('click',e=>{
    case'power':{const cs=CASES.find(c=>c.id===S.caseId);const cid=S.caseId;fresh();S.caseId=cid;S.P={...cs.P};S.lab={...cs.P,ratio:2};S.view='sim';
      if(cid==='ttp'){S.ther='TPE';S.set='TPE 2000';S.rx.qb=120;S.rx.rep=1500;S.rx.pfr=0;S.ac='Heparin';S.bag.rep='Albumin 5%'}if(cid==='cr'){S.ther='CVVH';S.rx.pfr=250}if(cid==='liv'){S.ac='None'}
      sim();window.scrollTo(0,0);break}
+   case'checkind':S.indChecked=true;sim();break;
+   case'cnext':S.cstep=Math.min(5,S.cstep+1);sim();window.scrollTo(0,0);break;
+   case'cback':S.cstep=Math.max(1,S.cstep-1);sim();window.scrollTo(0,0);break;
+   case'gomachine':applyPlan();log('n','Clinical plan: '+S.ther+', '+S.ac);sim();window.scrollTo(0,0);break;
    case'next':S.step=Math.min(8,S.step+1);if(S.step===5&&!S.primed)S.prime=0;sim();break;
    case'back':S.step=Math.max(1,S.step-1);sim();break;
-   case'cancel':if(confirm('Cancel setup and return to the case list?')){S.view='start';sim()}break;
+   case'cancel':if(confirm('Cancel machine setup and return to the clinical plan?')){S.view='start';S.cstep=4;sim()}break;
    case'start':S.mode='THERAPY';S.run=true;S.stopped=false;S.op=null;log('o','Treatment started: '+S.ther+' · Qb '+S.rx.qb+' mL/min');sim();setTimeout(()=>{S.op=press(calc());log('n','Pressure operating points set.')},1500);break;
    case'stop':if(S.run){S.run=false;S.stopped=true;log('w','STOP pressed – all pumps stopped, return clamp closed.')}stopMenu();sim();break;
    case'stopmenu':stopMenu();break;
@@ -469,13 +605,14 @@ document.addEventListener('click',e=>{
    case'rxsum':openOv(`<div class="sheet"><div class="shh">Prescription summary<button class="x" data-act="close">✕</button></div><div class="shb"><table class="rv"><tr><td>Therapy</td><td>${S.ther} · ${S.set}</td></tr><tr><td>Blood flow</td><td>${S.rx.qb}</td></tr><tr><td>PBP</td><td>${S.rx.pbp}</td></tr><tr><td>Dialysate</td><td>${S.rx.dia}</td></tr><tr><td>Replacement</td><td>${S.rx.rep}</td></tr><tr><td>PFR</td><td>${S.rx.pfr}</td></tr></table></div></div>`);break;
    case'wt':keypad('wt');break;
    case'help':openOv(`<div class="sheet"><div class="shh">Help<button class="x" data-act="close">✕</button></div><div class="shb sub" style="color:var(--dt)"><p><b>Colours:</b> <span style="color:#E5484D">blood</span>, <span style="color:#F1F5F9">PBP</span>, <span style="color:#2FBF71">dialysate</span>, <span style="color:#A970FF">replacement</span>, <span style="color:#F5C542">effluent</span>.</p><p><b>Pressures:</b> access is negative, return positive, filter positive and higher than return. TMP rises as the membrane clogs; ΔP (filter − return) rises as the filter clots.</p><p><b>Alarm priority:</b> Warning (red – blood pump stops) › Caution (yellow – fluid pumps stop) › Advisory (blue – treatment continues).</p><p><b>Effluent</b> = PBP + dialysate + replacement + PFR. <b>FF</b> = (PBP + replacement + PFR) ÷ (plasma flow + PBP + pre-replacement).</p></div></div>`);break;
-   case'newpt':if(confirm('Leave this session and choose a new patient?')){S.view='start';sim();window.scrollTo(0,0)}break;
+   case'newpt':if(confirm('Leave this session and choose a new patient?')){const c=S.caseId;fresh();S.cstep=1;loadCase(c);sim();window.scrollTo(0,0)}break;
   }});
+document.addEventListener('input',e=>{if(e.target.id==='dx')S.pt.dx=e.target.value});
 document.addEventListener('change',e=>{if(e.target.id==='fault'){S.fault=e.target.value;S.airFixed=false;S.bldFixed=false;S.dismissed={};if(S.fault)log('n','Instructor: fault injected.')}});
 document.addEventListener('pointerdown',e=>{if(e.target.id!=='pk')return;e.preventDefault();const id=setInterval(()=>{S.prime=Math.min(100,S.prime+3);const b=document.querySelector('.bar i');if(b)b.style.width=S.prime+'%';if(S.prime>=100){clearInterval(id);S.primed=true;sim();setTimeout(()=>{S.ptest=true;sim()},1200)}},90);
   const up=()=>{clearInterval(id);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);if(S.prime<100)sim()};addEventListener('pointerup',up);addEventListener('pointercancel',up)});
 document.addEventListener('contextmenu',e=>{if(e.target.id==='pk')e.preventDefault()});
-window.appBack=()=>{if(!$('#ov').classList.contains('hide')&&$('#ov').dataset.cl){closeOv();return true}if(!$('#v-learn').classList.contains('hide')){document.querySelector('[data-nav=sim]').click();return true}return false};
+window.appBack=()=>{if(S.view==='start'&&S.cstep>1&&$('#ov').classList.contains('hide')){S.cstep--;sim();return true}if(!$('#ov').classList.contains('hide')&&$('#ov').dataset.cl){closeOv();return true}if(!$('#v-learn').classList.contains('hide')){document.querySelector('[data-nav=sim]').click();return true}return false};
 
 /* ---------- learn: reference + quiz ---------- */
 const Q=[
