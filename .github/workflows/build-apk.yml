@@ -29,7 +29,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" -q ".[] | select(.prerelease and .target_commitish==\"$GITHUB_SHA\") | .tag_name" | head -1)
+          TAG=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" -q ".[] | select(.prerelease and .target_commitish==\"$GITHUB_SHA\") | .tag_name" | head -1)
           if [ -n "$TAG" ]; then
             gh release edit "$TAG" --prerelease=false --latest
             echo "done=1" >> "$GITHUB_OUTPUT"

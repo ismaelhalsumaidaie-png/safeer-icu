@@ -26,7 +26,7 @@ jobs:
         run: |
           git fetch origin beta
           SHA=$(git rev-parse origin/beta)
-          TAG=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" -q ".[] | select(.prerelease and .target_commitish==\"$SHA\") | .tag_name" | head -1)
+          TAG=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" -q ".[] | select(.prerelease and .target_commitish==\"$SHA\") | .tag_name" | head -1)
           if [ -z "$TAG" ]; then echo "::error::There is no test version waiting for approval (or it is still being built)."; exit 1; fi
           git merge --ff-only origin/beta
           git push origin HEAD:main
