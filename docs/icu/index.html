@@ -362,17 +362,19 @@ function apachePrefill(p){const from=p.admit||Date.now()-DAY,E=inWin(from,from+D
   const gv=V.filter(e=>e.gE&&e.gV&&e.gM).sort((a,b)=>(a.gcs??99)-(b.gcs??99))[0];
   if(gv){o.gE=gv.gE;o.gM=gv.gM;if(gv.gV==='T')o.gcsu='Unable – sedated / paralysed';else o.gV=gv.gV}
   Object.keys(o).forEach(k=>o[k]==null&&delete o[k]);return o}
+const apsMort=aps=>1/(1+Math.exp(-(-4.4360+0.04726*aps)));
+const mortTxt=aps=>{const m=apsMort(aps)*100;return(m<1?'< 1':m>99?'> 99':Math.round(m))+'%'};
 const chipsOf=(P,zero)=>Object.entries(P).filter(([k,v])=>zero||v).map(([k,v])=>`<span class="chip ${v==null?'':v>=3?'er':v?'wa':'ok'}">${esc(k)} ${v==null?'–':v}</span>`).join('');
 const LIVE={
   sofa:(d)=>{const r=sofaCalc(d);return`<div class="live"><div><b>${r.total}</b><span>SOFA</span></div><div class="tags">${chipsOf(r.P,1)}</div></div>${r.pf!=null?`<div class="meta">P/F ratio ${Math.round(r.pf)}</div>`:''}${r.miss.length?`<div class="meta">Not entered (counted as 0): ${r.miss.join(', ')}</div>`:''}`},
-  apache:(d,p)=>{const r=apache3(d,p);return`<div class="live"><div><b>${r.total}</b><span>APACHE III</span></div><div class="meta" style="flex:1">APS ${r.aps} + age ${r.age} + chronic health ${r.ch}${r.elect?' (not counted: elective surgery)':''}${r.oxl?'<br>Oxygenation scored on '+esc(r.oxl):''}</div></div><div class="tags" style="margin-top:6px">${chipsOf(r.P)}</div>`}};
+  apache:(d,p)=>{const r=apache3(d,p);return`<div class="live"><div><b>${r.total}</b><span>APACHE III</span></div><div class="meta" style="flex:1">Estimated hospital mortality <b style="display:inline;font-size:14px">${mortTxt(r.aps)}</b><br>APS ${r.aps} + age ${r.age} + chronic health ${r.ch}${r.elect?' (not counted: elective surgery)':''}${r.oxl?'<br>Oxygenation scored on '+esc(r.oxl):''}</div></div><div class="tags" style="margin-top:6px">${chipsOf(r.P)}</div>`}};
 function scoreTab(p){const A=by('apache')[0],SO=by('sofa').slice().reverse(),out=p.status!=='active',due=p.admit?p.admit+DAY:0,early=due&&Date.now()<due;
   const first=SO[0];
   return`<div class="card"><div class="ch"><h3>APACHE III</h3>${out?'':`<button class="btn sm ${A?'':'pr'}" data-act="add" data-t="apache">${A?'Recalculate':'Calculate'}</button>`}</div>
-   ${A?`<div class="live"><div><b>${A.score}</b><span>APACHE III</span></div><div class="meta" style="flex:1">APS ${A.aps} + age ${A.ageP} + chronic health ${A.chP}<br>${fmt(A.t)} · ${esc(A.by||'')}</div></div><div class="tags" style="margin-top:8px">${chipsOf(A.parts||{})}</div><div class="btns" style="margin-top:8px"><button class="btn sm" data-act="edit" data-id="${A.id}">Edit values</button></div>`
+   ${A?`<div class="live"><div><b>${A.score}</b><span>APACHE III</span></div><div class="meta" style="flex:1"><span style="font-size:13px">Estimated hospital mortality</span> <b style="display:inline;font-size:18px">${mortTxt(A.aps)}</b><br>APS ${A.aps} + age ${A.ageP} + chronic health ${A.chP}<br>${A.auto?'Calculated automatically after 24 h':'Calculated'} · ${fmt(A.t)} · ${esc(A.by||'')}</div></div>${A.auto&&!A.editedBy?'<div class="banner sm" style="margin:8px 0 0">Calculated automatically from the recorded data. Check chronic health, GCS and missing values, then tap Edit values.</div>':''}<div class="tags" style="margin-top:8px">${chipsOf(A.parts||{})}</div><div class="btns" style="margin-top:8px"><button class="btn sm" data-act="edit" data-id="${A.id}">Edit values</button></div>`
    :`<div class="sm">Scored from the <b>worst values in the first 24 hours</b> after ICU admission. The app fills it in from the vitals, labs and urine you recorded in that period; you check and correct.</div>`}
-   ${early?`<div class="banner sm" style="margin:10px 0 0">The first 24 hours end ${fmt(due)}. Calculate after that for a valid score.</div>`:''}
-   <div class="meta" style="margin-top:8px">Score range 0–299. Official mortality prediction needs the diagnosis-specific APACHE equations, so it is not shown.</div></div>
+   ${early?`<div class="banner sm" style="margin:10px 0 0">The first 24 hours end ${fmt(due)}. APACHE III is then calculated automatically from the data entered.</div>`:''}
+   <div class="meta" style="margin-top:8px">Score range 0–299. Mortality is estimated from the acute physiology score with the published equation of Johnson (2015, MIMIC ICU data). The official APACHE III prediction also needs the admission diagnosis, so treat this as a guide, not a prognosis for an individual patient.</div></div>
   <div class="card"><div class="ch"><h3>SOFA</h3>${out?'':'<button class="btn sm pr" data-act="add" data-t="sofa">Add today’s SOFA</button>'}</div>
    ${SO.length?`<div class="tw"><table class="t"><thead><tr><th>Date</th><th>Resp</th><th>Coag</th><th>Liver</th><th>CVS</th><th>CNS</th><th>Renal</th><th>Total</th><th>Δ</th></tr></thead><tbody>
    ${SO.slice().reverse().map(e=>{const P=e.parts||{},d=e.score-(first?first.score:0);return`<tr data-act="edit" data-id="${e.id}"><td>${fmt(e.t)}</td>${['Respiratory','Coagulation','Liver','Cardiovascular','CNS','Renal'].map(k=>`<td class="${P[k]>=3?'hi':''}">${P[k]??'–'}</td>`).join('')}<td><b>${e.score}</b></td><td class="${d>=2?'hi':d<0?'lo':''}">${e===first?'':(d>0?'+':'')+d}</td></tr>`}).join('')}
@@ -565,9 +567,21 @@ function summarize(E){
     pressor:meds.some(m=>/Vasopressor/.test(m.cat||''))||!!(v&&v.vaso),
     pend:cx.filter(c=>c.status==='Pending').length,pos:cx.filter(c=>c.status==='Positive').length,
     abx:meds.filter(m=>/^Anti/.test(m.cat||'')).map(m=>m.name),lines:dev.length,
-    sofa:(()=>{const x=b('sofa')[0];return x?x.score:null})(),apache:(()=>{const x=b('apache')[0];return x?x.score:null})(),
+    sofa:(()=>{const x=b('sofa')[0];return x?x.score:null})(),apache:(()=>{const x=b('apache')[0];return x?x.score:null})(),apMort:(()=>{const x=b('apache')[0];return x&&x.aps!=null?Math.round(apsMort(x.aps)*100):null})(),
     crrt:(()=>{const r=b('crrt')[0];return !!(r&&/Running|Paused/.test(r.cstat||''))})()}}
-function syncSum(){const p=P();if(!p||!S.Eready||p.status!=='active')return;const s=summarize(S.E);if(stab(s)!==stab(p.sum||{}))run(store.updatePatient(p.id,{sum:s}))}
+function autoApache(p){
+  if(!p.admit||Date.now()<p.admit+DAY)return;
+  const ex=S.E.filter(e=>e.type==='apache').sort((a,b)=>(b.t||0)-(a.t||0))[0];
+  if(ex&&(!ex.auto||ex.editedBy))return;              // a doctor entered or edited it: never overwrite
+  const W=inWin(p.admit,p.admit+DAY);if(!W.some(e=>e.type==='vitals'||e.type==='labs'))return;
+  const d=apachePrefill(p),como=p.como||[];
+  d.chron=ex&&ex.chron?ex.chron:como.includes('Liver cirrhosis')?'Cirrhosis':como.includes('Immunosuppressed')?'Immunosuppression':'None';
+  const r=apache3(d,p),rec={...d,score:r.total,aps:r.aps,ageP:r.age,chP:r.ch,parts:r.P};
+  if(ex){if(ex.score!==r.total||stab(ex.parts||{})!==stab(r.P))run(store.updateEntry(p.id,ex.id,clean(rec)));return}
+  if(S._apAuto===p.id)return;S._apAuto=p.id;           // avoid double creation while the save is in flight
+  run(store.addEntry(p.id,{...rec,type:'apache',t:p.admit+DAY,auto:true,by:'Safeer ICU (automatic)',uid:'auto',createdAt:Date.now()}));
+  toast('APACHE III calculated automatically')}
+function syncSum(){const p=P();if(!p||!S.Eready||p.status!=='active')return;autoApache(p);const s=summarize(S.E);if(stab(s)!==stab(p.sum||{}))run(store.updatePatient(p.id,{sum:s}))}
 function vitLine(v){if(!v)return'';const m=mapOf(v),x=[];
   if(v.hr!=null)x.push(`HR <span class="${vfl('hr',v.hr)}">${v.hr}</span>`);
   if(v.sbp!=null)x.push(`BP <span class="${vfl('sbp',v.sbp)}">${v.sbp}/${v.dbp??'–'}</span>${m!=null?` (<span class="${vfl('map',m)}">${m}</span>)`:''}`);
@@ -581,7 +595,7 @@ function tags(p){const s=p.sum||{},t=[];
   if(s.pressor)t.push('<span class="chip er">Vasopressor</span>');
   if(s.crrt)t.push('<span class="chip in">CRRT</span>');
   if(s.sofa!=null)t.push(`<span class="chip ${s.sofa>=10?'er':s.sofa>=6?'wa':''}">SOFA ${s.sofa}</span>`);
-  if(s.apache!=null)t.push(`<span class="chip">APACHE III ${s.apache}</span>`);
+  if(s.apache!=null)t.push(`<span class="chip">APACHE III ${s.apache}${s.apMort!=null?' · '+s.apMort+'%':''}</span>`);
   if(s.pend)t.push(`<span class="chip wa">${s.pend} pending culture${s.pend>1?'s':''}</span>`);
   if(s.pos)t.push(`<span class="chip er">${s.pos} positive culture${s.pos>1?'s':''}</span>`);
   if(p.code&&p.code!=='Full code')t.push(`<span class="chip er">${esc(p.code)}</span>`);
@@ -703,7 +717,7 @@ function sumTab(p){
   <div class="card"><div class="ch"><h3>Key labs</h3><a class="lnk" href="#/p/${p.id}/labs">All →</a></div>${labTiles?`<div class="kv">${labTiles}</div><div class="meta" style="margin-top:8px">Latest: ${fmt(Lb[0].t)}</div>`:'<div class="mu sm">No lab results.</div>'}</div>
   <div class="card"><div class="ch"><h3>Microbiology</h3><a class="lnk" href="#/p/${p.id}/culture">All →</a></div>${C.length?C.slice(0,5).map(cxRow).join(''):'<div class="mu sm">No cultures sent.</div>'}</div>
   <div class="card"><div class="ch"><h3>Active treatment</h3><a class="lnk" href="#/p/${p.id}/med">All →</a></div>${M.length?M.map(m=>`<div class="it"><div class="m"><b>${esc(m.name)}</b> <span class="mu sm">${esc([m.dose,m.route,m.freq].filter(Boolean).join(' · '))}</span><div class="meta">${esc(m.cat||'')}${m.ind?' · '+esc(m.ind):''}</div></div><span class="chip ${/^Anti/.test(m.cat||'')?'wa':'pr'}">Day ${dayN(m.t)}</span></div>`).join(''):'<div class="mu sm">No active medications recorded.</div>'}</div>
-  <div class="card"><div class="ch"><h3>Severity scores</h3><a class="lnk" href="#/p/${p.id}/score">Scores →</a></div>${(()=>{const so=by('sofa')[0],ap=by('apache')[0];return so||ap?`<div class="kv">${so?`<div>SOFA (${fmtD(so.t)})<b class="${so.score>=10?'hi':''}">${so.score}</b></div>`:''}${ap?`<div>APACHE III<b>${ap.score}</b></div>`:''}</div>`:'<div class="mu sm">No scores yet. Open Scores to calculate SOFA and APACHE III.</div>'})()}</div>
+  <div class="card"><div class="ch"><h3>Severity scores</h3><a class="lnk" href="#/p/${p.id}/score">Scores →</a></div>${(()=>{const so=by('sofa')[0],ap=by('apache')[0];return so||ap?`<div class="kv">${so?`<div>SOFA (${fmtD(so.t)})<b class="${so.score>=10?'hi':''}">${so.score}</b></div>`:''}${ap?`<div>APACHE III<b>${ap.score}</b></div><div>Est. mortality<b>${mortTxt(ap.aps)}</b></div>`:''}</div>`:'<div class="mu sm">No scores yet. Open Scores to calculate SOFA and APACHE III.</div>'})()}</div>
   ${crrtSum(p)}
   <div class="card"><div class="ch"><h3>Daily checklist</h3>${out?'':'<button class="btn sm pr" data-act="add" data-t="check">Fill today</button>'}</div>${ckSum()}</div>
   <div class="card"><div class="ch"><h3>Lines & devices</h3><a class="lnk" href="#/p/${p.id}/device">All →</a></div>${Dv.length?Dv.map(d=>`<div class="it"><div class="m"><b>${esc(d.dtype)}</b> <span class="mu sm">${esc(d.site||'')}</span><div class="meta">Inserted ${fmtD(d.t)}</div></div><span class="chip ${dayN(d.t)>7&&/Central|Dialysis|Urinary|PICC/.test(d.dtype)?'wa':'pr'}">Day ${dayN(d.t)}</span></div>`).join(''):'<div class="mu sm">No lines or devices recorded.</div>'}</div>
