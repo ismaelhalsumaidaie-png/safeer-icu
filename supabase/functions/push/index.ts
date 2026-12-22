@@ -27,12 +27,48 @@ async function googleToken(k: { client_email: string; private_key: string }) {
   cached = { t: j.access_token, until: now + (j.expires_in || 3600) };
   return cached.t;
 }
-Deno.serve(async () => {
+// iPhone / browser notifications (Web Push). The message carries no data at all: the phone shows
+// "Safeer ICU: something new" and the app shows the details after sign-in.
+async function vapid() {
+  let v = await rpc('get_vapid', {});
+  if (!v) {
+    const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']) as CryptoKeyPair;
+    const jwk = await crypto.subtle.exportKey('jwk', kp.privateKey);
+    const pub = b64(await crypto.subtle.exportKey('raw', kp.publicKey));
+    await rpc('set_vapid', { pub, jwk });
+    v = await rpc('get_vapid', {});
+  }
+  return v as { pub: string; jwk: JsonWebKey };
+}
+async function webPush(endpoint: string, v: { pub: string; jwk: JsonWebKey }) {
+  const u = new URL(endpoint), now = Math.floor(Date.now() / 1000);
+  const key = await crypto.subtle.importKey('jwk', v.jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  const part = b64(JSON.stringify({ typ: 'JWT', alg: 'ES256' })) + '.' + b64(JSON.stringify({ aud: u.origin, exp: now + 12 * 3600, sub: 'https://ismaelhalsumaidaie-png.github.io/safeer-icu/' }));
+  const jwt = part + '.' + b64(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(part)));
+  return fetch(endpoint, { method: 'POST', headers: { Authorization: `vapid t=${jwt}, k=${v.pub}`, TTL: '86400', Urgency: 'high' } });
+}
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+  const r = await send();
+  const h = new Headers(r.headers);
+  for (const [k, v] of Object.entries(CORS)) h.set(k, v);
+  return new Response(r.body, { status: r.status, headers: h });
+});
+async function send(): Promise<Response> {
   try {
-    if (!env('FCM_KEY')) return Response.json({ error: 'The FCM_KEY secret is missing' }, { status: 500 });
-    const k = JSON.parse(env('FCM_KEY')), auth = await googleToken(k);   // before claiming, so a wrong key loses nothing
-    const tokens: string[] = (await rpc('claim_push', {})).map((x: { token: string }) => x.token), dead: string[] = [];
+    const v = await vapid().catch((e) => { console.log('web push keys', String(e)); return null; });   // also makes the key pair on first use
+    const k = env('FCM_KEY') ? JSON.parse(env('FCM_KEY')) : null, auth = k ? await googleToken(k) : '';   // before claiming, so a wrong key loses nothing
+    const all: string[] = (await rpc('claim_push', {})).map((x: { token: string }) => x.token), dead: string[] = [];
+    const web = all.filter((t) => t.startsWith('web:')), tokens = all.filter((t) => !t.startsWith('web:') && k);
     let sent = 0;
+    if (v) await Promise.all(web.map(async (t) => {
+      try {
+        const r = await webPush(t.slice(4), v);
+        if (r.ok) sent++;
+        else { console.log('WebPush', r.status, (await r.text()).slice(0, 200)); if (r.status === 404 || r.status === 410) dead.push(t); }
+      } catch (e) { console.log('WebPush', String(e)); }
+    }));
     await Promise.all(tokens.map(async (token) => {
       try {
         const r = await fetch(`https://fcm.googleapis.com/v1/projects/${k.project_id}/messages:send`, {
@@ -43,6 +79,6 @@ Deno.serve(async () => {
       } catch (e) { console.log('FCM', String(e)); }
     }));
     if (dead.length) await rpc('drop_push', { tokens: dead });
-    return Response.json({ ready: true, phones: tokens.length, sent });
+    return Response.json({ ready: true, phones: tokens.length + web.length, sent });
   } catch (e) { console.log(String(e)); return Response.json({ error: String(e) }, { status: 500 }); }
-});
+}

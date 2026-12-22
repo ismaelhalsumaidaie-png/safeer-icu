@@ -353,6 +353,23 @@ async function SupaStore(cfg){
     watchNots(f){return live('notifications',null,async()=>{const r=await sb.from('notifications').select('*').order('id',{ascending:false}).limit(40);if(!r.error)f(r.data.map(n=>({id:n.id,pid:n.patient_id,title:n.title,body:n.body||'',t:Date.parse(n.created_at),actor:n.actor})));else if(/42P01|PGRST205/.test(r.error.code||''))f(null)})},
     /* Android: the phone keeps its own code and asks the server for news even while the app is closed */
     async phoneOn(){if(!(window.Android&&Android.notifyStart))return;const r=await sb.rpc('register_device',{code:Android.deviceCode()});if(!r.error)Android.notifyStart(C.url,C.anonKey)},
+    /* iPhone (Home Screen app, iOS 16.4+) and browsers: Web Push. The push carries no data; the app shows the details. */
+    async webPushOn(ask){
+      if(window.Android)return'android';
+      if(!('serviceWorker' in navigator)||!('PushManager' in window)||typeof Notification==='undefined')return'unsupported';
+      if(Notification.permission==='denied')return'denied';
+      if(Notification.permission!=='granted'){if(!ask)return'off';if(await Notification.requestPermission()!=='granted')return'denied'}
+      let pub=(await sb.rpc('vapid_public')).data;
+      if(!pub){try{await sb.functions.invoke('push',{body:{}})}catch(e){}pub=(await sb.rpc('vapid_public')).data}
+      if(!pub)throw Error('Notifications are not set up on the team server yet.');
+      const reg=await navigator.serviceWorker.ready;
+      let sub=await reg.pushManager.getSubscription();
+      if(!sub){const b=pub.replace(/-/g,'+').replace(/_/g,'/');sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(atob(b+'='.repeat((4-b.length%4)%4)),c=>c.charCodeAt(0))})}
+      let code=localStorage.getItem('safeer_dev');
+      if(!code){code=[...crypto.getRandomValues(new Uint8Array(32))].map(x=>x.toString(16).padStart(2,'0')).join('');localStorage.setItem('safeer_dev',code)}
+      chk(await sb.rpc('register_device',{code}));chk(await sb.rpc('set_push_token',{code,token:'web:'+sub.endpoint}));
+      return'on'},
+    async webPushOff(){const code=localStorage.getItem('safeer_dev');if(!window.Android&&code){try{await sb.rpc('forget_device',{code})}catch(e){}}},
     async phoneOff(){if(!(window.Android&&Android.notifyStop))return;Android.notifyStop();try{await sb.rpc('forget_device',{code:Android.deviceCode()})}catch(e){}},
     async addAccess(pid,uid,q){chk(await sb.from('patient_access').insert({patient_id:pid,user_id:uid,question:q,granted_name:S.me.name,granted_by:curUser.id}));bump('patient_access')},
     async endAccess(pid,uid){chk(await sb.from('patient_access').delete().eq('patient_id',pid).eq('user_id',uid));bump('patient_access')},
@@ -807,7 +824,7 @@ const isAdmin=()=>S.me&&S.me.role==='admin';
 const isCons=()=>!!S.me&&S.me.role==='consultant';
 const SPECS=['Nephrology','Neurology','Cardiology','Pulmonology','Infectious diseases','Gastroenterology','Haematology','Endocrinology','General surgery','Neurosurgery','Orthopaedics','Obstetrics','Other specialty'];
 const VIS='Visiting – ',isVis=u=>String(u.grade||'').startsWith(VIS),specOf=u=>isVis(u)?u.grade.slice(VIS.length):u.grade||'';
-const consOK=['nots','notgo','batt','home','go','menu','signout','ltab','calc','ph','vp','vall','print','chkupd','amode','reset','ensure'];
+const consOK=['webpush','nots','notgo','batt','home','go','menu','signout','ltab','calc','ph','vp','vall','print','chkupd','amode','reset','ensure'];
 const roleOf=u=>(u.email||'').toLowerCase()===ADMIN?'admin':u.role;
 const initials=n=>String(n||'?').split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2600)}
@@ -1471,7 +1488,7 @@ document.addEventListener('click',async ev=>{
    case'home':location.hash='#/';break;
    case'amode':S.authMode=b.dataset.m;S.authErr='';renderAuth();break;
    case'reset':{const em=($('#af')&&$('#af').elements.email.value)||prompt('Your account email:');if(!em)break;try{await store.resetPassword(em);toast('Password reset email sent')}catch(e){S.authErr=niceErr(e);renderAuth()}break}
-   case'signout':closeSheet();stopAll();S.authMode='in';S.authErr='';if(store.phoneOff)await store.phoneOff();await store.signOut();break;
+   case'signout':closeSheet();stopAll();S.authMode='in';S.authErr='';if(store.phoneOff)await store.phoneOff();if(store.webPushOff)await store.webPushOff();await store.signOut();break;
    case'ensure':run(store.ensureProfile());toast('Request sent');break;
    case'ltab':S.tab=b.dataset.t;updList();break;
    case'admit':patientForm();break;
@@ -1489,6 +1506,9 @@ document.addEventListener('click',async ev=>{
    case'import':importForm();break;
    case'movelocal':moveLocal();break;
    case'movelater':localStorage.setItem('safeer_moved','skip');S.shown=null;render();break;
+   case'webpush':{closeSheet();const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),home=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+     if(ios&&!home){alert('On iPhone, notifications work only from the Home Screen app: open this link in Safari, tap Share, then Add to Home Screen, then open Safeer ICU from the new icon and turn notifications on from the menu.');break}
+     try{const r=await store.webPushOn(true);toast(r==='on'?'Notifications are on for this phone':r==='denied'?'Notifications are blocked. Allow them for Safeer ICU in the phone settings.':'This browser cannot show notifications.')}catch(e){toast(e.message)}break}
    case'chkupd':{closeSheet();toast('Checking…');const n=await checkUpdate(true);S.upd=n;await checkTest(true);if(n||(S.test&&S.test.kind==='new')){S.shown=null;location.hash='#/';render();toast(n?'Update available':'Test version available')}else toast('You have the latest version');break}
    case'del':if(confirm('Delete this record?')){const e=E(b.dataset.id);closeSheet();run(store.deleteEntry(S.pid,b.dataset.id));if(e&&e.phid)run(store.delPhoto(e.phid));toast('Deleted')}break;
    case'stopmed':{const m=E(b.dataset.id);if(!m||!confirm('Stop '+m.name+' now?'))break;const now=Date.now();run(store.updateEntry(S.pid,m.id,{stop:now,editedBy:S.me.name,editedAt:now,hist:[...(m.hist||[]),{a:'Stopped',by:S.me.name,at:now}]}));toast('Stopped – recorded with your name');break}
@@ -1519,7 +1539,7 @@ function openMenu(){
   <div class="menu"><button type="button" data-act="go" data-h="#/">Patients</button>${S.nots?`<button type="button" data-act="nots">Notifications ${notNew()?`<span class="chip er">${notNew()} new</span>`:''}</button>`:''}${isCons()?'':'<button type="button" data-act="go" data-h="#/handover">Handover sheet (print)</button>'}
   ${isAdmin()?`<button type="button" data-act="go" data-h="#/admin">Team members ${pend?`<span class="chip wa">${pend} waiting</span>`:''}</button>`:''}
   ${isAdmin()||store.mode==='demo'?'<button type="button" data-act="export">Back up all data</button>':''}${isAdmin()?'<button type="button" data-act="import">Restore from backup</button>':''}
-  ${window.Android?'<button type="button" data-act="chkupd">Check for updates</button>':''}<button type="button" data-act="signout" style="color:var(--er)">Sign out</button></div>
+  ${!window.Android&&store.webPushOn&&!(typeof Notification!=='undefined'&&Notification.permission==='granted')?'<button type="button" data-act="webpush">Turn on notifications on this phone</button>':''}${window.Android?'<button type="button" data-act="chkupd">Check for updates</button>':''}<button type="button" data-act="signout" style="color:var(--er)">Sign out</button></div>
   <p class="meta" style="margin-top:14px">${store.mode==='demo'?'Patients are saved on this phone only. Back up regularly.':'Connected to the team server – changes sync live.'}<br>${window.Android&&Android.version?'Version 1.2.'+Android.version()+' · ':''}Developed by Dr. Ismail Hassan</p>`);
 }
 async function exportAll(){closeSheet();toast('Preparing backup…');
@@ -1576,7 +1596,7 @@ async function checkUpdate(force){
   store.onAuth(u=>{S.me=u;document.body.classList.toggle('cons',isCons());
     if(u&&u.approved){
       if(!S.unP)S.unP=store.watchPatients(ps=>{S.patients=ps;consPrune();syncSum();setTimeout(autoApacheAll,3000);setTimeout(purgePhotos,4000);if(S.shown==='list')updList();else if(S.shown!=='handover'&&S.shown!=='report')render()},e=>toast(e.message));
-      if(store.watchNots&&!S.unN){S.unN=store.watchNots(gotNots);store.phoneOn().catch(()=>{})}
+      if(store.watchNots&&!S.unN){S.unN=store.watchNots(gotNots);store.phoneOn().catch(()=>{});if(store.webPushOn)store.webPushOn(false).catch(()=>{})}
       if(store.watchAccess&&!S.unA)S.unA=store.watchAccess(a=>{const k=x=>x?x.map(y=>y.pid).sort().join():'',ch=isCons()&&S.acc&&k(S.acc)!==k(a);S.acc=a;if(ch&&a){consPrune();store.refresh()}if(S.shown==='list')updList();else if(S.r.v==='p')render()});
       if((u.role==='admin'||(store.watchAccess&&!isCons()))&&!S.unU)S.unU=store.watchUsers(us=>{S.users=us;if(!isAdmin())return;if(S.shown==='admin'||S.shown==='list'){S.shown=S.shown==='list'?null:S.shown;render()}})}
     else{closeSheet();stopAll()}
