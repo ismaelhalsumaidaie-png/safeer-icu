@@ -1114,7 +1114,7 @@ function renderList(){
     <div class="seg" ${isCons()?'style="display:none"':''}><button data-act="ltab" data-t="active" id="ta">Active</button><button data-act="ltab" data-t="out" id="to">Discharged</button></div>
     <input class="search" id="q" type="search" placeholder="Search name, bed, MRN, diagnosis" value="${esc(S.q)}">
     <div id="plist"></div></main>
-    <button class="fab" data-act="admit">${ICON.plus} Admit patient</button>`;
+    ${isCons()?'':`<button class="fab" data-act="admit">${ICON.plus} Admit patient</button>`}`;
     $('#q').oninput=e=>{S.q=e.target.value;updList()};S.shown='list'}
   updList()}
 function backupBanner(){let lb=0;try{lb=+localStorage.getItem('safeer_last_backup')||0}catch(e){}
