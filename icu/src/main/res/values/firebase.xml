@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Firebase (push notifications) settings for com.ismailhassan.icufollowup, taken from google-services.json.
+     These are public app identifiers, not secret keys. -->
+<resources>
+    <string name="google_app_id" translatable="false">1:477410785160:android:e06f22fd50f4a2684bac3d</string>
+    <string name="gcm_defaultSenderId" translatable="false">477410785160</string>
+    <string name="google_api_key" translatable="false">AIzaSyDKARU2c2YUBIaT1FSDFdgZSnWJUNYKHYM</string>
+    <string name="project_id" translatable="false">safeer-icu</string>
+    <string name="google_storage_bucket" translatable="false">safeer-icu.firebasestorage.app</string>
+</resources>

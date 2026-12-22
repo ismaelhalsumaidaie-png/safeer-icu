@@ -333,7 +333,8 @@ async function SupaStore(cfg){
     async signUp({name,email,pw,grade}){const r=await sb.auth.signUp({email:email.trim(),password:pw,options:{data:{name,grade},emailRedirectTo:back()}});
       if(r.error)throw Error(r.error.message);if(!r.data.session)throw Error('Account created. Open the confirmation email we sent you, then sign in here.')},
     async signIn(e,p){chk(await sb.auth.signInWithPassword({email:e.trim(),password:p}))},
-    async signOut(){await sb.auth.signOut()},
+    async signOut(){try{const tok=localStorage.getItem('safeer_push');if(tok)await sb.rpc('unregister_push',{tok})}catch(e){}await sb.auth.signOut()},
+    async registerPush(tok){const r=await sb.rpc('register_push',{tok});if(!r.error)localStorage.setItem('safeer_push',tok)},
     async resetPassword(e){chk(await sb.auth.resetPasswordForEmail(e.trim(),{redirectTo:back()}))},
     async ensureProfile(){if(!curUser)return;const md=curUser.user_metadata||{};
       chk(await sb.from('profiles').insert({id:curUser.id,email:(curUser.email||'').toLowerCase(),name:md.name||curUser.email||'',grade:md.grade||''}));bump('profiles')},
@@ -1352,7 +1353,9 @@ async function checkUpdate(force){
 (async()=>{
   try{store=CFG.supabase&&CFG.supabase.url&&CFG.supabase.anonKey?await SupaStore(CFG):CFG.firebase&&CFG.firebase.apiKey?await FireStore(CFG):LocalStore()}
   catch(e){$('#app').innerHTML=`<div class="wrap"><div class="card err">Could not reach the team server (${esc(e.message)}). Check the internet connection and reload.</div></div>`;return}
+  window.onPushToken=tok=>{if(store.registerPush&&tok)store.registerPush(tok).catch(()=>{})};
   store.onAuth(u=>{S.me=u;
+    if(u&&u.role==='admin'&&store.mode==='cloud'&&window.Android&&Android.enablePush)try{Android.enablePush()}catch(e){}
     if(u&&u.approved){
       if(!S.unP)S.unP=store.watchPatients(ps=>{S.patients=ps;syncSum();setTimeout(autoApacheAll,3000);setTimeout(purgePhotos,4000);if(S.shown==='list')updList();else if(S.shown!=='handover')render()},e=>toast(e.message));
       if(u.role==='admin'&&!S.unU)S.unU=store.watchUsers(us=>{S.users=us;if(S.shown==='admin'||S.shown==='list'){S.shown=S.shown==='list'?null:S.shown;render()}})}

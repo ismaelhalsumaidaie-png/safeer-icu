@@ -2,6 +2,9 @@ package com.ismailhassan.icufollowup;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.content.pm.PackageManager;
 import android.content.ClipData;
 import android.content.ContentValues;
 import android.content.Intent;
@@ -30,6 +33,10 @@ import android.widget.Toast;
 import androidx.webkit.WebViewAssetLoader;
 
 import java.io.DataInputStream;
+import com.google.firebase.messaging.FirebaseMessaging;
+
+import org.json.JSONObject;
+
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -158,6 +165,29 @@ public class MainActivity extends Activity {
             try (DataInputStream in = new DataInputStream(new FileInputStream(f))) { in.readFully(b); }
             catch (Exception e) { return ""; }
             return Base64.encodeToString(b, Base64.NO_WRAP);
+        }
+
+        /** Turns on notifications (asks permission on Android 13+) and hands the device token to the web app. */
+        @JavascriptInterface
+        public void enablePush() {
+            runOnUiThread(() -> {
+                try {
+                    if (Build.VERSION.SDK_INT >= 26) {
+                        NotificationChannel ch = new NotificationChannel("approvals", "Account approvals", NotificationManager.IMPORTANCE_HIGH);
+                        ch.setDescription("New colleagues waiting for approval");
+                        ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(ch);
+                    }
+                    if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+                        requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 77);
+                    }
+                    FirebaseMessaging.getInstance().getToken().addOnCompleteListener(t -> {
+                        if (t.isSuccessful() && t.getResult() != null) {
+                            final String js = "window.onPushToken&&window.onPushToken(" + JSONObject.quote(t.getResult()) + ")";
+                            runOnUiThread(() -> web.evaluateJavascript(js, null));
+                        }
+                    });
+                } catch (Exception ignored) { }
+            });
         }
 
         @JavascriptInterface
