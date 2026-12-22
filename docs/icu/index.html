@@ -1084,6 +1084,8 @@ function renderPending(){
   <h2>Waiting for approval</h2>
   <p class="mu">Hi ${esc(S.me.name)}, your account was created. The ICU admin must approve it before you can see patients. This page opens automatically once you are approved.</p>
   ${S.me.missing?'<button class="btn pr full" data-act="ensure" style="margin-bottom:10px">Send access request</button>':''}
+  ${S.upd?`<div class="banner" style="background:var(--ins);color:var(--in);text-align:left"><b>A new version of Safeer ICU is available.</b><div style="margin-top:8px"><a class="btn sm pr" href="${esc(S.updUrl||APK)}">Download update</a></div></div>`:''}
+  ${window.Android?'<button class="btn full" data-act="chkupd" style="margin-bottom:10px">Check for updates</button>':''}
   <button class="btn full" data-act="signout">Sign out</button>
   <div class="credit">Developed by Dr. Ismail Hassan</div></div></div>`}
 
