@@ -1013,7 +1013,7 @@ function entryForm(type,e){
         run(store.addEntry(S.pid,{...d,type,phid,thumb,by:S.me.name,uid:S.me.uid,createdAt:Date.now()}))}
       toast('Saved');return}
     if(e)run(store.updateEntry(S.pid,e.id,{...d,editedBy:S.me.name,editedAt:Date.now()}));
-    else run(store.addEntry(S.pid,{...d,type,by:S.me.name,uid:S.me.uid,createdAt:Date.now()}));
+    else run(store.addEntry(S.pid,{...d,type,by:S.me.name,...(type==='round'?{byRole:specOf(S.me)||S.me.grade||''}:{}),uid:S.me.uid,createdAt:Date.now()}));
     toast('Saved')}});
   if(type==='med'&&e&&!MGRP.includes(e.grp)){const r=sf.querySelector(`input[name="grp"][value="${medGrp(e)}"]`);if(r)r.checked=true}
   {const cb=sf.querySelector&&sf.querySelector('#rcopy');if(cb)cb.onclick=()=>{for(const k of RNCOPY){const el=sf.elements[k];if(el)el.value=last[k]||''}
@@ -1392,13 +1392,13 @@ document.addEventListener('submit',async e=>{if(e.target.id!=='ansf')return;e.pr
 function noteTab(p){if(isCons())return answerTab(p);const N=by('note').filter(n=>S.acc===null||(!isReq(n)&&!isAns(n))),c=consultCard(p);if(!N.length)return c+emptyTab('note');
   return c+N.map(n=>`<div class="card"><div class="ch"><span class="chip pr">${esc(n.kind||'Note')}</span><span class="meta">${fmt(n.t)}</span></div><div class="pre">${esc(n.text)}</div><div class="meta" style="margin-top:8px">${esc(n.by||'')}${n.editedBy?' · edited by '+esc(n.editedBy):''}</div>${eBtns(n)}</div>`).join('')}
 
-function roundTab(p){const Rr=by('round');if(!Rr.length)return emptyTab('round','The intensivist’s morning and evening round, organised by system, with the plan.');
+function roundTab(p){const Rr=by('round');if(!Rr.length)return emptyTab('round','Morning and evening rounds by the ICU team, residents and intensivists, organised by system, with the plan.');
   return Rr.map(e=>{const s=RNS.filter(([k])=>e[k]&&String(e[k]).trim());
     return`<div class="card"><div class="ch"><span class="chip ${e.shift==='Evening'?'in':'pr'}">${esc(e.shift||'Round')} round</span><span class="meta">${fmt(e.t)}</span></div>
      ${s.map(([k,l])=>`<div style="margin-bottom:8px"><div class="meta">${esc(l)}</div><div class="pre">${esc(e[k])}</div></div>`).join('')}
      <div class="banner" style="margin:4px 0 0;background:var(--prs);color:var(--tx)"><div style="display:flex;justify-content:space-between"><b>Plan</b><span class="meta">${(()=>{const I=planItems(e),n=I.filter(x=>planTick(e,x)).length;return I.length?n+' of '+I.length+' done':''})()}</span></div>
       ${planItems(e).map(x=>{const d=planTick(e,x);return`<label style="display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--ol)"><input type="checkbox" data-act="rtick" data-id="${e.id}" data-x="${esc(x)}" ${d?'checked':''} ${isCons()||P().status!=='active'?'disabled':''} style="width:20px;height:20px;margin-top:1px;flex:none"><span><span style="${d?'text-decoration:line-through;color:var(--mu)':''}">${esc(x)}</span>${d?`<span class="meta" style="display:block">Done · ${esc(d.by||'')} · ${fmt(d.at)}</span>`:''}</span></label>`}).join('')}</div>
-     <div class="meta" style="margin-top:8px">${esc(e.by||'')}${e.editedBy?' · edited by '+esc(e.editedBy):''}</div>${eBtns(e)}</div>`}).join('')}
+     <div class="meta" style="margin-top:8px"><b>${esc(e.by||'')}</b>${(()=>{const u=e.uid===S.me.uid?S.me:(S.users||[]).find(x=>x.uid===e.uid),g=e.byRole||(u?specOf(u)||u.grade:'');return g?' · '+esc(g):''})()}${e.editedBy?' · edited by '+esc(e.editedBy):''}</div>${eBtns(e)}</div>`}).join('')}
 
 function renderAdmin(){
   if(!isAdmin()){location.hash='#/';return}
