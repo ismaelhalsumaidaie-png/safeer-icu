@@ -1,6 +1,6 @@
 // Safeer ICU: wakes the phones that have something new, within seconds, through Firebase Cloud Messaging.
 // The message is only a wake-up signal: it holds no patient information. The app then asks the team server for the text.
-// Supabase dashboard > Edge Functions > name it "push". Needs one secret, FCM_KEY: the whole Firebase service account file.
+// Supabase dashboard > Edge Functions > name it "push". Needs one secret, FIREBASE_SERVICE_ACCOUNT (or FCM_KEY): the whole Firebase service account file.
 // Anyone may call it: all it can do is send the signals that are already waiting, once each.
 const env = (k: string) => Deno.env.get(k) || '';
 const adminKey = () => { try { return JSON.parse(env('SUPABASE_SECRET_KEYS')).default || env('SUPABASE_SERVICE_ROLE_KEY'); } catch { return env('SUPABASE_SERVICE_ROLE_KEY'); } };
@@ -58,7 +58,7 @@ Deno.serve(async (req) => {
 async function send(): Promise<Response> {
   try {
     const v = await vapid().catch((e) => { console.log('web push keys', String(e)); return null; });   // also makes the key pair on first use
-    const k = env('FCM_KEY') ? JSON.parse(env('FCM_KEY')) : null, auth = k ? await googleToken(k) : '';   // before claiming, so a wrong key loses nothing
+    const fk = env('FIREBASE_SERVICE_ACCOUNT') || env('FCM_KEY'), k = fk ? JSON.parse(fk) : null, auth = k ? await googleToken(k) : '';   // before claiming, so a wrong key loses nothing
     const all: string[] = (await rpc('claim_push', {})).map((x: { token: string }) => x.token), dead: string[] = [];
     const web = all.filter((t) => t.startsWith('web:')), tokens = all.filter((t) => !t.startsWith('web:') && k);
     let sent = 0;
