@@ -323,7 +323,7 @@ async function SupaStore(cfg){
     const iv=setInterval(()=>{if(document.visibilityState==='visible')go()},isCons()&&/patient/.test(table)?10000:60000);
     (W[table]=W[table]||[]).push(go);reload();
     return()=>{alive=false;clearTimeout(t);clearInterval(iv);document.removeEventListener('visibilitychange',vis);W[table]=(W[table]||[]).filter(x=>x!==go);try{sb.removeChannel(ch)}catch(e){}}}
-  const toUser=p=>({uid:p.id,email:p.email,name:p.name||p.email,grade:p.grade||'',role:p.role||'doctor',approved:!!p.approved,createdAt:p.created_at?Date.parse(p.created_at):null});
+  const toUser=p=>({uid:p.id,email:p.email,name:p.name||p.email,grade:p.grade||'',role:p.role||'doctor',approved:!!p.approved,suspended:!!p.suspended,createdAt:p.created_at?Date.parse(p.created_at):null});
   const pick=(o,ks)=>{const r={};for(const k of ks)if(k in o)r[k]=o[k];return r};
   let curUser=null,unProf=null;
   return{
@@ -334,7 +334,7 @@ async function SupaStore(cfg){
         const isA=(u.email||'').toLowerCase()===ADMIN,md=u.user_metadata||{};let sent='';
         unProf=live('profiles','id=eq.'+u.id,async()=>{const r=await sb.from('profiles').select('*').eq('id',u.id).maybeSingle();const p=r.data;
           if(curUser!==u||(r.error&&sent))return;/* network blip: keep the last known state */
-          const me=({uid:u.id,email:u.email,name:(p&&p.name)||md.name||u.email,grade:(p&&p.grade)||md.grade||'',role:isA||(p&&p.role==='admin')?'admin':p&&p.role==='consultant'?'consultant':'doctor',approved:isA||!!(p&&p.approved),missing:!r.error&&!p});
+          const me=({uid:u.id,email:u.email,name:(p&&p.name)||md.name||u.email,grade:(p&&p.grade)||md.grade||'',role:isA||(p&&p.role==='admin')?'admin':p&&p.role==='consultant'?'consultant':'doctor',approved:isA||(!!(p&&p.approved)&&!(p&&p.suspended)),suspended:!isA&&!!(p&&p.suspended),missing:!r.error&&!p});
           const k=JSON.stringify(me);if(k===sent)return;sent=r.error?'':k;f(me)})};
       sb.auth.onAuthStateChange((ev,s)=>{
         if(ev==='PASSWORD_RECOVERY')setTimeout(async()=>{const pw=prompt('Choose a new password (at least 8 characters):');if(pw&&pw.length>=8){const r=await sb.auth.updateUser({password:pw});toast(r.error?r.error.message:'Password changed')}},300);
@@ -373,7 +373,8 @@ async function SupaStore(cfg){
     async phoneOff(){if(!(window.Android&&Android.notifyStop))return;Android.notifyStop();try{await sb.rpc('forget_device',{code:Android.deviceCode()})}catch(e){}},
     async addAccess(pid,uid,q){chk(await sb.from('patient_access').insert({patient_id:pid,user_id:uid,question:q,granted_name:S.me.name,granted_by:curUser.id}));bump('patient_access')},
     async endAccess(pid,uid){chk(await sb.from('patient_access').delete().eq('patient_id',pid).eq('user_id',uid));bump('patient_access')},
-    async updateUser(id,p){chk(await sb.from('profiles').update(pick(p,['name','grade','role','approved'])).eq('id',id));bump('profiles')},
+    async updateUser(id,p){const r=await sb.from('profiles').update(pick(p,['name','grade','role','approved','suspended'])).eq('id',id);
+      if(r.error&&/suspended/.test(r.error.message||''))throw Error('Run the server update first: supabase/suspend.sql in the Supabase SQL Editor.');chk(r);bump('profiles')},
     watchPatients(f,err){return live('patients',null,async()=>{try{f((await all(()=>sb.from('patients').select('id,data').order('id'))).map(row))}catch(e){err&&err(e)}})},
     newPatient(p){const id=nid();return [id,sb.from('patients').insert({id,data:clean(p)}).then(r=>{chk(r);bump('patients')})]},
     async updatePatient(id,p){chk(await sb.rpc('patch_patient',{pid:id,patch:clean(p)}));bump('patients')},
@@ -527,18 +528,18 @@ function scoreTab(p){const SO=by('sofa').slice().reverse(),out=p.status!=='activ
 
 /* ---------------- ventilation ---------------- */
 const RASSO=['-5','-4','-3','-2','-1','0','+1','+2','+3','+4'];
-const VTF=[['t','Time','dt',{req:1}],['evt','Event','r',{o:['Settings check','Intubation','Extubation','Re-intubation','Tracheostomy','SBT']}],
- ['h','Airway'],['airway','Airway','r',{o:['Oral ETT','Nasal ETT','Tracheostomy','NIV mask','None']}],['ett','Tube size (mm)','n',{st:.5,d:7.5}],['ettcm','Tube at teeth / lips (cm)','n',{d:22}],['cuff','Cuff pressure (cmH₂O)','n',{d:25}],
+const VTF=[['t','Time','dt',{req:1}],['evt','Event','r',{o:['Settings check','Intubation','Extubation','Re-intubation','Tracheostomy','Tube / tracheostomy change','Decannulation','SBT']}],
+ ['h','Airway – endotracheal tube / tracheostomy'],['airway','Airway','r',{o:['Oral ETT','Nasal ETT','Tracheostomy','NIV mask','None']}],['ett','Tube size (mm)','n',{st:.5,d:7.5}],['ettcm','Tube at teeth / lips (cm)','n',{d:22}],['cuff','Cuff pressure (cmH₂O)','n',{d:25}],['ttype','Tracheostomy type','r',{o:['Percutaneous','Surgical']}],['ains','Inserted / changed by','t'],
  ['h','Settings'],['vmode','Mode','r',{o:['VC-AC','PC-AC','PRVC','SIMV','PSV','CPAP','APRV','BiPAP / NIV']}],['vfio2','FiO₂ (%)','n',{st:5,d:40}],['vpeep','PEEP (cmH₂O)','n',{d:5}],['vvt','Tidal volume (mL)','n',{st:10,d:450}],['vrr','Set RR (/min)','n',{d:14}],['vrrt','Total RR (/min)','n',{d:16}],['vpi','Pinsp / PS above PEEP (cmH₂O)','n',{d:12}],['vie','I : E','r',{o:['1:1','1:1.5','1:2','1:3','Inverse']}],
  ['h','Mechanics & gas exchange'],['vppk','Peak pressure (cmH₂O)','n',{d:25}],['vpplat','Plateau pressure (cmH₂O)','n',{d:20}],['vmv','Minute volume (L/min)','n',{st:.1,d:7}],['vspo2','SpO₂ (%)','n',{d:96}],['vetco2','EtCO₂ (mmHg)','n',{d:35}],
  ['h','Sedation & weaning'],['vrass','RASS','r',{o:RASSO}],['sbt','Spontaneous breathing trial','r',{o:['Not screened','Not ready','Passed','Failed']}],
  ['vnote','Comment','t',{w:1,qp:['Prone position','Recruitment manoeuvre','Suctioned – thick secretions','Cuff leak test positive','Self-extubation','Bronchoscopy']}]];
-const KEEPV=['airway','ett','ettcm','vmode','vfio2','vpeep','vvt','vrr','vpi','vie'];
+const KEEPV=['airway','ett','ettcm','ttype','vmode','vfio2','vpeep','vvt','vrr','vpi','vie'];
 function pbw(p){const h=+p.ht;if(!h)return null;return(p.sex==='Female'?45.5:50)+0.91*(h-152.4)}
 function ventState(E,p){const ev=E.filter(e=>e.type==='vent').sort((a,b)=>(a.t||0)-(b.t||0));let on=false,since=null,airway='';
   for(const e of ev){const x=e.evt||'Settings check';
     if(['Intubation','Re-intubation','Tracheostomy'].includes(x)){if(!on)since=e.t;on=true}
-    else if(x==='Extubation'){on=false;since=null}
+    else if(x==='Extubation'||x==='Decannulation'){on=false;since=null}
     else if(!on&&/ETT|Tracheostomy/.test(e.airway||'')){on=true;since=e.t}
     if(e.airway)airway=e.airway}
   if(!ev.length){const d=E.filter(e=>e.type==='device'&&!e.removed&&/Endotracheal|Tracheostomy/.test(e.dtype||'')).sort((a,b)=>a.t-b.t)[0];if(d){on=true;since=d.t}}
@@ -555,9 +556,20 @@ function ventTab(p){const V=by('vent'),vs=ventState(S.E,p);
   return`<div class="card"><div class="ch"><h3>Status</h3>${vs.on?`<span class="chip in">Ventilated · day ${dayN(vs.since)}</span>`:'<span class="chip">Not ventilated</span>'}</div>
    ${vs.on?`<div class="sm">Since ${fmt(vs.since)}${r&&r.airway?' · '+esc(r.airway):''}${r&&r.ett?' '+r.ett+' mm':''}${r&&r.ettcm?' at '+r.ettcm+' cm':''}${r&&r.cuff!=null?' · cuff '+r.cuff+' cmH₂O':''}</div>`:''}
    ${r&&r.sbt&&r.sbt!=='Not screened'?`<div class="sm" style="margin-top:4px">Last SBT: <b>${esc(r.sbt)}</b> · ${fmt(r.t)}</div>`:''}</div>
+  ${airwayCard(p,V,vs)}
   ${r?`<div class="card"><div class="ch"><h3>Current settings</h3><span class="meta">${fmt(r.t)} · ${esc(r.by||'')}</span></div>${ventTiles(r,p)}</div>`:''}
-  ${ev.length?`<div class="card"><div class="ch"><h3>Airway events</h3></div>${ev.map(e=>`<div class="it"><div class="m"><b>${esc(e.evt)}</b> <span class="meta">${fmt(e.t)} · ${esc(e.by||'')}</span>${e.vnote?`<div class="sm">${esc(e.vnote)}</div>`:''}</div></div>`).join('')}</div>`:''}
+  ${ev.length?`<div class="card"><div class="ch"><h3>Airway events</h3></div>${ev.map(e=>`<div class="it"><div class="m"><b>${esc(e.evt)}</b> <span class="meta">${fmt(e.t)} · ${esc(e.by||'')}${e.ains?' · by '+esc(e.ains):''}</span>${e.vnote?`<div class="sm">${esc(e.vnote)}</div>`:''}</div></div>`).join('')}</div>`:''}
   ${V.length?`<div class="card"><div class="ch"><h3>Record</h3><span class="meta">Tap a record to edit</span></div>${recList(V.map(e=>{const c=ventCalc(e,p),u=(v,x)=>v!=null&&v!==''?v+x:null;return{e,tag:e.evt&&e.evt!=='Settings check'?e.evt:'',note:e.vnote,rows:[['Mode',e.vmode],['FiO₂',u(e.vfio2,'%'),e.vfio2>60?'hi':''],['PEEP',e.vpeep],['VT',u(e.vvt,' mL')],['VT / kg PBW',c.vtkg!=null?c.vtkg.toFixed(1)+' mL':null,c.vtkg>8?'hi':''],['Set RR',e.vrr],['Total RR',e.vrrt],['Pinsp / PS',e.vpi],['I : E',e.vie],['Peak',e.vppk,e.vppk>35?'hi':''],['Plateau',e.vpplat,e.vpplat>30?'hi':''],['Driving P',c.dp,c.dp>15?'hi':''],['Min. volume',u(e.vmv,' L')],['SpO₂',u(e.vspo2,'%'),e.vspo2<92?'lo':''],['EtCO₂',e.vetco2],['Cuff',e.cuff],['RASS',e.vrass],['SBT',e.sbt==='Not screened'?'':e.sbt]]}}))}</div>`:''}`}
+function airwayCard(p,V,vs){
+  const ins=V.find(e=>/^(Intubation|Re-intubation|Tracheostomy|Tube \/ tracheostomy change)$/.test(e.evt||'')),a=V.find(e=>e.airway||e.ett||e.ettcm||e.cuff!=null||e.ttype)||{};
+  const old=by('device').filter(isAirDev);
+  if(!vs.on&&!old.length&&!ins)return'';
+  const kv=[['Airway',a.airway],['Tube size',a.ett!=null&&a.ett!==''?a.ett+' mm':null],['At teeth / lips',a.ettcm!=null&&a.ettcm!==''?a.ettcm+' cm':null],['Cuff pressure',a.cuff!=null&&a.cuff!==''?a.cuff+' cmH₂O':null],['Tracheostomy',a.ttype],
+    ['Tube day',vs.on&&vs.since?'Day '+dayN(vs.since):null],['Inserted',ins?fmt(ins.t)+(ins.ains?' · '+ins.ains:''):null]].filter(x=>x[1]!=null&&x[1]!=='');
+  return`<div class="card"><div class="ch"><h3>Endotracheal tube / tracheostomy</h3>${vs.on?'<span class="chip in">In place</span>':'<span class="chip">None now</span>'}</div>
+   ${kv.length?`<div class="kv">${kv.map(([l,v])=>`<div>${l}<b>${esc(v)}</b></div>`).join('')}</div>`:''}
+   ${old.length?`<div class="meta" style="margin:10px 0 4px">Recorded earlier under Lines</div>${old.map(d=>`<div class="it"><div class="m"><b>${esc(d.dtype)}</b> <span class="mu sm">${esc(d.site||'')}</span><div class="meta">Inserted ${fmt(d.t)}${d.ins?' by '+esc(d.ins):''}${d.removed?' · removed '+fmt(d.removed):''}</div>${!isCons()&&P().status==='active'?`<div class="btns" style="margin-top:6px">${d.removed?'':`<button class="btn sm" data-act="rmdev" data-id="${d.id}">Mark removed</button>`}${own(d)?`<button class="btn sm er" data-act="del" data-id="${d.id}">Delete</button>`:''}</div>`:''}</div>${d.removed?`<span class="chip">${dayN(d.t,d.removed)} d</span>`:`<span class="chip ${dayN(d.t)>7?'wa':'pr'}">Day ${dayN(d.t)}</span>`}</div>`).join('')}`:''}
+   <div class="meta" style="margin-top:8px">Record intubation, tube or tracheostomy change, extubation and decannulation with “Add ventilator record”.</div></div>`}
 function ventSum(p){const vs=ventState(S.E,p),r=by('vent')[0];if(!vs.on&&!r)return'';
   return`<div class="card"><div class="ch"><h3>Ventilation</h3><a class="lnk" href="#/p/${p.id}/vent">All →</a></div>${vs.on?`<div style="margin-bottom:8px"><span class="chip in">Ventilated · day ${dayN(vs.since)}</span> <span class="meta">${esc(r&&r.airway||'')}</span></div>`:'<div class="sm" style="margin-bottom:6px">Not ventilated now.</div>'}${r&&vs.on?ventTiles(r,p):''}</div>`}
 
@@ -788,8 +800,10 @@ const MCAT=['Antibiotic','Antifungal','Antiviral','Vasopressor / inotrope','Seda
 const DRUGQ=[['Meropenem','Antibiotic'],['Piperacillin-tazobactam','Antibiotic'],['Ceftriaxone','Antibiotic'],['Cefepime','Antibiotic'],['Vancomycin','Antibiotic'],['Linezolid','Antibiotic'],['Colistin','Antibiotic'],['Amikacin','Antibiotic'],['Levofloxacin','Antibiotic'],['Azithromycin','Antibiotic'],['Metronidazole','Antibiotic'],['Tigecycline','Antibiotic'],['Fluconazole','Antifungal'],['Caspofungin','Antifungal'],['Noradrenaline','Vasopressor / inotrope'],['Adrenaline','Vasopressor / inotrope'],['Vasopressin','Vasopressor / inotrope'],['Dobutamine','Vasopressor / inotrope'],['Midazolam','Sedation / analgesia'],['Propofol','Sedation / analgesia'],['Fentanyl','Sedation / analgesia'],['Ketamine','Sedation / analgesia'],['Heparin','Anticoagulant'],['Enoxaparin','Anticoagulant'],['Insulin infusion','Insulin'],['Hydrocortisone','Steroid'],['Dexamethasone','Steroid'],['Pantoprazole','Other'],['Furosemide','Other']];
 const MF=[['name','Drug – type the first letters','t',{req:1,w:1,ac:1,ph:'e.g. mer → Meropenem'}],['cat','Category','r',{o:MCAT}],['dose','Dose','t',{qp:['1 g','2 g','500 mg','1 mg/kg','0.1 mcg/kg/min']}],['route','Route','r',{o:['IV','PO / NGT','SC','IM','Inhaled','Topical']}],['freq','Frequency / rate','t',{qp:['q6h','q8h','q12h','q24h','Infusion','Once','PRN']}],['t','Start','dt',{req:1}],['stop','Stop','dt'],['ind','Indication','t',{w:1,qp:['Empirical','Targeted','Prophylaxis','Septic shock','Pneumonia','UTI','Sedation']}]];
 const DRUGS=[];
-const DEV=['Endotracheal tube','Tracheostomy','Central venous catheter','Arterial line','Dialysis catheter','PICC','Urinary catheter','Nasogastric tube','Chest drain','Surgical drain','External ventricular drain','Other'];
-const DF=[['dtype','Device','r',{o:DEV}],['site','Site / size','t',{qp:['R IJV','L IJV','R subclavian','L subclavian','R femoral','L femoral','R radial','L radial','Oral ETT 7.5','Oral ETT 8.0','Foley 16 Fr']}],['t','Inserted','dt',{req:1}],['removed','Removed','dt'],['ins','Inserted by','t'],['note','Comment','t',{w:1}]];
+/* the endotracheal tube and tracheostomy are recorded in the Ventilator tab, not here */
+const isAirDev=d=>/Endotracheal|Tracheostomy/i.test(d.dtype||'');
+const DEV=['Central venous catheter','Arterial line','Dialysis catheter','PICC','Urinary catheter','Nasogastric tube','Chest drain','Surgical drain','External ventricular drain','Other'];
+const DF=[['dtype','Device','r',{o:DEV}],['site','Site / size','t',{qp:['R IJV','L IJV','R subclavian','L subclavian','R femoral','L femoral','R radial','L radial','Foley 16 Fr']}],['t','Inserted','dt',{req:1}],['removed','Removed','dt'],['ins','Inserted by','t'],['note','Comment','t',{w:1}]];
 const FIN=[['iv','IV fluids'],['ent','Enteral / oral'],['bld','Blood products'],['drug','Drug infusions']],FOUT=[['urine','Urine'],['drain','Drains'],['ngo','NG / vomit'],['stool','Stool'],['uf','CRRT / dialysis UF'],['oout','Other']];
 const FF=[['t','Period ending','dt',{req:1}],['per','Period','r',{o:['24 h','12 h shift','8 h shift','Other']}],['h','Intake (mL)'],...FIN.map(([k,l])=>[k,l,'n',{st:50}]),['h','Output (mL)'],...FOUT.map(([k,l])=>[k,l,'n',{st:50}])];
 const NF=[['t','Time','dt',{req:1}],['kind','Type','r',{o:['Progress note','Intensivist note','Event','Procedure','Consultation','Handover','Family meeting']}],['text','Note','a',{req:1,w:1,rows:8,soap:1,app:NOTEQ}]];
@@ -803,8 +817,13 @@ const PHC=['X-ray','CT / MRI','ECG','Echo / US','Lab report','Culture report','W
 const PHF=[['t','Date','dt',{req:1}],['cat','Type','r',{o:PHC}],['cap','Caption','t',{w:1,ph:'e.g. CXR – bilateral infiltrates'}]];
 const FH=['Feeding','Analgesia','Sedation target','Thromboprophylaxis','Head of bed 30°','Ulcer prophylaxis','Glucose control','Spontaneous breathing trial','Bowel care','Lines & catheters reviewed','Antibiotics de-escalated'];
 const CKF=[['t','Time','dt',{req:1}],['done','Done today (FAST HUGS BID)','c',{o:FH}],['note','Comment','t',{w:1}]];
-const T={vitals:{f:VF,n:'vital signs'},labs:{f:LF,n:'lab results'},culture:{f:CF,n:'culture'},med:{f:MF,n:'medication'},crrt:{f:RF,n:'CRRT record'},device:{f:DF,n:'line / device'},fluid:{f:FF,n:'fluid balance'},photo:{f:PHF,n:'photo'},sofa:{f:SF,n:'SOFA score'},apache:{f:AF,n:'APACHE III'},note:{f:NF,n:'note'},vent:{f:VTF,n:'ventilator record'},check:{f:CKF,n:'daily checklist'},calc:{f:[],n:'calculator result'},apache2:{f:A2F,n:'APACHE II'}};
-const TABS=[['sum','Summary'],['score','Scores'],['vitals','Vitals'],['vent','Ventilator'],['labs','Labs'],['culture','Cultures'],['med','Meds'],['crrt','CRRT'],['device','Lines'],['fluid','Fluids'],['photo','Photos'],['note','Notes']];
+/* intensivist's ground round: morning or evening, by system, with the plan */
+const RNF=[['t','Date & time','dt',{req:1}],['shift','Round','r',{o:['Morning','Evening']}],
+ ['h','By system'],['neuro','Neuro / sedation / analgesia','a',{w:1,rows:2}],['cvs','Cardiovascular','a',{w:1,rows:2}],['resp','Respiratory / ventilator','a',{w:1,rows:2}],['renal','Renal / fluids / electrolytes','a',{w:1,rows:2}],['gi','GI / nutrition','a',{w:1,rows:2}],['inf','Infection / antimicrobials','a',{w:1,rows:2}],['heme','Haematology / lines / prophylaxis','a',{w:1,rows:2}],
+ ['h','Plan'],['plan','Plan','a',{req:1,w:1,rows:4}]];
+const RNS=RNF.filter(f=>f[2]==='a'&&f[0]!=='plan');
+const T={round:{f:RNF,n:'round'},vitals:{f:VF,n:'vital signs'},labs:{f:LF,n:'lab results'},culture:{f:CF,n:'culture'},med:{f:MF,n:'medication'},crrt:{f:RF,n:'CRRT record'},device:{f:DF,n:'line / device'},fluid:{f:FF,n:'fluid balance'},photo:{f:PHF,n:'photo'},sofa:{f:SF,n:'SOFA score'},apache:{f:AF,n:'APACHE III'},note:{f:NF,n:'note'},vent:{f:VTF,n:'ventilator record'},check:{f:CKF,n:'daily checklist'},calc:{f:[],n:'calculator result'},apache2:{f:A2F,n:'APACHE II'}};
+const TABS=[['sum','Summary'],['round','Rounds'],['score','Scores'],['vitals','Vitals'],['vent','Ventilator'],['labs','Labs'],['culture','Cultures'],['med','Meds'],['crrt','CRRT'],['device','Lines'],['fluid','Fluids'],['photo','Photos'],['note','Notes']];
 $('#drugs').innerHTML=DRUGS.map(d=>`<option value="${d}">`).join('');
 
 /* ---------------- helpers ---------------- */
@@ -946,7 +965,7 @@ function patientForm(p){
 function entryForm(type,e){
   const {f:fields0,n}=T[type],fields=isCons()&&type==='note'?fields0.filter(x=>x[0]==='text').map(x=>['text','Your answer','a',{req:1,w:1,rows:8}]):fields0,last=e?{}:(by(type)[0]||{});let copied=false;
   if(e&&type==='apache2')e=ap2Worst(e);
-  const val=e?{...e}:{t:Date.now(),status:'Pending',cat:type==='photo'?'X-ray':'Antibiotic',route:'IV',per:'24 h',kind:isCons()?'Consultation':'Progress note',spec:'Blood',cstat:'Running',cac:'None',fstart:Date.now()};
+  const val=e?{...e}:{t:Date.now(),status:'Pending',cat:type==='photo'?'X-ray':'Antibiotic',route:'IV',per:'24 h',kind:isCons()?'Consultation':'Progress note',shift:new Date().getHours()<14?'Morning':'Evening',spec:'Blood',cstat:'Running',cac:'None',fstart:Date.now()};
   if(!e&&type==='crrt'&&last.id){['cmod','cset','cacc','qb','pbp','rpre','rpost','qd','pfr','cac','chep','ccal','fstart'].forEach(k=>{if(last[k]!=null&&last[k]!=='')val[k]=last[k]});copied=true}
   if(!e&&type==='vitals'&&last.o2){val.o2=last.o2}
   if(!e&&type==='vent'){val.evt='Settings check';if(last.id){KEEPV.forEach(k=>{if(last[k]!=null&&last[k]!=='')val[k]=last[k]});copied=true}}
@@ -1009,7 +1028,7 @@ function viewPhoto(e){
 /* ---------------- summaries ---------------- */
 function summarize(E){
   const b=t=>E.filter(e=>e.type===t).sort((a,c)=>((c.t||0)-(a.t||0))||((c.createdAt||0)-(a.createdAt||0)));
-  const v=b('vitals')[0],meds=b('med').filter(m=>!m.stop),dev=b('device').filter(d=>!d.removed),cx=b('culture');
+  const v=b('vitals')[0],meds=b('med').filter(m=>!m.stop),dev=b('device').filter(d=>!d.removed&&!isAirDev(d)),cx=b('culture');
   return{v:v?{t:v.t,hr:v.hr??null,sbp:v.sbp??null,dbp:v.dbp??null,map:v.map??null,rr:v.rr??null,spo2:v.spo2??null,temp:v.temp??null,o2:v.o2||''}:null,
     vent:!!((v&&v.o2==='Invasive MV')||ventState(E).on),
     medChg:b('med').reduce((a,m)=>a+(m.hist||[]).filter(h=>h.a!=='Started'&&Date.now()-h.at<DAY).length,0),
@@ -1095,6 +1114,14 @@ function niceErr(e){const c=(e&&e.code)||'';
   if(/too-many/.test(c))return'Too many attempts. Wait a few minutes and try again.';
   return e.message||String(e)}
 
+function renderSuspended(){
+  $('#app').innerHTML=`<div class="auth"><div class="card" style="text-align:center">
+  <div class="av" style="margin:0 auto 12px;width:64px;height:64px;font-size:22px">${esc(initials(S.me.name))}</div>
+  <h2>Access removed</h2>
+  <p class="mu">Hi ${esc(S.me.name)}, the ICU admin has removed your access to Safeer ICU. If you think this is a mistake, contact the ICU admin.</p>
+  <button class="btn full" data-act="signout">Sign out</button>
+  <div class="credit">Developed by Dr. Ismail Hassan</div></div></div>`}
+
 function renderPending(){
   $('#app').innerHTML=`<div class="auth"><div class="card" style="text-align:center">
   <div class="av" style="margin:0 auto 12px;width:64px;height:64px;font-size:22px">${esc(initials(S.me.name))}</div>
@@ -1143,7 +1170,7 @@ function renderDetail(){
   const p=P();
   if(!p){$('#app').innerHTML=bar('Patient','',1)+`<main class="wrap"><div class="empty"><b>${S.patients.length?'Patient not found':isCons()?'This patient is not open to you. The consultation may have ended.':'Loading…'}</b></div></main>`;S.shown='p';return}
   const tabsEl=document.querySelector('.tabs'),sl=tabsEl?tabsEl.scrollLeft:0,o0=document.querySelector('[data-end]'),o=o0?{k:o0.dataset.end+o0.dataset.p,l:o0.scrollLeft,t:o0.scrollTop,r:o0.scrollWidth-o0.clientWidth-o0.scrollLeft}:null;
-  const out=p.status!=='active',t=S.r.t||'sum',cnt=k=>S.E.filter(e=>e.type===k).length;
+  const out=p.status!=='active',t=S.r.t||'sum',cnt=k=>S.E.filter(e=>e.type===k&&!(k==='device'&&isAirDev(e))).length;
   $('#app').innerHTML=bar(`Bed ${p.bed||'–'} · ${p.name}`,p.dx||'',1)+`<main class="wrap">
   <div class="card"><div class="phd"><div class="bed">${esc(p.bed||'–')}</div><div class="pm">
    <div class="pn"><h2>${esc(p.name)}</h2><span>${[p.age!=null?p.age+' y':'',p.sex,p.wt?p.wt+' kg':'',p.mrn?'MRN '+esc(p.mrn):''].filter(Boolean).map(esc).join(' · ')}</span></div>
@@ -1158,14 +1185,14 @@ function renderDetail(){
 
 function tabHTML(p,t){
   if(t==='sum')return sumTab(p);
-  const list={score:scoreTab,vent:ventTab,vitals:vitTab,labs:labTab,culture:cxTab,med:medTab,crrt:crrtTab,device:devTab,fluid:fluTab,photo:photoTab,note:noteTab}[t];
+  const list={round:roundTab,score:scoreTab,vent:ventTab,vitals:vitTab,labs:labTab,culture:cxTab,med:medTab,crrt:crrtTab,device:devTab,fluid:fluTab,photo:photoTab,note:noteTab}[t];
   const h=list?list(p):'';return isCons()?h.replace(/Tap a (date|record) to edit/g,'View only'):h}
 const emptyTab=(t,msg)=>`<div class="card empty"><b>No ${T[t].n} yet</b>${msg||''}${P().status==='active'?`<div style="margin-top:12px"><button class="btn pr" ${t==='note'?'data-mine':''} data-act="add" data-t="${t}">${ICON.plus} Add ${T[t].n}</button></div>`:''}</div>`;
 const own=e=>!isCons()&&(e.uid===S.me.uid||isAdmin());
 const eBtns=e=>isCons()?(e.type==='note'&&e.uid===S.me.uid?`<div class="btns" style="margin-top:6px"><button class="btn sm" data-mine data-act="edit" data-id="${e.id}">Edit</button></div>`:''):`<div class="btns" style="margin-top:6px"><button class="btn sm" data-act="edit" data-id="${e.id}">Edit</button>${own(e)?`<button class="btn sm er" data-act="del" data-id="${e.id}">Delete</button>`:''}</div>`;
 
 function sumTab(p){
-  const V=by('vitals'),Lb=by('labs'),C=by('culture'),M=by('med').filter(m=>!m.stop),Dv=by('device').filter(d=>!d.removed),Fl=by('fluid'),v=V[0],out=p.status!=='active';
+  const V=by('vitals'),Lb=by('labs'),C=by('culture'),M=by('med').filter(m=>!m.stop),Dv=by('device').filter(d=>!d.removed&&!isAirDev(d)),Fl=by('fluid'),v=V[0],out=p.status!=='active';
   const keys=['hb','wbc','plt','na','k','urea','cr','lac','ph','crp','pct','inr'];
   const labTiles=keys.map(k=>{const i=Lb.findIndex(e=>e[k]!=null);if(i<0)return'';const val=Lb[i][k],pr=Lb.slice(i+1).find(e=>e[k]!=null);
     const ar=pr?(val>pr[k]?' ↑':val<pr[k]?' ↓':''):'';return`<div>${esc(LR[k].l)}<b class="${lfl(k,val)}">${num(val)}<small style="font-size:12px;color:var(--mu)">${ar}</small></b></div>`}).join('');
@@ -1299,7 +1326,7 @@ function medTab(p){const M=by('med');if(!M.length)return emptyTab('med');
    ${m.stop?'<span class="chip">Stopped</span>':`<span class="chip ${/^Anti/.test(m.cat||'')?'wa':'pr'}">Day ${dayN(m.t)}</span>`}</div>`;
   const a=M.filter(m=>!m.stop),s=M.filter(m=>m.stop);
   return(a.length?`<div class="card"><div class="ch"><h3>Active</h3></div>${a.map(row).join('')}</div>`:'')+(s.length?`<div class="card"><div class="ch"><h3>Stopped</h3></div>${s.map(row).join('')}</div>`:'')}
-function devTab(){const D=by('device');if(!D.length)return emptyTab('device');
+function devTab(){const D=by('device').filter(d=>!isAirDev(d));if(!D.length)return emptyTab('device','The endotracheal tube and tracheostomy are in the Ventilator tab.');
   const row=d=>`<div class="it"><div class="m"><b>${esc(d.dtype)}</b> <span class="mu sm">${esc(d.site||'')}</span>
    <div class="meta">Inserted ${fmt(d.t)}${d.ins?' by '+esc(d.ins):''}${d.removed?` · removed ${fmt(d.removed)}`:''}</div>${d.note?`<div class="sm">${esc(d.note)}</div>`:''}
    <div class="btns" style="margin-top:6px">${d.removed?'':`<button class="btn sm" data-act="rmdev" data-id="${d.id}">Mark removed</button>`}<button class="btn sm" data-act="edit" data-id="${d.id}">Edit</button>${own(d)?`<button class="btn sm er" data-act="del" data-id="${d.id}">Delete</button>`:''}</div></div>
@@ -1345,22 +1372,29 @@ document.addEventListener('submit',async e=>{if(e.target.id!=='ansf')return;e.pr
 function noteTab(p){if(isCons())return answerTab(p);const N=by('note').filter(n=>S.acc===null||(!isReq(n)&&!isAns(n))),c=consultCard(p);if(!N.length)return c+emptyTab('note');
   return c+N.map(n=>`<div class="card"><div class="ch"><span class="chip pr">${esc(n.kind||'Note')}</span><span class="meta">${fmt(n.t)}</span></div><div class="pre">${esc(n.text)}</div><div class="meta" style="margin-top:8px">${esc(n.by||'')}${n.editedBy?' · edited by '+esc(n.editedBy):''}</div>${eBtns(n)}</div>`).join('')}
 
+function roundTab(p){const Rr=by('round');if(!Rr.length)return emptyTab('round','The intensivist’s morning and evening round, organised by system, with the plan.');
+  return Rr.map(e=>{const s=RNS.filter(([k])=>e[k]&&String(e[k]).trim());
+    return`<div class="card"><div class="ch"><span class="chip ${e.shift==='Evening'?'in':'pr'}">${esc(e.shift||'Round')} round</span><span class="meta">${fmt(e.t)}</span></div>
+     ${s.map(([k,l])=>`<div style="margin-bottom:8px"><div class="meta">${esc(l)}</div><div class="pre">${esc(e[k])}</div></div>`).join('')}
+     <div class="banner" style="margin:4px 0 0;background:var(--prs);color:var(--tx)"><b>Plan</b><div class="pre">${esc(e.plan||'')}</div></div>
+     <div class="meta" style="margin-top:8px">${esc(e.by||'')}${e.editedBy?' · edited by '+esc(e.editedBy):''}</div>${eBtns(e)}</div>`}).join('')}
+
 function renderAdmin(){
   if(!isAdmin()){location.hash='#/';return}
-  const us=[...S.users].sort((a,b)=>(!!a.approved-!!b.approved)||String(a.name).localeCompare(String(b.name)));
+  const us=[...S.users].sort((a,b)=>(!!a.suspended-!!b.suspended)||(!!a.approved-!!b.approved)||String(a.name).localeCompare(String(b.name)));
   $('#app').innerHTML=bar('Team members',us.length+' accounts',1)+`<main class="wrap">
   <div class="banner" style="background:var(--ins);color:var(--in)"><b>ICU team</b> members see and edit all patients. A <b>visiting consultant</b> sees only the patients you send to them from the patient’s Notes tab. Approve only people you know.</div>
-  ${us.map(u=>{const r=roleOf(u),me=u.uid===S.me.uid,ap=u.approved||r==='admin';
+  ${us.map(u=>{const r=roleOf(u),me=u.uid===S.me.uid,su=!!u.suspended,ap=!su&&(u.approved||r==='admin');
    return`<div class="card"><div class="phd"><div class="av">${esc(initials(u.name))}</div><div class="pm"><b>${esc(u.name)}</b>${me?' <span class="meta">(you)</span>':''}<div class="meta">${esc(u.email)}${u.grade?' · '+esc(u.grade):''} · joined ${fmtD(u.createdAt)}</div>
-   <div class="tags" style="margin:6px 0">${ap?'<span class="chip ok">Approved</span>':'<span class="chip wa">Waiting for approval</span>'}${r==='admin'?'<span class="chip pr">Admin</span>':r==='consultant'?`<span class="chip in">Visiting consultant · ${(S.acc||[]).filter(a=>a.uid===u.uid).length} patients</span>`:''}</div>
-   ${me||(u.email||'').toLowerCase()===ADMIN?'':`<div class="btns">${ap?`<button class="btn sm er" data-act="revoke" data-u="${u.uid}">Remove access</button>`:`<button class="btn sm ${isVis(u)?'':'pr'}" data-act="approve" data-u="${u.uid}">Approve for ICU team</button>${store.watchAccess?`<button class="btn sm ${isVis(u)?'pr':''}" data-act="approvec" data-u="${u.uid}">Approve as visiting consultant</button>`:''}`}${ap&&r!=='consultant'?(r==='admin'?`<button class="btn sm" data-act="unadmin" data-u="${u.uid}">Remove admin</button>`:`<button class="btn sm" data-act="mkadmin" data-u="${u.uid}">Make admin</button>`):''}</div>`}</div></div></div>`}).join('')}</main>`;
+   <div class="tags" style="margin:6px 0">${su?'<span class="chip er">Access removed</span>':ap?'<span class="chip ok">Approved</span>':'<span class="chip wa">Waiting for approval</span>'}${r==='admin'?'<span class="chip pr">Admin</span>':r==='consultant'?`<span class="chip in">Visiting consultant · ${(S.acc||[]).filter(a=>a.uid===u.uid).length} patients</span>`:''}</div>
+   ${me||(u.email||'').toLowerCase()===ADMIN?'':`<div class="btns">${su?`<button class="btn sm pr" data-act="restore" data-u="${u.uid}">Restore access</button>`:ap?`<button class="btn sm er" data-act="revoke" data-u="${u.uid}">Remove access</button>`:`<button class="btn sm ${isVis(u)?'':'pr'}" data-act="approve" data-u="${u.uid}">Approve for ICU team</button>${store.watchAccess?`<button class="btn sm ${isVis(u)?'pr':''}" data-act="approvec" data-u="${u.uid}">Approve as visiting consultant</button>`:''}`}${ap&&!su&&r!=='consultant'?(r==='admin'?`<button class="btn sm" data-act="unadmin" data-u="${u.uid}">Remove admin</button>`:`<button class="btn sm" data-act="mkadmin" data-u="${u.uid}">Make admin</button>`):''}</div>`}</div></div></div>`}).join('')}</main>`;
   S.shown='admin'}
 
 /* ---------------- full ICU summary, from admission to discharge ---------------- */
 const fmtY=ms=>ms?fmt(ms).replace(', ',' '+new Date(ms).getFullYear()+', '):'–';
 /* time on the ventilator, from the ventilator records: [from, to] */
 function ventSpans(E,end){const R=[];let on=null;for(const e of E.filter(e=>e.type==='vent').sort((a,b)=>a.t-b.t)){const x=e.evt||'Settings check';
-    if(on==null&&(['Intubation','Re-intubation','Tracheostomy'].includes(x)||(x!=='Extubation'&&/ETT|Tracheostomy/.test(e.airway||''))))on=e.t;else if(x==='Extubation'&&on!=null){R.push([on,e.t]);on=null}}
+    if(on==null&&(['Intubation','Re-intubation','Tracheostomy'].includes(x)||(x!=='Extubation'&&x!=='Decannulation'&&/ETT|Tracheostomy/.test(e.airway||''))))on=e.t;else if((x==='Extubation'||x==='Decannulation')&&on!=null){R.push([on,e.t]);on=null}}
   if(on!=null)R.push([on,null]);return R}
 /* every important event with its time, oldest first */
 function courseOf(p,E,end){const L=[],ad=(t,x)=>{if(t)L.push([t,x])},b=t=>E.filter(e=>e.type===t);
@@ -1421,12 +1455,12 @@ async function renderHandover(){
   let all;try{all=await Promise.all(act.map(async p=>[p,await store.getEntries(p.id)]))}catch(e){toast(e.message);return}
   if(S.r.v!=='handover')return;
   const blocks=all.map(([p,E])=>{const b=t=>E.filter(e=>e.type===t).sort((a,c)=>(c.t||0)-(a.t||0));
-    const v=b('vitals')[0],L=b('labs'),C=b('culture'),M=b('med').filter(m=>!m.stop),D=b('device').filter(d=>!d.removed);
+    const v=b('vitals')[0],L=b('labs'),C=b('culture'),M=b('med').filter(m=>!m.stop),D=b('device').filter(d=>!d.removed&&!isAirDev(d)),aw=ventState(E,p);
     const lab=['hb','wbc','plt','na','k','cr','urea','lac','crp','pct','inr'].map(k=>{const e=L.find(e=>e[k]!=null);return e?`${LR[k].l} <span class="${lfl(k,e[k])}">${num(e[k])}</span>`:''}).filter(Boolean).join(' · ');
     return`<div class="card"><div class="hr"><b style="font-size:16px">Bed ${esc(p.bed)} · ${esc(p.name)}</b><span class="meta">${[p.age!=null?p.age+' y':'',p.sex,p.wt?p.wt+' kg':''].filter(Boolean).map(esc).join(' · ')} · ICU day ${dayN(p.admit)}</span><span class="tags">${tags(p)}</span></div>
      <div class="row2"><div><b>Diagnosis</b>${esc(p.dx)}</div><div><b>Background</b>${esc((p.como||[]).join(', ')||'–')}${p.allergy?' · Allergy: '+esc(p.allergy):''}</div>
      <div><b>Vitals</b>${v?vitLine(v)+(v.o2?' · '+esc(v.o2):'')+' · '+fmt(v.t):'–'}</div><div><b>Labs</b>${lab||'–'}</div>
-     <div><b>Antimicrobials / infusions</b>${M.map(m=>esc(m.name)+' (D'+dayN(m.t)+')').join(', ')||'–'}</div><div><b>Lines</b>${D.map(d=>esc(d.dtype)+' (D'+dayN(d.t)+')').join(', ')||'–'}</div>
+     <div><b>Antimicrobials / infusions</b>${M.map(m=>esc(m.name)+' (D'+dayN(m.t)+')').join(', ')||'–'}</div><div><b>Lines</b>${D.map(d=>esc(d.dtype)+' (D'+dayN(d.t)+')').join(', ')||'–'}${aw.on?' · Airway: '+esc(aw.airway||'ETT')+(aw.since?' (D'+dayN(aw.since)+')':''):''}</div>
      ${(()=>{const r=b('crrt')[0];return r&&/Running|Paused/.test(r.cstat||'')?`<div><b>CRRT</b>${esc(r.cmod||'')} · Qb ${r.qb??'–'} · net ${r.pfr??'–'} mL/h · ${esc(r.cac||'')}</div>`:''})()}
      ${(()=>{const vs=ventState(E,p),r=b('vent')[0];return vs.on?`<div><b>Ventilation</b>Day ${dayN(vs.since)} · ${esc(r&&r.vmode||'')} FiO₂ ${r&&r.vfio2!=null?r.vfio2:'–'} PEEP ${r&&r.vpeep!=null?r.vpeep:'–'}${r&&r.vpplat!=null?' · Pplat '+r.vpplat:''}</div>`:''})()}
      <div><b>Microbiology</b>${C.slice(0,4).map(c=>esc(c.spec)+': '+esc(c.status)+(c.org?' – '+esc(c.org):'')).join('; ')||'–'}</div><div><b>Problems</b><span class="pre">${esc(p.problems||'–')}</span></div>
@@ -1437,6 +1471,7 @@ async function renderHandover(){
 function render(){
   if(S.me===undefined)return;
   if(!S.me){S.shown='auth';return renderAuth()}
+  if(S.me.suspended){S.shown='susp';return renderSuspended()}
   if(!S.me.approved){S.shown='pending';return renderPending()}
   const v=S.r.v;
   if(v==='p')return renderDetail();
@@ -1470,7 +1505,7 @@ function gotNots(L){const first=!S.nots;if(!L){S.nots=null;return}L=L.filter(n=>
   if(first){try{if(localStorage.getItem('nots_seen_'+S.me.uid)===null)localStorage.setItem('nots_seen_'+S.me.uid,String(L[0]?L[0].id:0))}catch(e){}}
   if(fresh.length){if(window.Android&&Android.notifyCheck)Android.notifyCheck();else toast(fresh[0].title+': '+fresh[0].body.split('\n')[0])}
   const d=document.querySelector('.bar [data-act=menu]');if(d)d.innerHTML=menuIcon()}
-const menuIcon=()=>{const n=(isAdmin()?S.users.filter(u=>!u.approved&&roleOf(u)!=='admin').length:0)+notNew();return ICON.menu+(n?`<span class="dot">${n}</span>`:'')};
+const menuIcon=()=>{const n=(isAdmin()?S.users.filter(u=>!u.approved&&!u.suspended&&roleOf(u)!=='admin').length:0)+notNew();return ICON.menu+(n?`<span class="dot">${n}</span>`:'')};
 function openNots(){const L=S.nots||[],seen=notSeen();
   const st=window.Android&&Android.notifyState?Android.notifyState():'';
   sheet('Notifications',`${st==='off'?'<div class="banner sm"><b>Notifications are turned off for Safeer ICU on this phone.</b><div style="margin-top:6px" class="acts"><button type="button" class="btn sm pr" data-act="batt">Open phone settings</button></div></div>':''}${L.length?L.map(n=>`<div class="it acts" ${S.patients.some(p=>p.id===n.pid)?`data-act="notgo" data-p="${esc(n.pid)}" style="cursor:pointer"`:''}><div class="m"><b>${esc(n.title)}</b>${n.id>seen?' <span class="chip er">New</span>':''}<div class="sm pre">${esc(n.body)}</div><div class="meta">${fmt(n.t)}</div></div></div>`).join(''):'<p class="mu">No notifications yet.</p>'}
@@ -1528,13 +1563,14 @@ document.addEventListener('click',async ev=>{
    case'batt':if(window.Android&&Android.notifySettings)Android.notifySettings();break;
    case'vaso2med':{const now=Date.now();for(const x of vasoLeft(S.E)){const d={name:x.d,cat:VASOD.test(x.d)?'Cardiovascular':'Vasopressor / inotrope',dose:x.r!=null?x.r+' '+x.u:'',route:'IV',freq:'Infusion',t:now,stop:null,ind:''};run(store.addEntry(p.id,{...d,hist:[{a:'Started',to:medStr(d),by:S.me.name,at:now}],type:'med',by:S.me.name,uid:S.me.uid,createdAt:now}))}toast('Added to Meds');break}
    case'endcons':{const u=S.users.find(x=>x.uid===b.dataset.u);if(!confirm('End this consultation?\n\n'+(u?u.name:'The consultant')+' will no longer see this patient. The notes stay.'))break;run(store.endAccess(p.id,b.dataset.u).then(()=>toast('Consultation ended')));break}
-   case'revoke':if(confirm('Remove this member’s access to patients?'))run(store.updateUser(b.dataset.u,{approved:false,role:'doctor'}));break;
+   case'revoke':if(confirm('Remove this member’s access?\n\nThey can no longer open Safeer ICU or add anything. Everything they wrote stays under their name. You can restore access at any time.'))run(store.updateUser(b.dataset.u,{approved:false,suspended:true}));break;
+   case'restore':run(store.updateUser(b.dataset.u,{approved:true,suspended:false}));toast('Access restored');break;
    case'mkadmin':if(confirm('Make this member an admin? Admins approve accounts and can delete patients.'))run(store.updateUser(b.dataset.u,{role:'admin'}));break;
    case'unadmin':run(store.updateUser(b.dataset.u,{role:'doctor'}));break;
    case'export':exportAll();break;
   }});
 function openMenu(){
-  const pend=isAdmin()?S.users.filter(u=>!u.approved&&roleOf(u)!=='admin').length:0;
+  const pend=isAdmin()?S.users.filter(u=>!u.approved&&!u.suspended&&roleOf(u)!=='admin').length:0;
   sheet('Menu',`<div class="phd" style="margin-bottom:10px"><div class="av">${esc(initials(S.me.name))}</div><div><b>${esc(S.me.name)}</b><div class="meta">${esc(S.me.email)}${S.me.grade?' · '+esc(S.me.grade):''}${isAdmin()?' · Admin':''}</div></div></div>
   <div class="menu"><button type="button" data-act="go" data-h="#/">Patients</button>${S.nots?`<button type="button" data-act="nots">Notifications ${notNew()?`<span class="chip er">${notNew()} new</span>`:''}</button>`:''}${isCons()?'':'<button type="button" data-act="go" data-h="#/handover">Handover sheet (print)</button>'}
   ${isAdmin()?`<button type="button" data-act="go" data-h="#/admin">Team members ${pend?`<span class="chip wa">${pend} waiting</span>`:''}</button>`:''}
