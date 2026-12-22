@@ -1599,8 +1599,13 @@ function openMenu(){
   ${isAdmin()?`<button type="button" data-act="go" data-h="#/admin">Team members ${pend?`<span class="chip wa">${pend} waiting</span>`:''}</button>`:''}
   ${isAdmin()||store.mode==='demo'?'<button type="button" data-act="export">Back up all data</button>':''}${isAdmin()?'<button type="button" data-act="import">Restore from backup</button>':''}
   ${!window.Android&&store.webPushOn&&!(typeof Notification!=='undefined'&&Notification.permission==='granted')?'<button type="button" data-act="webpush">Turn on notifications on this phone</button>':''}${window.Android?'<button type="button" data-act="chkupd">Check for updates</button>':''}<button type="button" data-act="signout" style="color:var(--er)">Sign out</button></div>
-  <p class="meta" style="margin-top:14px">${store.mode==='demo'?'Patients are saved on this phone only. Back up regularly.':'Connected to the team server – changes sync live.'}<br>${window.Android&&Android.version?'Version 1.2.'+Android.version()+' · ':''}Developed by Dr. Ismail Hassan</p>`);
-}
+  <p class="meta" style="margin-top:14px">${store.mode==='demo'?'Patients are saved on this phone only. Back up regularly.':'Connected to the team server – changes sync live.'}<br>${window.Android&&Android.version?'Version 1.2.'+Android.version()+' · ':`<span id="webver">${webVer()?'Version 1.2.'+webVer()+' · ':''}</span>`}Developed by Dr. Ismail Hassan</p>`);
+  if(!window.Android)webVerLoad()}
+/* the web link always serves the team version, which is the latest approved release on GitHub */
+function webVer(){try{return(JSON.parse(localStorage.getItem('safeer_webver')||'null')||{}).n||0}catch(e){return 0}}
+async function webVerLoad(){try{const o=JSON.parse(localStorage.getItem('safeer_webver')||'null');if(o&&Date.now()-o.at<36e5)return;
+  const r=await fetch(RELS[0],{cache:'no-store'});if(!r.ok)return;const n=+((String((await r.json()).tag_name).match(/^build-(\d+)$/)||[])[1])||0;if(!n)return;
+  localStorage.setItem('safeer_webver',JSON.stringify({n,at:Date.now()}));const el=document.getElementById('webver');if(el)el.textContent='Version 1.2.'+n+' · '}catch(e){}}
 async function exportAll(){closeSheet();toast('Preparing backup…');
   try{const photos={};
     const patients=await Promise.all(S.patients.map(async p=>{const entries=await store.getEntries(p.id);
