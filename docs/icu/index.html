@@ -819,9 +819,13 @@ const FH=['Feeding','Analgesia','Sedation target','Thromboprophylaxis','Head of 
 const CKF=[['t','Time','dt',{req:1}],['done','Done today (FAST HUGS BID)','c',{o:FH}],['note','Comment','t',{w:1}]];
 /* intensivist's ground round: morning or evening, by system, with the plan */
 const RNF=[['t','Date & time','dt',{req:1}],['shift','Round','r',{o:['Morning','Evening']}],
+ ['events','Overnight / interval events','a',{w:1,rows:2,ph:'e.g. Desaturated at 2 AM, FiO₂ up to 60%. One new fever spike.'}],
  ['h','By system'],['neuro','Neuro / sedation / analgesia','a',{w:1,rows:2}],['cvs','Cardiovascular','a',{w:1,rows:2}],['resp','Respiratory / ventilator','a',{w:1,rows:2}],['renal','Renal / fluids / electrolytes','a',{w:1,rows:2}],['gi','GI / nutrition','a',{w:1,rows:2}],['inf','Infection / antimicrobials','a',{w:1,rows:2}],['heme','Haematology / lines / prophylaxis','a',{w:1,rows:2}],
- ['h','Plan'],['plan','Plan','a',{req:1,w:1,rows:4}]];
-const RNS=RNF.filter(f=>f[2]==='a'&&f[0]!=='plan');
+ ['h','Plan'],['plan','Plan – one item per line','a',{req:1,w:1,rows:5,ph:'Wean noradrenaline\nSBT in the morning\nRepeat cultures'}]];
+const RNS=RNF.filter(f=>f[2]==='a'&&f[0]!=='plan'),RNCOPY=RNS.map(f=>f[0]).filter(k=>k!=='events').concat('plan');
+/* plan lines become a checklist; ticks are stored as {x: item text, by, at} */
+const planItems=e=>String(e.plan||'').split('\n').map(s=>s.replace(/^\s*(?:[-•*]|\d+[.)])\s*/,'').trim()).filter(Boolean);
+const planTick=(e,x)=>(e.planDone||[]).find(d=>d.x===x);
 const T={round:{f:RNF,n:'round'},vitals:{f:VF,n:'vital signs'},labs:{f:LF,n:'lab results'},culture:{f:CF,n:'culture'},med:{f:MF,n:'medication'},crrt:{f:RF,n:'CRRT record'},device:{f:DF,n:'line / device'},fluid:{f:FF,n:'fluid balance'},photo:{f:PHF,n:'photo'},sofa:{f:SF,n:'SOFA score'},apache:{f:AF,n:'APACHE III'},note:{f:NF,n:'note'},vent:{f:VTF,n:'ventilator record'},check:{f:CKF,n:'daily checklist'},calc:{f:[],n:'calculator result'},apache2:{f:A2F,n:'APACHE II'}};
 const TABS=[['sum','Summary'],['round','Rounds'],['score','Scores'],['vitals','Vitals'],['vent','Ventilator'],['labs','Labs'],['culture','Cultures'],['med','Meds'],['crrt','CRRT'],['device','Lines'],['fluid','Fluids'],['photo','Photos'],['note','Notes']];
 $('#drugs').innerHTML=DRUGS.map(d=>`<option value="${d}">`).join('');
@@ -973,6 +977,7 @@ function entryForm(type,e){
   const photo=type==='photo'&&!e;
   const sf=sheet((e?'Edit ':'Add ')+n,
     (LIVE[type]?'<div id="live"></div>':'')+(pre?'<div class="banner sm">Filled in from the data recorded'+(type==='apache2'?' in the first 24 hours after admission':' in the last 24 hours')+'. Check every value and correct it before saving.</div>':'')+(copied?`<div class="banner sm">Settings copied from the last ${type==='vent'?'ventilator':'CRRT'} record. Check them before saving.</div>`:'')+
+    (!e&&type==='round'&&last.id?`<button type="button" class="btn sm full" id="rcopy" style="margin-bottom:12px">Copy from previous round (${esc(last.shift||'')} ${fmt(last.t)})</button>`:'')+
     (!e&&last.id&&type==='vitals'?'<div class="meta" style="margin-bottom:10px">Grey numbers show the last reading. Tap − or + to start from it.</div>':'')+
     (photo?'<div class="f w" style="margin-bottom:12px"><span>Photos *</span><div class="btns" style="display:flex;gap:8px"><label class="btn pr" style="position:relative;flex:1">📷 Take photo<input type="file" name="cam" data-ph accept="image/*" capture="environment" aria-label="Take photo" style="position:absolute;inset:0;opacity:0"></label><label class="btn" style="position:relative;flex:1">🖼 From gallery<input type="file" name="files" data-ph accept="image/*" multiple aria-label="Choose from gallery" style="position:absolute;inset:0;opacity:0"></label></div><div class="pv"></div><p class="meta phn" style="margin:6px 0 0"></p></div>':'')+
     `<div class="fg">${fields.map(x=>fieldHTML(x,val,last)).join('')}</div>${e?`<p class="meta" style="margin-top:14px">Recorded by ${esc(e.by)} · ${fmt(e.createdAt)}${e.editedBy?` · edited by ${esc(e.editedBy)} ${fmt(e.editedAt)}`:''}</p>`:''}`,
@@ -999,6 +1004,8 @@ function entryForm(type,e){
     if(e)run(store.updateEntry(S.pid,e.id,{...d,editedBy:S.me.name,editedAt:Date.now()}));
     else run(store.addEntry(S.pid,{...d,type,by:S.me.name,uid:S.me.uid,createdAt:Date.now()}));
     toast('Saved')}});
+  {const cb=sf.querySelector&&sf.querySelector('#rcopy');if(cb)cb.onclick=()=>{for(const k of RNCOPY){const el=sf.elements[k];if(el)el.value=last[k]||''}
+    cb.disabled=true;cb.textContent='Copied from the previous round. Overnight events and ticks start empty; change what is new.'}}
   if(LIVE[type]){const up=()=>{const l=$('#live');if(l)l.innerHTML=LIVE[type](readForm(sf,fields),P());
     if(type==='apache2'){const m=apache2(readForm(sf,fields)).miss.map(x=>AP2FLD[x]);Object.values(AP2FLD).forEach(k=>{const i=sf.elements[k];if(!i)return;const z=m.includes(k);i.style.borderColor=z?'var(--er)':'';i.placeholder=z?'Needed':''})}};sf.addEventListener('input',up);sf.addEventListener('change',up);sf.addEventListener('click',()=>setTimeout(up,0));up()}}
 /* photo zoom like the phone gallery: two fingers zoom around the point between them, one finger moves, double-tap zooms in / resets */
@@ -1376,7 +1383,8 @@ function roundTab(p){const Rr=by('round');if(!Rr.length)return emptyTab('round',
   return Rr.map(e=>{const s=RNS.filter(([k])=>e[k]&&String(e[k]).trim());
     return`<div class="card"><div class="ch"><span class="chip ${e.shift==='Evening'?'in':'pr'}">${esc(e.shift||'Round')} round</span><span class="meta">${fmt(e.t)}</span></div>
      ${s.map(([k,l])=>`<div style="margin-bottom:8px"><div class="meta">${esc(l)}</div><div class="pre">${esc(e[k])}</div></div>`).join('')}
-     <div class="banner" style="margin:4px 0 0;background:var(--prs);color:var(--tx)"><b>Plan</b><div class="pre">${esc(e.plan||'')}</div></div>
+     <div class="banner" style="margin:4px 0 0;background:var(--prs);color:var(--tx)"><div style="display:flex;justify-content:space-between"><b>Plan</b><span class="meta">${(()=>{const I=planItems(e),n=I.filter(x=>planTick(e,x)).length;return I.length?n+' of '+I.length+' done':''})()}</span></div>
+      ${planItems(e).map(x=>{const d=planTick(e,x);return`<label style="display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--ol)"><input type="checkbox" data-act="rtick" data-id="${e.id}" data-x="${esc(x)}" ${d?'checked':''} ${isCons()||P().status!=='active'?'disabled':''} style="width:20px;height:20px;margin-top:1px;flex:none"><span><span style="${d?'text-decoration:line-through;color:var(--mu)':''}">${esc(x)}</span>${d?`<span class="meta" style="display:block">Done · ${esc(d.by||'')} · ${fmt(d.at)}</span>`:''}</span></label>`}).join('')}</div>
      <div class="meta" style="margin-top:8px">${esc(e.by||'')}${e.editedBy?' · edited by '+esc(e.editedBy):''}</div>${eBtns(e)}</div>`}).join('')}
 
 function renderAdmin(){
@@ -1564,6 +1572,8 @@ document.addEventListener('click',async ev=>{
    case'vaso2med':{const now=Date.now();for(const x of vasoLeft(S.E)){const d={name:x.d,cat:VASOD.test(x.d)?'Cardiovascular':'Vasopressor / inotrope',dose:x.r!=null?x.r+' '+x.u:'',route:'IV',freq:'Infusion',t:now,stop:null,ind:''};run(store.addEntry(p.id,{...d,hist:[{a:'Started',to:medStr(d),by:S.me.name,at:now}],type:'med',by:S.me.name,uid:S.me.uid,createdAt:now}))}toast('Added to Meds');break}
    case'endcons':{const u=S.users.find(x=>x.uid===b.dataset.u);if(!confirm('End this consultation?\n\n'+(u?u.name:'The consultant')+' will no longer see this patient. The notes stay.'))break;run(store.endAccess(p.id,b.dataset.u).then(()=>toast('Consultation ended')));break}
    case'revoke':if(confirm('Remove this member’s access?\n\nThey can no longer open Safeer ICU or add anything. Everything they wrote stays under their name. You can restore access at any time.'))run(store.updateUser(b.dataset.u,{approved:false,suspended:true}));break;
+   case'rtick':{const e=E(b.dataset.id),x=b.dataset.x;if(!e||!x)break;const D=(e.planDone||[]).filter(d=>planItems(e).includes(d.x)),has=D.some(d=>d.x===x);
+     run(store.updateEntry(S.pid,e.id,{planDone:has?D.filter(d=>d.x!==x):[...D,{x,by:S.me.name,at:Date.now()}]}));break}
    case'restore':run(store.updateUser(b.dataset.u,{approved:true,suspended:false}));toast('Access restored');break;
    case'mkadmin':if(confirm('Make this member an admin? Admins approve accounts and can delete patients.'))run(store.updateUser(b.dataset.u,{role:'admin'}));break;
    case'unadmin':run(store.updateUser(b.dataset.u,{role:'doctor'}));break;
