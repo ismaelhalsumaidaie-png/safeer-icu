@@ -11,6 +11,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 
+import com.google.firebase.messaging.FirebaseMessaging;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -23,9 +25,10 @@ import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 
 /**
- * Phone notifications without any outside push service. The phone holds one random code; the team server
+ * Phone notifications. The phone holds one random code; the team server
  * answers "anything new for this phone?" (poll_device in supabase/notifications.sql) and gives each message once.
- * Asked at once while the app is running, and by Android about every 15 minutes while it is closed.
+ * Asked at once while the app is running, when Google wakes the phone (PushService: a signal without patient
+ * information), and as a fallback by Android about every 15 minutes.
  */
 final class Notify {
     private static final String CHANNEL = "icu_events";
@@ -60,6 +63,7 @@ final class Notify {
                     .setPersisted(true)
                     .build());
         }
+        askToken(c);
     }
 
     static void stop(Context c) {
@@ -81,10 +85,40 @@ final class Notify {
         if (!p.getBoolean("on", false)) return;
         // Without permission the message would be lost: leave it on the server until notifications are allowed.
         if (!c.getSystemService(NotificationManager.class).areNotificationsEnabled()) return;
-        HttpURLConnection h = null;
         try {
-            String key = p.getString("key", "");
-            h = (HttpURLConnection) new URL(p.getString("url", "") + "/rest/v1/rpc/poll_device").openConnection();
+            String r = call(c, "poll_device", new JSONObject().put("code", code(c)));
+            if (r == null) return;
+            JSONArray a = new JSONArray(r);
+            for (int i = a.length() - 1; i >= 0; i--) show(c, a.getJSONObject(i));   // oldest first
+        } catch (Exception ignored) {
+            // no network: the next check asks again
+        }
+    }
+
+    /** Tells the team server where Google can wake this phone. Call off the main thread. */
+    static void sendToken(Context c, String token) {
+        if (token == null || !prefs(c).getBoolean("on", false)) return;
+        try {
+            call(c, "set_push_token", new JSONObject().put("code", code(c)).put("token", token));
+        } catch (Exception ignored) {
+            // sent again when the app is next opened
+        }
+    }
+
+    private static void askToken(Context c) {
+        try {
+            FirebaseMessaging.getInstance().getToken().addOnSuccessListener(t -> new Thread(() -> sendToken(c, t)).start());
+        } catch (Exception ignored) {
+            // built without the Firebase file, or no Google services: the 15-minute check still works
+        }
+    }
+
+    /** One call to the team server; the answer, or null when it refused. */
+    private static String call(Context c, String name, JSONObject body) throws Exception {
+        SharedPreferences p = prefs(c);
+        String key = p.getString("key", "");
+        HttpURLConnection h = (HttpURLConnection) new URL(p.getString("url", "") + "/rest/v1/rpc/" + name).openConnection();
+        try {
             h.setConnectTimeout(15000);
             h.setReadTimeout(15000);
             h.setRequestMethod("POST");
@@ -93,20 +127,17 @@ final class Notify {
             h.setRequestProperty("apikey", key);
             h.setRequestProperty("Authorization", "Bearer " + key);
             try (OutputStream o = h.getOutputStream()) {
-                o.write(new JSONObject().put("code", code(c)).toString().getBytes(StandardCharsets.UTF_8));
+                o.write(body.toString().getBytes(StandardCharsets.UTF_8));
             }
-            if (h.getResponseCode() != 200) return;
+            if (h.getResponseCode() != 200) return null;
             ByteArrayOutputStream buf = new ByteArrayOutputStream();
             try (InputStream in = h.getInputStream()) {
                 byte[] b = new byte[4096];
                 for (int n; (n = in.read(b)) > 0; ) buf.write(b, 0, n);
             }
-            JSONArray a = new JSONArray(new String(buf.toByteArray(), StandardCharsets.UTF_8));
-            for (int i = a.length() - 1; i >= 0; i--) show(c, a.getJSONObject(i));   // oldest first
-        } catch (Exception ignored) {
-            // no network: the next check asks again
+            return new String(buf.toByteArray(), StandardCharsets.UTF_8);
         } finally {
-            if (h != null) h.disconnect();
+            h.disconnect();
         }
     }
 
