@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "477410785160",
+    "project_id": "safeer-icu",
+    "storage_bucket": "safeer-icu.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:477410785160:android:575bc8ebf252e4c54bac3d",
+        "android_client_info": {
+          "package_name": "com.ismaelhasan.icufollowup"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDKARU2c2YUBIaT1FSDFdgZSnWJUNYKHYM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:477410785160:android:e06f22fd50f4a2684bac3d",
+        "android_client_info": {
+          "package_name": "com.ismailhassan.icufollowup"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDKARU2c2YUBIaT1FSDFdgZSnWJUNYKHYM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
