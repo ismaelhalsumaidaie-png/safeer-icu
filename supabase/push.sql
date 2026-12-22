@@ -13,7 +13,7 @@ end $$;
 -- the phone gives its Firebase address; the phone's own random code proves which phone it is
 create or replace function public.set_push_token(code text, token text) returns void language plpgsql security definer set search_path = public as $$
 begin
-  if token is null or length(token) not between 20 and 4096 then return; end if;
+  if token is null or length(token) not between 20 and 4096 or not exists (select 1 from devices where code_hash = code_fp(code)) then return; end if;
   update devices set push_token = null where push_token = token and code_hash <> code_fp(code);
   update devices set push_token = token where code_hash = code_fp(code);
 end $$;
