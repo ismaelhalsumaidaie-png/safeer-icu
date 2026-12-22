@@ -176,6 +176,9 @@ public class MainActivity extends Activity {
                         NotificationChannel ch = new NotificationChannel("approvals", "Account approvals", NotificationManager.IMPORTANCE_HIGH);
                         ch.setDescription("New colleagues waiting for approval");
                         ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(ch);
+                        NotificationChannel team = new NotificationChannel("team", "Patient updates", NotificationManager.IMPORTANCE_HIGH);
+                        team.setDescription("Admissions, discharges, deaths and consultations");
+                        ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(team);
                     }
                     if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
                         requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 77);

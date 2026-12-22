@@ -724,6 +724,9 @@ const DEV=['Endotracheal tube','Tracheostomy','Central venous catheter','Arteria
 const DF=[['dtype','Device','r',{o:DEV}],['site','Site / size','t',{qp:['R IJV','L IJV','R subclavian','L subclavian','R femoral','L femoral','R radial','L radial','Oral ETT 7.5','Oral ETT 8.0','Foley 16 Fr']}],['t','Inserted','dt',{req:1}],['removed','Removed','dt'],['ins','Inserted by','t'],['note','Comment','t',{w:1}]];
 const FIN=[['iv','IV fluids'],['ent','Enteral / oral'],['bld','Blood products'],['drug','Drug infusions']],FOUT=[['urine','Urine'],['drain','Drains'],['ngo','NG / vomit'],['stool','Stool'],['uf','CRRT / dialysis UF'],['oout','Other']];
 const FF=[['t','Period ending','dt',{req:1}],['per','Period','r',{o:['24 h','12 h shift','8 h shift','Other']}],['h','Intake (mL)'],...FIN.map(([k,l])=>[k,l,'n',{st:50}]),['h','Output (mL)'],...FOUT.map(([k,l])=>[k,l,'n',{st:50}])];
+/* a consultation note can name the consultant asked; everyone in the team is notified */
+function noteFields(){const cons=[...new Set((S.users||[]).filter(u=>(u.approved||u.role==='admin')&&/consultant/i.test(u.grade||'')&&u.uid!==(S.me&&S.me.uid)).map(u=>u.name).filter(Boolean))];
+  return cons.length?[...NF,['to','Consultant asked (for a consultation)','r',{o:cons}]]:NF}
 const NF=[['t','Time','dt',{req:1}],['kind','Type','r',{o:['Progress note','Event','Procedure','Consultation','Handover','Family meeting']}],['text','Note','a',{req:1,w:1,rows:8,soap:1,app:NOTEQ}]];
 const RF=[['t','Time','dt',{req:1}],
  ['h','Therapy'],['cmod','Modality','r',{o:['CVVH','CVVHD','CVVHDF','SCUF','SLED','IHD','TPE']}],['cset','Filter / set','r',{o:['M60','M100','M150','HF1000','HF1400','TPE 2000','Other']}],['cacc','Vascular access','t',{qp:['R IJV','L IJV','R femoral','L femoral','R subclavian']}],
@@ -735,7 +738,7 @@ const PHC=['X-ray','CT / MRI','ECG','Echo / US','Lab report','Culture report','W
 const PHF=[['t','Date','dt',{req:1}],['cat','Type','r',{o:PHC}],['cap','Caption','t',{w:1,ph:'e.g. CXR – bilateral infiltrates'}]];
 const FH=['Feeding','Analgesia','Sedation target','Thromboprophylaxis','Head of bed 30°','Ulcer prophylaxis','Glucose control','Spontaneous breathing trial','Bowel care','Lines & catheters reviewed','Antibiotics de-escalated'];
 const CKF=[['t','Time','dt',{req:1}],['done','Done today (FAST HUGS BID)','c',{o:FH}],['note','Comment','t',{w:1}]];
-const T={vitals:{f:VF,n:'vital signs'},labs:{f:LF,n:'lab results'},culture:{f:CF,n:'culture'},med:{f:MF,n:'medication'},crrt:{f:RF,n:'CRRT record'},device:{f:DF,n:'line / device'},fluid:{f:FF,n:'fluid balance'},photo:{f:PHF,n:'photo'},sofa:{f:SF,n:'SOFA score'},apache:{f:AF,n:'APACHE III'},note:{f:NF,n:'note'},vent:{f:VTF,n:'ventilator record'},check:{f:CKF,n:'daily checklist'},calc:{f:[],n:'calculator result'},apache2:{f:A2F,n:'APACHE II'}};
+const T={vitals:{f:VF,n:'vital signs'},labs:{f:LF,n:'lab results'},culture:{f:CF,n:'culture'},med:{f:MF,n:'medication'},crrt:{f:RF,n:'CRRT record'},device:{f:DF,n:'line / device'},fluid:{f:FF,n:'fluid balance'},photo:{f:PHF,n:'photo'},sofa:{f:SF,n:'SOFA score'},apache:{f:AF,n:'APACHE III'},note:{get f(){return noteFields()},n:'note'},vent:{f:VTF,n:'ventilator record'},check:{f:CKF,n:'daily checklist'},calc:{f:[],n:'calculator result'},apache2:{f:A2F,n:'APACHE II'}};
 const TABS=[['sum','Summary'],['score','Scores'],['vitals','Vitals'],['vent','Ventilator'],['labs','Labs'],['culture','Cultures'],['med','Meds'],['crrt','CRRT'],['device','Lines'],['fluid','Fluids'],['photo','Photos'],['note','Notes']];
 $('#drugs').innerHTML=DRUGS.map(d=>`<option value="${d}">`).join('');
 
@@ -1355,10 +1358,10 @@ async function checkUpdate(force){
   catch(e){$('#app').innerHTML=`<div class="wrap"><div class="card err">Could not reach the team server (${esc(e.message)}). Check the internet connection and reload.</div></div>`;return}
   window.onPushToken=tok=>{if(store.registerPush&&tok)store.registerPush(tok).catch(()=>{})};
   store.onAuth(u=>{S.me=u;
-    if(u&&u.role==='admin'&&store.mode==='cloud'&&window.Android&&Android.enablePush)try{Android.enablePush()}catch(e){}
+    if(u&&(u.approved||u.role==='admin')&&store.mode==='cloud'&&window.Android&&Android.enablePush)try{Android.enablePush()}catch(e){}
     if(u&&u.approved){
       if(!S.unP)S.unP=store.watchPatients(ps=>{S.patients=ps;syncSum();setTimeout(autoApacheAll,3000);setTimeout(purgePhotos,4000);if(S.shown==='list')updList();else if(S.shown!=='handover')render()},e=>toast(e.message));
-      if(u.role==='admin'&&!S.unU)S.unU=store.watchUsers(us=>{S.users=us;if(S.shown==='admin'||S.shown==='list'){S.shown=S.shown==='list'?null:S.shown;render()}})}
+      if((u.role==='admin'||store.mode==='cloud')&&!S.unU)S.unU=store.watchUsers(us=>{S.users=us;if(S.shown==='admin'||S.shown==='list'){S.shown=S.shown==='list'?null:S.shown;render()}})}
     else{closeSheet();stopAll()}
     S.shown=null;onRoute();recoverPhoto()});
   addEventListener('hashchange',onRoute);
