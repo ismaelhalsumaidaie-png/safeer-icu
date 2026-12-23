@@ -205,7 +205,7 @@ table.t{border-collapse:collapse;font-size:13px;min-width:100%;font-variant-nume
 .rnd[open]>summary{padding-bottom:10px;border-bottom:1px solid var(--ol);margin-bottom:6px}
 .rnd .rs{margin-top:10px}.rnd .rh{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mu);margin-bottom:6px}
 .rnd .rg{display:grid;grid-template-columns:minmax(92px,32%) 1fr;gap:6px 12px}.rnd .rl{font-size:13px;color:var(--mu)}
-.rnd .rt{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--ol)}.rnd .rt input{width:20px;height:20px;margin-top:1px;flex:none}
+.rnd-s{background:var(--s2);border-radius:10px;padding:10px 12px}.rnd .rt{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--ol)}.rnd .rt input{width:20px;height:20px;margin-top:1px;flex:none}
 </style></head><body>
 <div id="app"><div class="empty" style="padding-top:40vh">Loading…</div></div>
 <div id="sheet" class="sheet hide"></div>
@@ -834,14 +834,14 @@ const FH=['Feeding','Analgesia','Sedation target','Thromboprophylaxis','Head of 
 const CKF=[['t','Time','dt',{req:1}],['done','Done today (FAST HUGS BID)','c',{o:FH}],['note','Comment','t',{w:1}]];
 /* a round has two parts: the resident's full round (this form) and the intensivist's short review on top of it (RVF) */
 const RNF=[['t','Date & time','dt',{req:1}],['shift','Round','r',{o:['Morning','Evening']}],
- ['h','Vitals and ventilator'],['vit','Vital signs','a',{w:1,rows:2,ph:'e.g. HR 96, BP 110/60 (MAP 77), RR 18, SpO₂ 95%, T 37.8, GCS 10T'}],['vset','Ventilator settings','a',{w:1,rows:2,ph:'e.g. VC-AC, FiO₂ 40%, PEEP 8, VT 450, RR 16'}],
- ['h','By system'],['neuro','Neuro / sedation','a',{w:1,rows:2}],['cvs','Cardiovascular','a',{w:1,rows:2}],['resp','Respiratory','a',{w:1,rows:2}],['renal','Renal / fluids','a',{w:1,rows:2}],['gi','GI / nutrition','a',{w:1,rows:2}],['inf','Infection','a',{w:1,rows:2}],['heme','Haematology / lines / prophylaxis','a',{w:1,rows:2}],
- ['h','Labs'],['klabs','Key labs','a',{w:1,rows:2,ph:'e.g. Hb 9.1, WBC 14, Cr 1.8, K 4.2, lactate 2.1'}],
+ ['h','By system – your assessment and plan'],['neuro','Neuro / sedation','a',{w:1,rows:2}],['cvs','Cardiovascular','a',{w:1,rows:2}],['resp','Respiratory','a',{w:1,rows:2}],['renal','Renal / fluids','a',{w:1,rows:2}],['gi','GI / nutrition','a',{w:1,rows:2}],['inf','Infection','a',{w:1,rows:2,ph:'Source, response to treatment, what to change'}],['heme','Haematology / lines / prophylaxis','a',{w:1,rows:2}],
  ['h','To-do'],['plan','To-do list – one item per line','a',{req:1,w:1,rows:5,ph:'Wean noradrenaline\nSBT in the morning\nRepeat cultures'}]];
-/* how a round reads, section by section; 'events' only shows on rounds written before it was removed */
-const RNL=Object.fromEntries(RNF.filter(f=>f[2]==='a').map(f=>[f[0],f[1]]));RNL.events='Overnight events';
-const RSEC=[['Vitals and ventilator',['events','vit','vset']],['By system',['neuro','cvs','resp','renal','gi','inf','heme']],['Labs',['klabs']]];
-const RNS=RNF.filter(f=>f[2]==='a'&&f[0]!=='plan'),RNCOPY=RSEC[1][1].concat('plan');
+/* how a round reads. Numbers are not typed: they are taken from the record when the round is saved (e.snap).
+   'events', 'vit', 'vset' and 'klabs' only show on rounds written before that. */
+const RNL={events:'Overnight events',vit:'Vital signs',vset:'Ventilator settings',klabs:'Key labs',...Object.fromEntries(RNF.filter(f=>f[2]==='a').map(f=>[f[0],f[1]]))};
+const SNL=[['vit','Vital signs'],['tmax','Tmax 24 h'],['vset','Ventilator'],['klabs','Key labs'],['abx','Antimicrobials'],['cult','Cultures']];
+const RSEC=[['Recorded in the round',['events','vit','vset','klabs']],['By system',['neuro','cvs','resp','renal','gi','inf','heme']]];
+const RNCOPY=RSEC[1][1].concat('plan');
 const RVF=[['assess','Overall, since the last round','r',{o:['Better','Same','Worse']}],
  ['dec','Decisions','a',{w:1,rows:3,ph:'e.g. Start SBT; de-escalate to ceftriaxone; remove the femoral line'}],
  ['goals','Goals of care and targets','a',{w:1,rows:2,ph:'e.g. MAP > 65; negative balance 500 mL; SpO₂ 92–96%'}],
@@ -850,14 +850,18 @@ const RVF=[['assess','Overall, since the last round','r',{o:['Better','Same','Wo
 const isIntens=()=>!isCons()&&(isAdmin()||/^(Specialist|Consultant)$/.test(S.me.grade||''));
 const AGREE=RVF[3][3].o[0];
 /* starting values for a new round: current ventilator settings and the last 24 hours' key labs */
-function roundPrefill(){const o={},p=P(),vs=ventState(S.E,p),v=by('vent').find(x=>x.vmode||x.vfio2!=null||x.vpeep!=null);
+function roundSnap(){const o={},p=P(),vs=ventState(S.E,p),v=by('vent').find(x=>x.vmode||x.vfio2!=null||x.vpeep!=null);
   const V=by('vitals').find(x=>Date.now()-x.t<12*36e5),h=x=>x!=null&&x!=='';
   if(V)o.vit=[h(V.hr)?'HR '+V.hr:'',h(V.sbp)&&h(V.dbp)?'BP '+V.sbp+'/'+V.dbp+(h(V.map)?' (MAP '+V.map+')':''):'',h(V.rr)?'RR '+V.rr:'',h(V.spo2)?'SpO₂ '+V.spo2+'%':'',h(V.temp)?'T '+V.temp:'',h(V.gcs)?'GCS '+V.gcs:'',h(V.uo)?'UO '+V.uo+' mL':''].filter(Boolean).join(', ');
   if(vs.on&&v)o.vset=[v.vmode,v.vfio2!=null&&v.vfio2!==''?'FiO₂ '+v.vfio2+'%':'',v.vpeep!=null&&v.vpeep!==''?'PEEP '+v.vpeep:'',v.vvt!=null&&v.vvt!==''?'VT '+v.vvt:'',v.vrr!=null&&v.vrr!==''?'RR '+v.vrr:''].filter(Boolean).join(', ');
   const L=by('labs').filter(x=>Date.now()-x.t<864e5),nm={};LABS.forEach(([,a])=>a.forEach(([k,l])=>nm[k]=l));
   const K=['hb','wbc','plt','na','k','urea','cr','ph','pco2','hco3','lac','crp','pct','inr'],out=[];
   for(const k of K){const x=L.find(e=>e[k]!=null&&e[k]!=='');if(x)out.push(nm[k]+' '+x[k])}
-  if(out.length)o.klabs=out.join(', ');return o}
+  if(out.length)o.klabs=out.join(', ');
+  const T=by('vitals').filter(x=>Date.now()-x.t<864e5&&h(x.temp)).map(x=>+x.temp);if(T.length)o.tmax=Math.max(...T)+' °C';
+  const A=by('med').filter(m=>!m.stop&&medGrp(m)==='Antibiotics');if(A.length)o.abx=A.map(m=>[m.name,m.dose,m.freq].filter(Boolean).join(' ')+' · day '+dayN(m.t)).join('\n');
+  const C=by('culture').filter(c=>Date.now()-c.t<7*864e5);if(C.length)o.cult=C.map(c=>[fmtD(c.t),c.spec,c.site,c.status==='Positive'&&c.org?c.org:c.status,(c.res||[]).join(' ')].filter(Boolean).join(' · ')).join('\n');
+  return o}
 /* plan lines become a checklist; ticks are stored as {x: item text, by, at} */
 const planItems=e=>String(e.plan||'').split('\n').map(s=>s.replace(/^\s*(?:[-•*]|\d+[.)])\s*/,'').trim()).filter(Boolean);
 const planTick=(e,x)=>(e.planDone||[]).find(d=>d.x===x);
@@ -1009,12 +1013,12 @@ function entryForm(type,e){
   const val=e?{...e}:{t:Date.now(),status:'Pending',cat:type==='photo'?'X-ray':'Antibiotic',route:'IV',per:'24 h',kind:isCons()?'Consultation':'Progress note',shift:new Date().getHours()<14?'Morning':'Evening',spec:'Blood',cstat:'Running',cac:'None',fstart:Date.now()};
   if(!e&&type==='crrt'&&last.id){['cmod','cset','cacc','qb','pbp','rpre','rpost','qd','pfr','cac','chep','ccal','fstart'].forEach(k=>{if(last[k]!=null&&last[k]!=='')val[k]=last[k]});copied=true}
   if(!e&&type==='vitals'&&last.o2){val.o2=last.o2}
-  if(!e&&type==='round')Object.assign(val,roundPrefill());
   if(!e&&type==='vent'){val.evt='Settings check';if(last.id){KEEPV.forEach(k=>{if(last[k]!=null&&last[k]!=='')val[k]=last[k]});copied=true}}
   const pre=!e&&(type==='sofa'||type==='apache2');if(pre)Object.assign(val,type==='sofa'?sofaPrefill():ap2Prefill(P()));
   const photo=type==='photo'&&!e;
   const sf=sheet((e?'Edit ':'Add ')+n,
     (LIVE[type]?'<div id="live"></div>':'')+(pre?'<div class="banner sm">Filled in from the data recorded'+(type==='apache2'?' in the first 24 hours after admission':' in the last 24 hours')+'. Check every value and correct it before saving.</div>':'')+(copied?`<div class="banner sm">Settings copied from the last ${type==='vent'?'ventilator':'CRRT'} record. Check them before saving.</div>`:'')+
+    (type==='round'?snapBox(e?e.snap:roundSnap(),e?'Taken from the record when this round was saved.':'Taken from the record and saved with the round. To change a number, update the Vitals, Ventilator, Labs, Cultures or Meds tab.'):'')+
     (!e&&type==='round'&&last.id?`<button type="button" class="btn sm full" id="rcopy" style="margin-bottom:12px">Copy from previous round (${esc(last.shift||'')} ${fmt(last.t)})</button>`:'')+
     (!e&&last.id&&type==='vitals'?'<div class="meta" style="margin-bottom:10px">Grey numbers show the last reading. Tap − or + to start from it.</div>':'')+
     (photo?'<div class="f w" style="margin-bottom:12px"><span>Photos *</span><div class="btns" style="display:flex;gap:8px"><label class="btn pr" style="position:relative;flex:1">📷 Take photo<input type="file" name="cam" data-ph accept="image/*" capture="environment" aria-label="Take photo" style="position:absolute;inset:0;opacity:0"></label><label class="btn" style="position:relative;flex:1">🖼 From gallery<input type="file" name="files" data-ph accept="image/*" multiple aria-label="Choose from gallery" style="position:absolute;inset:0;opacity:0"></label></div><div class="pv"></div><p class="meta phn" style="margin:6px 0 0"></p></div>':'')+
@@ -1040,11 +1044,11 @@ function entryForm(type,e){
         run(store.addEntry(S.pid,{...d,type,phid,thumb,by:S.me.name,uid:S.me.uid,createdAt:Date.now()}))}
       toast('Saved');return}
     if(e)run(store.updateEntry(S.pid,e.id,{...d,editedBy:S.me.name,editedAt:Date.now()}));
-    else run(store.addEntry(S.pid,{...d,type,by:S.me.name,...(type==='round'?{byRole:specOf(S.me)||S.me.grade||''}:{}),uid:S.me.uid,createdAt:Date.now()}));
+    else run(store.addEntry(S.pid,{...d,type,by:S.me.name,...(type==='round'?{byRole:specOf(S.me)||S.me.grade||'',snap:roundSnap()}:{}),uid:S.me.uid,createdAt:Date.now()}));
     toast('Saved')}});
   if(type==='med'&&e&&!MGRP.includes(e.grp)){const r=sf.querySelector(`input[name="grp"][value="${medGrp(e)}"]`);if(r)r.checked=true}
   {const cb=sf.querySelector&&sf.querySelector('#rcopy');if(cb)cb.onclick=()=>{for(const k of RNCOPY){const el=sf.elements[k];if(el)el.value=last[k]||''}
-    cb.disabled=true;cb.textContent='Systems and to-do list copied from the previous round. Vitals, ventilator and labs are today’s; ticks start empty. Change what is new.'}}
+    cb.disabled=true;cb.textContent='Assessment, plan and to-do list copied from the previous round; ticks start empty. Change what is new.'}}
   if(LIVE[type]){const up=()=>{const l=$('#live');if(l)l.innerHTML=LIVE[type](readForm(sf,fields),P());
     if(type==='apache2'){const m=apache2(readForm(sf,fields)).miss.map(x=>AP2FLD[x]);Object.values(AP2FLD).forEach(k=>{const i=sf.elements[k];if(!i)return;const z=m.includes(k);i.style.borderColor=z?'var(--er)':'';i.placeholder=z?'Needed':''})}};sf.addEventListener('input',up);sf.addEventListener('change',up);sf.addEventListener('click',()=>setTimeout(up,0));up()}}
 /* photo zoom like the phone gallery: two fingers zoom around the point between them, one finger moves, double-tap zooms in / resets */
@@ -1425,13 +1429,15 @@ function noteTab(p){if(isCons())return answerTab(p);const N=by('note').filter(n=
 function roundTab(p){const Rr=by('round');if(!Rr.length)return emptyTab('round','Each round has the resident’s round, by system, with a to-do list, and the intensivist’s review and sign-off.');
   const who=e=>{const u=e.uid===S.me.uid?S.me:(S.users||[]).find(x=>x.uid===e.uid),g=e.byRole||(u?specOf(u)||u.grade:'');return esc(e.by||'')+(g?' · '+esc(g):'')};
   return Rr.map((e,i)=>{const I=planItems(e),dn=I.filter(x=>planTick(e,x)).length,v=e.rev,ok=v&&(v.agree||[]).includes(AGREE);
-    const secs=RSEC.map(([h,K])=>{const L=K.filter(k=>e[k]&&String(e[k]).trim());return L.length?`<div class="rs"><div class="rh">${h}</div><div class="rg">${L.map(k=>`<div class="rl">${esc(RNL[k])}</div><div class="pre">${esc(e[k])}</div>`).join('')}</div></div>`:''}).join('');
+    const secs=snapBox(e.snap)+RSEC.map(([h,K])=>{const L=K.filter(k=>e[k]&&String(e[k]).trim());return L.length?`<div class="rs"><div class="rh">${h}</div><div class="rg">${L.map(k=>`<div class="rl">${esc(RNL[k])}</div><div class="pre">${esc(e[k])}</div>`).join('')}</div></div>`:''}).join('');
     const op=(S.ropen||{})[e.id];return`<details class="card rnd" data-id="${e.id}" ${op??i===0?'open':''}><summary><span class="chip ${e.shift==='Evening'?'in':'pr'}">${esc(e.shift||'Round')}</span><span class="rsm"><b>${fmt(e.t)}</b><span class="meta">${who(e)}</span></span>
       <span class="rsc">${I.length?`<span class="chip">${dn}/${I.length}</span>`:''}${v?`<span class="chip ${ok?'ok':''}">${ok?'✓ Reviewed':'Reviewed'}</span>`:'<span class="chip wa">Not reviewed</span>'}</span></summary>
      <div class="rh" style="margin-top:4px">Resident round</div>${secs}
      ${I.length?`<div class="rs"><div class="rh" style="display:flex;justify-content:space-between"><span>To-do</span><span>${dn} of ${I.length} done</span></div>
       ${I.map(x=>{const d=planTick(e,x);return`<label class="rt"><input type="checkbox" data-act="rtick" data-id="${e.id}" data-x="${esc(x)}" ${d?'checked':''} ${isCons()||P().status!=='active'?'disabled':''}><span><span style="${d?'text-decoration:line-through;color:var(--mu)':''}">${esc(x)}</span>${d?`<span class="meta" style="display:block">Done · ${esc(d.by||'')} · ${fmt(d.at)}</span>`:''}</span></label>`}).join('')}</div>`:''}
      <div class="meta" style="margin-top:8px">${who(e)}${e.editedBy?' · edited by '+esc(e.editedBy):''}</div>${eBtns(e)}${revBox(e)}</details>`}).join('')}
+function snapBox(o,note){const L=SNL.filter(([k])=>o&&o[k]);if(!L.length&&!note)return'';
+  return`<div class="rs rnd-s"><div class="rh">From the record</div>${L.length?`<div class="rg">${L.map(([k,l])=>`<div class="rl">${l}</div><div class="pre">${esc(o[k])}</div>`).join('')}</div>`:'<div class="meta">Nothing recorded in the last 24 hours.</div>'}${note?`<div class="meta" style="margin-top:6px">${note}</div>`:''}</div>`}
 function revBox(e){const v=e.rev,can=isIntens()&&P().status==='active';
   if(!v)return`<div class="banner" style="margin:10px 0 0;background:var(--s2);color:var(--tx)"><b>Intensivist review</b><div class="meta" style="margin-top:4px">Not reviewed yet.</div>${can?`<div class="btns" style="margin-top:8px"><button class="btn sm pr" data-act="rrev" data-id="${e.id}">Add intensivist review</button></div>`:''}</div>`;
   const ok=(v.agree||[]).includes(AGREE),tone=v.assess==='Better'?'ok':v.assess==='Worse'?'er':'';
