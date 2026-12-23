@@ -1452,7 +1452,7 @@ function answerTab(p){const N=by('note').filter(n=>n.uid===S.me.uid);
 /* keep each round open or folded as the user left it, across refreshes */
 document.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&(d.classList.contains('rnd')||d.classList.contains('rsec')))(S.ropen=S.ropen||{})[d.dataset.id]=d.open},true);
 /* text boxes grow with what is typed; Enter always starts a new line */
-document.addEventListener('input',e=>{const t=e.target;if(t&&t.tagName==='TEXTAREA'){t.style.height='auto';t.style.height=Math.min(t.scrollHeight+2,480)+'px'}});
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.tagName==='TEXTAREA'){t.style.height='auto';t.style.height=(t.scrollHeight+2)+'px'}});
 document.addEventListener('input',e=>{if(e.target.id==='ans')(S.draft=S.draft||{})[S.pid]=e.target.value});
 document.addEventListener('submit',async e=>{if(e.target.id!=='ansf')return;e.preventDefault();const a=$('#ans'),x=a.value.trim(),pid=S.pid,b=e.target.querySelector('button');if(!x){toast('Write your answer first');a.focus();return}
   b.disabled=true;a.blur();const now=Date.now();
