@@ -200,6 +200,12 @@ table.t{border-collapse:collapse;font-size:13px;min-width:100%;font-variant-nume
  .ho .row2{grid-template-columns:1fr 1fr;font-size:10.5px}
  .rp{font-size:10.5pt}.rp .card{border:0;border-radius:0;padding:0 0 6px;box-shadow:none}.rp tr,.rp .ln{break-inside:avoid}.rp h3{break-after:avoid}
 }
+.rnd>summary{list-style:none;display:flex;align-items:center;gap:10px;cursor:pointer}.rnd>summary::-webkit-details-marker{display:none}
+.rnd .rsm{display:flex;flex-direction:column;flex:1;min-width:0}.rnd .rsc{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.rnd[open]>summary{padding-bottom:10px;border-bottom:1px solid var(--ol);margin-bottom:6px}
+.rnd .rs{margin-top:10px}.rnd .rh{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mu);margin-bottom:6px}
+.rnd .rg{display:grid;grid-template-columns:minmax(92px,32%) 1fr;gap:6px 12px}.rnd .rl{font-size:13px;color:var(--mu)}
+.rnd .rt{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--ol)}.rnd .rt input{width:20px;height:20px;margin-top:1px;flex:none}
 </style></head><body>
 <div id="app"><div class="empty" style="padding-top:40vh">Loading…</div></div>
 <div id="sheet" class="sheet hide"></div>
@@ -828,11 +834,14 @@ const FH=['Feeding','Analgesia','Sedation target','Thromboprophylaxis','Head of 
 const CKF=[['t','Time','dt',{req:1}],['done','Done today (FAST HUGS BID)','c',{o:FH}],['note','Comment','t',{w:1}]];
 /* a round has two parts: the resident's full round (this form) and the intensivist's short review on top of it (RVF) */
 const RNF=[['t','Date & time','dt',{req:1}],['shift','Round','r',{o:['Morning','Evening']}],
- ['events','Overnight / interval events','a',{w:1,rows:2,ph:'e.g. Desaturated at 2 AM, FiO₂ up to 60%. One new fever spike.'}],
- ['h','By system'],['neuro','Neuro / sedation / analgesia','a',{w:1,rows:2}],['cvs','Cardiovascular','a',{w:1,rows:2}],['resp','Respiratory / ventilator','a',{w:1,rows:2}],['renal','Renal / fluids / electrolytes','a',{w:1,rows:2}],['gi','GI / nutrition','a',{w:1,rows:2}],['inf','Infection / antimicrobials','a',{w:1,rows:2}],['heme','Haematology / lines / prophylaxis','a',{w:1,rows:2}],
- ['h','Ventilator and labs'],['vset','Ventilator settings','a',{w:1,rows:2,ph:'e.g. VC-AC, FiO₂ 40%, PEEP 8, VT 450, RR 16'}],['klabs','Key labs','a',{w:1,rows:2,ph:'e.g. Hb 9.1, WBC 14, Cr 1.8, K 4.2, lactate 2.1'}],
+ ['h','Vitals and ventilator'],['vit','Vital signs','a',{w:1,rows:2,ph:'e.g. HR 96, BP 110/60 (MAP 77), RR 18, SpO₂ 95%, T 37.8, GCS 10T'}],['vset','Ventilator settings','a',{w:1,rows:2,ph:'e.g. VC-AC, FiO₂ 40%, PEEP 8, VT 450, RR 16'}],
+ ['h','By system'],['neuro','Neuro / sedation','a',{w:1,rows:2}],['cvs','Cardiovascular','a',{w:1,rows:2}],['resp','Respiratory','a',{w:1,rows:2}],['renal','Renal / fluids','a',{w:1,rows:2}],['gi','GI / nutrition','a',{w:1,rows:2}],['inf','Infection','a',{w:1,rows:2}],['heme','Haematology / lines / prophylaxis','a',{w:1,rows:2}],
+ ['h','Labs'],['klabs','Key labs','a',{w:1,rows:2,ph:'e.g. Hb 9.1, WBC 14, Cr 1.8, K 4.2, lactate 2.1'}],
  ['h','To-do'],['plan','To-do list – one item per line','a',{req:1,w:1,rows:5,ph:'Wean noradrenaline\nSBT in the morning\nRepeat cultures'}]];
-const RNS=RNF.filter(f=>f[2]==='a'&&f[0]!=='plan'),RNCOPY=RNS.map(f=>f[0]).filter(k=>k!=='events'&&k!=='klabs').concat('plan');
+/* how a round reads, section by section; 'events' only shows on rounds written before it was removed */
+const RNL=Object.fromEntries(RNF.filter(f=>f[2]==='a').map(f=>[f[0],f[1]]));RNL.events='Overnight events';
+const RSEC=[['Vitals and ventilator',['events','vit','vset']],['By system',['neuro','cvs','resp','renal','gi','inf','heme']],['Labs',['klabs']]];
+const RNS=RNF.filter(f=>f[2]==='a'&&f[0]!=='plan'),RNCOPY=RSEC[1][1].concat('plan');
 const RVF=[['assess','Overall, since the last round','r',{o:['Better','Same','Worse']}],
  ['dec','Decisions','a',{w:1,rows:3,ph:'e.g. Start SBT; de-escalate to ceftriaxone; remove the femoral line'}],
  ['goals','Goals of care and targets','a',{w:1,rows:2,ph:'e.g. MAP > 65; negative balance 500 mL; SpO₂ 92–96%'}],
@@ -842,6 +851,8 @@ const isIntens=()=>!isCons()&&(isAdmin()||/^(Specialist|Consultant)$/.test(S.me.
 const AGREE=RVF[3][3].o[0];
 /* starting values for a new round: current ventilator settings and the last 24 hours' key labs */
 function roundPrefill(){const o={},p=P(),vs=ventState(S.E,p),v=by('vent').find(x=>x.vmode||x.vfio2!=null||x.vpeep!=null);
+  const V=by('vitals').find(x=>Date.now()-x.t<12*36e5),h=x=>x!=null&&x!=='';
+  if(V)o.vit=[h(V.hr)?'HR '+V.hr:'',h(V.sbp)&&h(V.dbp)?'BP '+V.sbp+'/'+V.dbp+(h(V.map)?' (MAP '+V.map+')':''):'',h(V.rr)?'RR '+V.rr:'',h(V.spo2)?'SpO₂ '+V.spo2+'%':'',h(V.temp)?'T '+V.temp:'',h(V.gcs)?'GCS '+V.gcs:'',h(V.uo)?'UO '+V.uo+' mL':''].filter(Boolean).join(', ');
   if(vs.on&&v)o.vset=[v.vmode,v.vfio2!=null&&v.vfio2!==''?'FiO₂ '+v.vfio2+'%':'',v.vpeep!=null&&v.vpeep!==''?'PEEP '+v.vpeep:'',v.vvt!=null&&v.vvt!==''?'VT '+v.vvt:'',v.vrr!=null&&v.vrr!==''?'RR '+v.vrr:''].filter(Boolean).join(', ');
   const L=by('labs').filter(x=>Date.now()-x.t<864e5),nm={};LABS.forEach(([,a])=>a.forEach(([k,l])=>nm[k]=l));
   const K=['hb','wbc','plt','na','k','urea','cr','ph','pco2','hco3','lac','crp','pct','inr'],out=[];
@@ -1033,7 +1044,7 @@ function entryForm(type,e){
     toast('Saved')}});
   if(type==='med'&&e&&!MGRP.includes(e.grp)){const r=sf.querySelector(`input[name="grp"][value="${medGrp(e)}"]`);if(r)r.checked=true}
   {const cb=sf.querySelector&&sf.querySelector('#rcopy');if(cb)cb.onclick=()=>{for(const k of RNCOPY){const el=sf.elements[k];if(el)el.value=last[k]||''}
-    cb.disabled=true;cb.textContent='Copied from the previous round. Overnight events and ticks start empty; change what is new.'}}
+    cb.disabled=true;cb.textContent='Systems and to-do list copied from the previous round. Vitals, ventilator and labs are today’s; ticks start empty. Change what is new.'}}
   if(LIVE[type]){const up=()=>{const l=$('#live');if(l)l.innerHTML=LIVE[type](readForm(sf,fields),P());
     if(type==='apache2'){const m=apache2(readForm(sf,fields)).miss.map(x=>AP2FLD[x]);Object.values(AP2FLD).forEach(k=>{const i=sf.elements[k];if(!i)return;const z=m.includes(k);i.style.borderColor=z?'var(--er)':'';i.placeholder=z?'Needed':''})}};sf.addEventListener('input',up);sf.addEventListener('change',up);sf.addEventListener('click',()=>setTimeout(up,0));up()}}
 /* photo zoom like the phone gallery: two fingers zoom around the point between them, one finger moves, double-tap zooms in / resets */
@@ -1402,6 +1413,8 @@ function answerTab(p){const N=by('note').filter(n=>n.uid===S.me.uid),TN=by('note
   return consultCard(p)+`<div class="card"><div class="ch"><h3>Your answer</h3></div><form id="ansf"><textarea id="ans" class="ai" rows="6" style="height:auto;padding:10px 11px;line-height:1.45" placeholder="Write your opinion and recommendations">${esc((S.draft||{})[p.id]||'')}</textarea><button class="btn pr full" style="margin-top:10px">Send answer</button></form></div>`
    +(N.length?`<div class="card"><div class="ch"><h3>Answers you sent</h3></div>${N.map(n=>`<div class="it"><div class="m"><div class="meta">${fmt(n.t)}${n.editedAt?' · edited '+fmt(n.editedAt):''}</div><div class="pre">${esc(n.text)}</div>${eBtns(n)}</div></div>`).join('')}</div>`:'')
    +(TN.length?`<div class="card"><div class="ch"><h3>ICU team notes</h3><span class="meta">View only</span></div>${TN.map(n=>`<div class="it"><div class="m"><span class="chip pr">${esc(n.kind||'Note')}</span> <span class="meta">${fmt(n.t)}</span><div class="pre" style="margin-top:4px">${esc(n.text)}</div><div class="meta">${esc(n.by||'')}</div></div></div>`).join('')}</div>`:'')}
+/* keep each round open or folded as the user left it, across refreshes */
+document.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('rnd'))(S.ropen=S.ropen||{})[d.dataset.id]=d.open},true);
 document.addEventListener('input',e=>{if(e.target.id==='ans')(S.draft=S.draft||{})[S.pid]=e.target.value});
 document.addEventListener('submit',async e=>{if(e.target.id!=='ansf')return;e.preventDefault();const a=$('#ans'),x=a.value.trim(),pid=S.pid,b=e.target.querySelector('button');if(!x){toast('Write your answer first');a.focus();return}
   b.disabled=true;a.blur();const now=Date.now();
@@ -1409,14 +1422,16 @@ document.addEventListener('submit',async e=>{if(e.target.id!=='ansf')return;e.pr
 function noteTab(p){if(isCons())return answerTab(p);const N=by('note').filter(n=>S.acc===null||(!isReq(n)&&!isAns(n))),c=consultCard(p);if(!N.length)return c+emptyTab('note');
   return c+N.map(n=>`<div class="card"><div class="ch"><span class="chip pr">${esc(n.kind||'Note')}</span><span class="meta">${fmt(n.t)}</span></div><div class="pre">${esc(n.text)}</div><div class="meta" style="margin-top:8px">${esc(n.by||'')}${n.editedBy?' · edited by '+esc(n.editedBy):''}</div>${eBtns(n)}</div>`).join('')}
 
-function roundTab(p){const Rr=by('round');if(!Rr.length)return emptyTab('round','Each round has the resident’s full round, by system, with a to-do list, and the intensivist’s short review and sign-off.');
-  return Rr.map(e=>{const s=RNS.filter(([k])=>e[k]&&String(e[k]).trim());
-    return`<div class="card"><div class="ch"><span class="chip ${e.shift==='Evening'?'in':'pr'}">${esc(e.shift||'Round')} round</span><span class="meta">${fmt(e.t)}</span></div>
-     <div style="font-weight:700;margin-bottom:8px">Resident round</div>
-     ${s.map(([k,l])=>`<div style="margin-bottom:8px"><div class="meta">${esc(l)}</div><div class="pre">${esc(e[k])}</div></div>`).join('')}
-     <div class="banner" style="margin:4px 0 0;background:var(--prs);color:var(--tx)"><div style="display:flex;justify-content:space-between"><b>To-do</b><span class="meta">${(()=>{const I=planItems(e),n=I.filter(x=>planTick(e,x)).length;return I.length?n+' of '+I.length+' done':''})()}</span></div>
-      ${planItems(e).map(x=>{const d=planTick(e,x);return`<label style="display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--ol)"><input type="checkbox" data-act="rtick" data-id="${e.id}" data-x="${esc(x)}" ${d?'checked':''} ${isCons()||P().status!=='active'?'disabled':''} style="width:20px;height:20px;margin-top:1px;flex:none"><span><span style="${d?'text-decoration:line-through;color:var(--mu)':''}">${esc(x)}</span>${d?`<span class="meta" style="display:block">Done · ${esc(d.by||'')} · ${fmt(d.at)}</span>`:''}</span></label>`}).join('')}</div>
-     <div class="meta" style="margin-top:8px"><b>${esc(e.by||'')}</b>${(()=>{const u=e.uid===S.me.uid?S.me:(S.users||[]).find(x=>x.uid===e.uid),g=e.byRole||(u?specOf(u)||u.grade:'');return g?' · '+esc(g):''})()}${e.editedBy?' · edited by '+esc(e.editedBy):''}</div>${eBtns(e)}${revBox(e)}</div>`}).join('')}
+function roundTab(p){const Rr=by('round');if(!Rr.length)return emptyTab('round','Each round has the resident’s round, by system, with a to-do list, and the intensivist’s review and sign-off.');
+  const who=e=>{const u=e.uid===S.me.uid?S.me:(S.users||[]).find(x=>x.uid===e.uid),g=e.byRole||(u?specOf(u)||u.grade:'');return esc(e.by||'')+(g?' · '+esc(g):'')};
+  return Rr.map((e,i)=>{const I=planItems(e),dn=I.filter(x=>planTick(e,x)).length,v=e.rev,ok=v&&(v.agree||[]).includes(AGREE);
+    const secs=RSEC.map(([h,K])=>{const L=K.filter(k=>e[k]&&String(e[k]).trim());return L.length?`<div class="rs"><div class="rh">${h}</div><div class="rg">${L.map(k=>`<div class="rl">${esc(RNL[k])}</div><div class="pre">${esc(e[k])}</div>`).join('')}</div></div>`:''}).join('');
+    const op=(S.ropen||{})[e.id];return`<details class="card rnd" data-id="${e.id}" ${op??i===0?'open':''}><summary><span class="chip ${e.shift==='Evening'?'in':'pr'}">${esc(e.shift||'Round')}</span><span class="rsm"><b>${fmt(e.t)}</b><span class="meta">${who(e)}</span></span>
+      <span class="rsc">${I.length?`<span class="chip">${dn}/${I.length}</span>`:''}${v?`<span class="chip ${ok?'ok':''}">${ok?'✓ Reviewed':'Reviewed'}</span>`:'<span class="chip wa">Not reviewed</span>'}</span></summary>
+     <div class="rh" style="margin-top:4px">Resident round</div>${secs}
+     ${I.length?`<div class="rs"><div class="rh" style="display:flex;justify-content:space-between"><span>To-do</span><span>${dn} of ${I.length} done</span></div>
+      ${I.map(x=>{const d=planTick(e,x);return`<label class="rt"><input type="checkbox" data-act="rtick" data-id="${e.id}" data-x="${esc(x)}" ${d?'checked':''} ${isCons()||P().status!=='active'?'disabled':''}><span><span style="${d?'text-decoration:line-through;color:var(--mu)':''}">${esc(x)}</span>${d?`<span class="meta" style="display:block">Done · ${esc(d.by||'')} · ${fmt(d.at)}</span>`:''}</span></label>`}).join('')}</div>`:''}
+     <div class="meta" style="margin-top:8px">${who(e)}${e.editedBy?' · edited by '+esc(e.editedBy):''}</div>${eBtns(e)}${revBox(e)}</details>`}).join('')}
 function revBox(e){const v=e.rev,can=isIntens()&&P().status==='active';
   if(!v)return`<div class="banner" style="margin:10px 0 0;background:var(--s2);color:var(--tx)"><b>Intensivist review</b><div class="meta" style="margin-top:4px">Not reviewed yet.</div>${can?`<div class="btns" style="margin-top:8px"><button class="btn sm pr" data-act="rrev" data-id="${e.id}">Add intensivist review</button></div>`:''}</div>`;
   const ok=(v.agree||[]).includes(AGREE),tone=v.assess==='Better'?'ok':v.assess==='Worse'?'er':'';
