@@ -205,7 +205,8 @@ table.t{border-collapse:collapse;font-size:13px;min-width:100%;font-variant-nume
 .rnd[open]>summary{padding-bottom:10px;border-bottom:1px solid var(--ol);margin-bottom:6px}
 .rnd .rs{margin-top:10px}.rnd .rh{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mu);margin-bottom:6px}
 .rnd .rg{display:grid;grid-template-columns:minmax(92px,32%) 1fr;gap:6px 12px}.rnd .rl{font-size:13px;color:var(--mu)}
-.rnd .rsy{padding:8px 0;border-top:1px solid var(--ol)}.rnd .rsy:first-of-type{border-top:0}.rnd .rch{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}.rnd-s{background:var(--s2);border-radius:10px;padding:10px 12px}.rnd .rt{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--ol)}.rnd .rt input{width:20px;height:20px;margin-top:1px;flex:none}
+.rnd .rsy{padding:8px 0;border-top:1px solid var(--ol)}.rnd .rsy:first-of-type{border-top:0}.rnd .rch{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}.rnd .rsec{border-top:1px solid var(--ol);padding:6px 0}.rnd .rsec>summary{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer;padding:6px 0}.rnd .rsec>summary::-webkit-details-marker{display:none}.rnd .rsec>summary b{flex:1}.rnd .rsec>summary:before{content:'▸';color:var(--mu);font-size:12px}.rnd .rsec[open]>summary:before{content:'▾'}.rnd .rent{padding:4px 0 10px}.rnd .rent+.rent{border-top:1px dashed var(--ol);padding-top:10px}
+.rnd-s{background:var(--s2);border-radius:10px;padding:10px 12px}.rnd .rt{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--ol)}.rnd .rt input{width:20px;height:20px;margin-top:1px;flex:none}
 </style></head><body>
 <div id="app"><div class="empty" style="padding-top:40vh">Loading…</div></div>
 <div id="sheet" class="sheet hide"></div>
@@ -1446,7 +1447,7 @@ function answerTab(p){const N=by('note').filter(n=>n.uid===S.me.uid),TN=by('note
    +(N.length?`<div class="card"><div class="ch"><h3>Answers you sent</h3></div>${N.map(n=>`<div class="it"><div class="m"><div class="meta">${fmt(n.t)}${n.editedAt?' · edited '+fmt(n.editedAt):''}</div><div class="pre">${esc(n.text)}</div>${eBtns(n)}</div></div>`).join('')}</div>`:'')
    +(TN.length?`<div class="card"><div class="ch"><h3>ICU team notes</h3><span class="meta">View only</span></div>${TN.map(n=>`<div class="it"><div class="m"><span class="chip pr">${esc(n.kind||'Note')}</span> <span class="meta">${fmt(n.t)}</span><div class="pre" style="margin-top:4px">${esc(n.text)}</div><div class="meta">${esc(n.by||'')}</div></div></div>`).join('')}</div>`:'')}
 /* keep each round open or folded as the user left it, across refreshes */
-document.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('rnd'))(S.ropen=S.ropen||{})[d.dataset.id]=d.open},true);
+document.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&(d.classList.contains('rnd')||d.classList.contains('rsec')))(S.ropen=S.ropen||{})[d.dataset.id]=d.open},true);
 document.addEventListener('input',e=>{if(e.target.id==='ans')(S.draft=S.draft||{})[S.pid]=e.target.value});
 document.addEventListener('submit',async e=>{if(e.target.id!=='ansf')return;e.preventDefault();const a=$('#ans'),x=a.value.trim(),pid=S.pid,b=e.target.querySelector('button');if(!x){toast('Write your answer first');a.focus();return}
   b.disabled=true;a.blur();const now=Date.now();
@@ -1474,10 +1475,11 @@ function sbarView(f,sn){f=f||{};sn=sn||{};const kv=L=>L.length?`<div class="rg">
     ${f.chkDone||f.chkMiss?kv([['Checklist done',f.chkDone||'–']].concat(f.chkMiss?[['Not done',f.chkMiss]]:[])):''}</div>
    ${snapBox(sn)}
    <div class="rs"><div class="rh">Recommendations</div>${kv([['Intensivist',f.iby?(f.assess?f.assess+' · ':'')+f.iby+' · '+fmt(f.it):''],['Goals',f.goals],['Still open',f.open]].filter(x=>x[1]))||'<div class="meta">No goals or open orders.</div>'}</div>`}
-function roundTab(p){const all=S.E.filter(e=>RTYPES.includes(e.type)).sort((a,b)=>((b.t||0)-(a.t||0))||((b.createdAt||0)-(a.createdAt||0))),fl=S.rflt||'all',Rr=fl==='all'?all:all.filter(e=>e.type===fl),act=P().status==='active'&&!isCons();
-  const bar=`${act?`<div class="btns" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px"><button class="btn sm pr" data-act="radd" data-t="round">+ Resident round</button>${isIntens()?'<button class="btn sm pr" data-act="radd" data-t="iround">+ Intensivist round</button>':''}<button class="btn sm pr" data-act="radd" data-t="sbar">+ Hand-off</button></div>`:''}
-   ${all.length?`<div class="seg" style="margin-bottom:10px">${[['all','All'],['round','Resident'],['iround','Intensivist'],['sbar','Hand-off']].map(([k,l])=>`<button data-act="rflt" data-k="${k}" class="${fl===k?'on':''}">${l}</button>`).join('')}</div>`:''}`;
-  if(!Rr.length)return bar+emptyTab('round','Resident round: the on-duty resident’s examination. Intensivist round: the specialist’s decisions and goals. Hand-off: the off-duty resident hands over; it fills itself from the file and the latest rounds.');
+/* Rounds: one page per day. Top to bottom: hand-off, resident exam, intensivist review. Each part is filled by its own role and folds open or closed. */
+function roundTab(p){const act=P().status==='active'&&!isCons(),all=S.E.filter(e=>RTYPES.includes(e.type)),dk=t=>{const d=new Date(t||0);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()},today=dk(Date.now());
+  const days={};all.forEach(e=>(days[dk(e.t)]=days[dk(e.t)]||[]).push(e));if(act&&!days[today])days[today]=[];
+  const keys=Object.keys(days).sort((a,b)=>{const t=k=>{const [y,m,d]=k.split('-');return new Date(+y,m-1,+d).getTime()};return t(b)-t(a)});
+  if(!keys.length)return emptyTab('round','One round a day: the hand-off at the top, the resident’s exam below it, and the intensivist’s review at the end.');
   const who=e=>{const u=e.uid===S.me.uid?S.me:(S.users||[]).find(x=>x.uid===e.uid),g=e.byRole||(u?specOf(u)||u.grade:'');return esc(e.by||'')+(g?' · '+esc(g):'')};
   const val=(e,k)=>{const v=e[k];return Array.isArray(v)?v.join(', '):v!=null&&v!==''?String(v):''};
   const tick=(e,x)=>{const d=planTick(e,x);return`<label class="rt"><input type="checkbox" data-act="rtick" data-id="${e.id}" data-x="${esc(x)}" ${d?'checked':''} ${!act?'disabled':''}><span><span style="${d?'text-decoration:line-through;color:var(--mu)':''}">${esc(x)}</span>${d?`<span class="meta" style="display:block">Done · ${esc(d.by||'')} · ${fmt(d.at)}</span>`:''}</span></label>`};
@@ -1495,10 +1497,19 @@ function roundTab(p){const all=S.E.filter(e=>RTYPES.includes(e.type)).sort((a,b)
     const ck=e.chk?`<div class="rs"><div class="rh">Daily checklist · ${(e.chk||[]).length} of ${FH.length}</div><div class="rch">${FH.map(x=>`<span class="chip ${(e.chk||[]).includes(x)?'ok':''}">${(e.chk||[]).includes(x)?'✓ ':''}${esc(x)}</span>`).join('')}</div></div>`:'';
     const ex=kv([['Hospital day',e.hday],['Working diagnosis',e.ddx],['Goals',e.goals],['MAP goal',e.mapg],['SBP goal',e.sbpg],['Events and notes',e.evn]].filter(x=>x[1]!=null&&x[1]!==''));
     return`${snapBox(e.snap)}${old}${sys?`<div class="rs"><div class="rh">Examination</div>${sys}</div>`:''}${ck}${ticks(e,planItems(e),'Orders')}${ticks(e,lineItems(e.inv),'Investigations')}${ex?`<div class="rs">${ex}</div>`:''}${e.rev?revBox(e):''}`};
-  return bar+Rr.map((e,i)=>{const [kn,kc]=RKIND[e.type],I=allItems(e),dn=I.filter(x=>planTick(e,x)).length,op=(S.ropen||{})[e.id];
-    const tag=e.type==='sbar'?(e.recv?'<span class="chip ok">Received</span>':'<span class="chip wa">Not received</span>'):e.type==='iround'?(e.assess?`<span class="chip ${e.assess==='Better'?'ok':e.assess==='Worse'?'er':''}">${esc(e.assess)}</span>`:''):(I.length?`<span class="chip">${dn}/${I.length}</span>`:'');
-    return`<details class="card rnd" data-id="${e.id}" ${op??i===0?'open':''}><summary><span class="chip ${kc}">${kn}${e.shift?' · '+esc(e.shift):''}</span><span class="rsm"><b>${fmt(e.t)}</b><span class="meta">${who(e)}</span></span><span class="rsc">${tag}</span></summary>
-     ${body(e)}<div class="meta" style="margin-top:8px">${who(e)}${e.editedBy?' · edited by '+esc(e.editedBy):''}</div>${eBtns(e)}</details>`}).join('')}
+  const SEC=[['sbar','Hand-off','Add hand-off',()=>true],['round','Resident exam','Add resident exam',()=>true],['iround','Intensivist review','Add intensivist review',isIntens]];
+  const stat=(t,L)=>{if(!L.length)return'<span class="chip">Not done</span>';const e=L[0];
+    if(t==='sbar')return e.recv?'<span class="chip ok">Received</span>':'<span class="chip wa">Not received</span>';
+    if(t==='iround')return e.assess?`<span class="chip ${e.assess==='Better'?'ok':e.assess==='Worse'?'er':''}">${esc(e.assess)}</span>`:'<span class="chip ok">Done</span>';
+    const I=L.flatMap(allItems),dn=L.reduce((a,x)=>a+allItems(x).filter(y=>planTick(x,y)).length,0);return I.length?`<span class="chip">${dn}/${I.length} orders</span>`:'<span class="chip ok">Done</span>'};
+  return keys.map((k,i)=>{const D=days[k].sort((a,b)=>((b.t||0)-(a.t||0))||((b.createdAt||0)-(a.createdAt||0))),isT=k===today,od=(S.ropen||{})['d'+k];
+    const first=D[0]||{t:Date.now()},title=(isT?'Today · ':'')+new Date(first.t).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+    const secs=SEC.map(([t,h,add,can])=>{const L=D.filter(e=>e.type===t),sk='s'+k+t,os=(S.ropen||{})[sk];
+      const inner=L.map(e=>`<div class="rent">${L.length>1||e.shift?`<div class="meta" style="margin-bottom:4px"><b>${e.shift?esc(e.shift)+' · ':''}${fmt(e.t)}</b></div>`:''}${body(e)}<div class="meta" style="margin-top:8px">${who(e)} · ${fmt(e.t)}${e.editedBy?' · edited by '+esc(e.editedBy):''}</div>${eBtns(e)}</div>`).join('');
+      const btn=act&&isT&&can()?`<div class="btns" style="margin-top:8px"><button class="btn sm ${L.length?'':'pr'}" data-act="radd" data-t="${t}">${L.length?'Add another':add}</button></div>`:'';
+      if(!L.length&&!btn)return'';
+      return`<details class="rsec" data-id="${sk}" ${os??(L.length>0||isT)?'open':''}><summary><b>${h}</b><span class="rsc">${stat(t,L)}</span></summary>${inner||'<div class="meta">Not written yet.</div>'}${btn}</details>`}).join('');
+    return`<details class="card rnd" data-id="${'d'+k}" ${od??i===0?'open':''}><summary><span class="rsm"><b>${title}</b><span class="meta">${SEC.map(([t,h])=>D.some(e=>e.type===t)?'✓ '+h:'').filter(Boolean).join(' · ')||'Nothing written yet'}</span></span></summary>${secs}</details>`}).join('')}
 function snapBox(o,note,list=SNL,title='From the record'){const L=list.filter(([k])=>o&&o[k]);if(!L.length&&!note)return'';
   return`<div class="rs rnd-s"><div class="rh">${title}</div>${L.length?`<div class="rg">${L.map(([k,l])=>`<div class="rl">${l}</div><div class="pre">${esc(o[k])}</div>`).join('')}</div>`:'<div class="meta">Nothing recorded in the last 24 hours.</div>'}${note?`<div class="meta" style="margin-top:6px">${note}</div>`:''}</div>`}
 function revBox(e){const v=e.rev,can=false;
