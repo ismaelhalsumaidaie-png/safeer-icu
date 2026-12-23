@@ -846,6 +846,7 @@ const RNF=[['t','Date & time','dt',{req:1}],['shift','Round','r',{o:['Morning','
  ['h','Abdomen and feeding'],['bs','Bowel sounds','r',{o:['+ve','−ve','Sluggish']}],['gx','Abdomen','c',{o:['Soft','Distended','Tender']}],['feed','Feeding','r',{o:['Oral','NPO','NG','TPN']}],['frate','Feed rate mL/h','t'],['gi','GI findings / plan','a',{w:1,rows:2}],
  ['h','Renal'],['uout','Urine output','r',{o:['Good','Oliguria','Anuria']}],['renal','Renal findings / plan','a',{w:1,rows:2}],
  ['h','Skin and infection'],['sore','Bed sore (site, grade)','a',{w:1,rows:2}],['inf','Infection findings / plan','a',{w:1,rows:2}],
+ ['h','Current infusions'],['infx','Other infusions not in Meds','a',{w:1,rows:2,ph:'Shown above from Meds: IV fluids, TPN and drugs by infusion. Add here only what is missing.'}],
  ['h','Daily checklist'],['chk','Done today','c',{o:FH}],
  ['h','Orders'],['plan','Orders – one per line','a',{req:1,w:1,rows:3,ph:'Wean noradrenaline\nCXR\nRepeat ABG at 6 PM'}]];
 const IRF=[['t','Date & time','dt',{req:1}],['assess','Overall','r',{o:['Better','Same','Worse']}],['ddx','Diagnosis / DDx','t',{w:1}],
@@ -862,7 +863,7 @@ const RSYS=[['Neuro',[['gcs','GCS'],['gev','E V M'],['rass','RASS'],['nlvl'],['p
 const RNL={events:'Overnight events',vit:'Vital signs',vset:'Ventilator settings',klabs:'Key labs'};
 const RSEC=[['Recorded in the round',['events','vit','vset','klabs']]];
 const SNS=[['icud','ICU day'],['dx','Admitting diagnosis'],['src','Admitted from'],['allergy','Allergies'],['code','Code status']],SNB=[['bg','Medical history'],['psh','Other history / surgeries']];
-const SNL=[['vit','Last vital signs'],['tmax','Tmax 24 h'],['vset','Ventilator'],['pf','P/F'],['fb','Fluid balance'],['infu','Infusions'],['lines','Lines and drains'],['klabs','Key labs'],['abx','Antimicrobials'],['cult','Cultures'],['sofa','SOFA'],['apache','APACHE']];
+const SNL=[['vit','Last vital signs'],['tmax','Tmax 24 h'],['vset','Ventilator'],['pf','P/F'],['fb','Fluid balance'],['infu','Current infusions'],['lines','Lines and drains'],['klabs','Key labs'],['abx','Antimicrobials'],['cult','Cultures'],['sofa','SOFA'],['apache','APACHE']];
 const RNCOPY=RNF.map(f=>f[0]).filter(k=>!['t','shift','h','chk','plan'].includes(k));
 const RVF=[['assess','Overall, since the last round','r',{o:['Better','Same','Worse']}],
  ['dec','Decisions','a',{w:1,rows:3,ph:'e.g. Start SBT; de-escalate to ceftriaxone; remove the femoral line'}],
@@ -882,7 +883,7 @@ function roundSnap(){const o={},p=P(),vs=ventState(S.E,p),v=by('vent').find(x=>x
   if(out.length)o.klabs=out.join(', ');
   const G=L.find(e=>h(e.po2)&&h(e.gfio2)&&+e.gfio2>0);if(G)o.pf=Math.round(+G.po2/(+G.gfio2/100))+' (PaO₂ '+G.po2+', FiO₂ '+G.gfio2+'%)';
   const F=by('fluid')[0];if(F&&Date.now()-F.t<36*36e5){const i=FIN.reduce((a,[k])=>a+(+F[k]||0),0),u=FOUT.reduce((a,[k])=>a+(+F[k]||0),0);o.fb='Net '+(fnet(F)>0?'+':'')+fnet(F)+' mL (in '+i+', out '+u+')'+(F.per?' · '+F.per:'')}
-  const IF=by('med').filter(m=>!m.stop&&['Variable dose','IV fluids'].includes(medGrp(m)));if(IF.length)o.infu=IF.map(m=>[m.name,m.dose,m.freq].filter(Boolean).join(' ')).join('\n');
+  const IF=by('med').filter(m=>!m.stop&&(['Variable dose','IV fluids'].includes(medGrp(m))||/infusion/i.test(m.freq||'')||/\bTPN\b|parenteral|kabiven|olimel|lipid emulsion/i.test(m.name||'')));o.infu=IF.length?IF.map(m=>[m.name,m.dose,m.freq].filter(Boolean).join(' ')).join('\n'):'None';
   const DV=by('device').filter(d=>!d.removed&&!isAirDev(d));if(DV.length)o.lines=DV.map(d=>[d.dtype,d.site].filter(Boolean).join(' ')+' · day '+dayN(d.t)).join('\n');
   const SO=by('sofa')[0];if(SO&&SO.score!=null)o.sofa=SO.score+' · '+fmtD(SO.t);
   const AP=by('apache2')[0]||by('apache')[0];if(AP&&AP.score!=null)o.apache=AP.score+(AP.type==='apache2'?' (APACHE II)':' (APACHE III)');
@@ -1502,7 +1503,7 @@ function roundTab(p){const act=P().status==='active'&&!isCons(),all=S.E.filter(e
       return ch||tx?`<div class="rsy"><div class="rl" style="font-weight:700;color:var(--tx)">${h}</div>${ch?`<div class="rch">${ch}</div>`:''}${tx?`<div class="pre">${esc(e[nk])}</div>`:''}</div>`:''}).join('');
     const ck=e.chk?`<div class="rs"><div class="rh">Daily checklist · ${(e.chk||[]).length} of ${FH.length}</div><div class="rch">${FH.map(x=>`<span class="chip ${(e.chk||[]).includes(x)?'ok':''}">${(e.chk||[]).includes(x)?'✓ ':''}${esc(x)}</span>`).join('')}</div></div>`:'';
     const ex=kv([['Hospital day',e.hday],['Working diagnosis',e.ddx],['Goals',e.goals],['MAP goal',e.mapg],['SBP goal',e.sbpg],['Events and notes',e.evn]].filter(x=>x[1]!=null&&x[1]!==''));
-    return`${snapBox(e.snap)}${old}${sys?`<div class="rs"><div class="rh">Examination</div>${sys}</div>`:''}${ck}${ticks(e,planItems(e),'Orders')}${ticks(e,lineItems(e.inv),'Investigations')}${ex?`<div class="rs">${ex}</div>`:''}${e.rev?revBox(e):''}`};
+    return`${snapBox(e.snap)}${e.infx?`<div class="rs">${kv([['Other infusions',e.infx]])}</div>`:''}${old}${sys?`<div class="rs"><div class="rh">Examination</div>${sys}</div>`:''}${ck}${ticks(e,planItems(e),'Orders')}${ticks(e,lineItems(e.inv),'Investigations')}${ex?`<div class="rs">${ex}</div>`:''}${e.rev?revBox(e):''}`};
   const SEC=[['sbar','Hand-off','Add hand-off',()=>true],['note','Shift events','Add event',()=>true],['round','Resident exam','Add resident exam',()=>true],['iround','Intensivist review','Add intensivist review',isIntens]];
   const stat=(t,L)=>{if(t==='note')return`<span class="chip">${L.length||'No'} event${L.length===1?'':'s'}</span>`;if(!L.length)return'<span class="chip">Not done</span>';const e=L[0];
     if(t==='sbar')return e.recv?'<span class="chip ok">Received</span>':'<span class="chip wa">Not received</span>';
