@@ -904,6 +904,8 @@ const fmt=ms=>{if(!ms)return'';const d=new Date(ms),h=d.getHours();return d.toLo
 const fmtD=ms=>ms?new Date(ms).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}):'';
 const toLocal=ms=>{const d=new Date(ms);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)};
 const ago=ms=>{const m=Math.round((Date.now()-ms)/6e4);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
+/* every line of a typed list shows with one bullet, whether picked from the quick choices or typed */
+const bul=t=>t?String(t).split('\n').map(l=>l.trim()).filter(Boolean).map(l=>/^[•\-*]\s*/.test(l)?'• '+l.replace(/^[•\-*]\s*/,''):'• '+l).join('\n'):t;
 const dayN=(from,to=Date.now())=>Math.max(1,Math.floor((to-from)/DAY)+1);
 /* Device days: from this day on, a line, catheter or tube in place asks whether it is still needed. */
 const DEVDAYS=7,devAsk=t=>dayN(t)>=DEVDAYS?`<div style="margin-top:6px"><span class="chip wa">Day ${dayN(t)} · still needed, or remove?</span></div>`:'';
@@ -1276,7 +1278,7 @@ function sumTab(p){
   return`
   ${out?`<div class="card"><div class="ch"><h3>Outcome</h3><button class="btn sm" data-act="readmit">Re-admit</button></div><dl class="dl"><dt>Outcome</dt><dd>${esc(p.outcome)}</dd><dt>Date</dt><dd>${fmt(p.outAt)}</dd><dt>ICU stay</dt><dd>${p.admit&&p.outAt?dayN(p.admit,p.outAt)+' days':'–'}</dd></dl>${p.outNote?`<p class="pre sm">${esc(p.outNote)}</p>`:''}</div>`:''}
   <div class="card"><div class="ch"><h3>Problems & plan</h3><button class="btn sm" data-act="pp">Edit</button></div>
-   ${p.problems||p.plan?`${p.problems?`<div class="meta">Active problems</div><div class="pre" style="margin-bottom:8px">${esc(p.problems)}</div>`:''}${p.plan?`<div class="meta">Plan / to do</div><div class="pre">${esc(p.plan)}</div>`:''}${p.ppBy?`<div class="meta" style="margin-top:8px">Updated by ${esc(p.ppBy)} · ${fmt(p.ppAt)}</div>`:''}`:'<div class="mu sm">No problem list yet. Tap Edit to add problems and today’s plan.</div>'}</div>
+   ${p.problems||p.plan?`${p.problems?`<div class="meta">Active problems</div><div class="pre" style="margin-bottom:8px">${esc(bul(p.problems))}</div>`:''}${p.plan?`<div class="meta">Plan / to do</div><div class="pre">${esc(bul(p.plan))}</div>`:''}${p.ppBy?`<div class="meta" style="margin-top:8px">Updated by ${esc(p.ppBy)} · ${fmt(p.ppAt)}</div>`:''}`:'<div class="mu sm">No problem list yet. Tap Edit to add problems and today’s plan.</div>'}</div>
   <div class="card"><div class="ch"><h3>Latest vital signs</h3><a class="lnk" href="#/p/${p.id}/vitals">All →</a></div>
    ${v?`<div class="kv">${[['HR',v.hr,'hr'],['BP',v.sbp!=null?v.sbp+'/'+(v.dbp??'–'):null,'sbp',v.sbp],['MAP',mapOf(v),'map'],['RR',v.rr,'rr'],['SpO₂',v.spo2!=null?v.spo2+'%':null,'spo2',v.spo2],['Temp',v.temp,'temp'],['GCS',v.gcs!=null?v.gcs+(v.gV==='T'?'T':''):null,'gcs',v.gcs],['CVP',v.cvp,'cvp']].filter(x=>x[1]!=null).map(([l,val,k,raw])=>`<div>${l}<b class="${vfl(k,raw??val)}">${esc(val)}</b></div>`).join('')}</div>
    <div class="meta" style="margin-top:8px">${esc(v.o2||'')}${v.fio2!=null?' · FiO₂ '+v.fio2+'%':''}${v.peep!=null?' · PEEP '+v.peep:''}${v.mode?' · '+esc(v.mode):''}${(L=>L.length?'<br><b>Vasoactive now:</b> '+esc(L.map(vasoTxt).join(', ')):'')(vasoNow().concat(vasoLeft(S.E)))}<br>${fmt(v.t)} · ${esc(v.by)}</div>`:'<div class="mu sm">No vital signs recorded.</div>'}</div>
@@ -1567,7 +1569,7 @@ function reportHTML(p,E){
   ${card('Admission',dl([['Admitted from',p.source],['Type',[p.atype,p.spec].filter(Boolean).join(' · ')],['Diagnosis',p.dx],['Comorbidities',(p.como||[]).join(', ')],['Other history',p.pmh],['Home medications',p.hmeds],['Allergies',p.allergy||'Not recorded'],['Code status',p.code],['Isolation',p.iso==='None'?'':p.iso],
      ['First vital signs',fv?[fv.hr!=null?'HR '+fv.hr:'',fv.sbp!=null?'BP '+fv.sbp+'/'+(fv.dbp??'–'):'',fv.rr!=null?'RR '+fv.rr:'',fv.spo2!=null?'SpO₂ '+fv.spo2+'%':'',fv.temp!=null?'T '+fv.temp:'',fv.gcs!=null?'GCS '+fv.gcs:'',fv.o2].filter(Boolean).join(' · ')+' ('+fmt(fv.t)+')':''],
      ['APACHE II',A?A.score+' – estimated death rate '+A.rate+'%':''],['SOFA',SO.length?'first '+SO[0].score+', highest '+Math.max(...SO.map(x=>x.score))+', last '+SO[SO.length-1].score:'']]))}
-  ${card(out?'Summary by the ICU doctor':'Problems and plan',dl([['Discharge note',p.outNote],['Active problems',p.problems],['Plan',p.plan]]))}
+  ${card(out?'Summary by the ICU doctor':'Problems and plan',dl([['Discharge note',p.outNote],['Active problems',bul(p.problems)],['Plan',bul(p.plan)]]))}
   ${card('Course and important events',ln(p.admit,'Admitted to the ICU'+(p.dx?': '+p.dx:''))+course.map(([t,x])=>ln(t,x)).join('')+(out?ln(end,p.outcome||'Discharged'):''))}
   ${card('Organ support',dl([['Mechanical ventilation',vs.length?vs.map(([f,t])=>fmt(f)+' to '+(t?fmt(t):out?'discharge':'now')).join('\n')+'\nTotal '+(vh/864e5).toFixed(1)+' days':V.some(e=>e.o2==='Invasive MV')?'Yes (dates not recorded in the Ventilator tab)':'No'],
      ['Vasoactive drugs',M.filter(isVaso).map(m=>{const T=[m.t,...(m.hist||[]).map(h=>h.at)],D=T.map(t=>parseDose(medAt(m,t))).filter(x=>x.r!=null),u=new Set(D.map(x=>x.u));return m.name+(D.length&&u.size===1?', highest '+Math.max(...D.map(x=>x.r))+' '+D[0].u:m.dose?', '+m.dose:'')+', '+fmt(m.t)+' to '+(goes(m)?(out?'discharge':'now'):fmt(m.stop))}).join('\n')||'No'],
@@ -1596,7 +1598,7 @@ async function renderHandover(){
      <div><b>Antimicrobials / infusions</b>${M.map(m=>esc(m.name)+' (D'+dayN(m.t)+')').join(', ')||'–'}</div><div><b>Lines</b>${D.map(d=>esc(d.dtype)+' (D'+dayN(d.t)+')').join(', ')||'–'}${aw.on?' · Airway: '+esc(aw.airway||'ETT')+(aw.since?' (D'+dayN(aw.since)+')':''):''}</div>
      ${(()=>{const r=b('crrt')[0];return r&&/Running|Paused/.test(r.cstat||'')?`<div><b>CRRT</b>${esc(r.cmod||'')} · Qb ${r.qb??'–'} · net ${r.pfr??'–'} mL/h · ${esc(r.cac||'')}</div>`:''})()}
      ${(()=>{const vs=ventState(E,p),r=b('vent')[0];return vs.on?`<div><b>Ventilation</b>Day ${dayN(vs.since)} · ${esc(r&&r.vmode||'')} FiO₂ ${r&&r.vfio2!=null?r.vfio2:'–'} PEEP ${r&&r.vpeep!=null?r.vpeep:'–'}${r&&r.vpplat!=null?' · Pplat '+r.vpplat:''}</div>`:''})()}
-     <div><b>Microbiology</b>${C.slice(0,4).map(c=>esc(c.spec)+': '+esc(c.status)+(c.org?' – '+esc(c.org):'')).join('; ')||'–'}</div><div><b>Problems</b><span class="pre">${esc(p.problems||'–')}</span></div>
+     <div><b>Microbiology</b>${C.slice(0,4).map(c=>esc(c.spec)+': '+esc(c.status)+(c.org?' – '+esc(c.org):'')).join('; ')||'–'}</div><div><b>Problems</b><span class="pre">${esc(bul(p.problems)||'–')}</span></div>
      <div style="grid-column:1/-1"><b>Plan</b><span class="pre">${esc(p.plan||'–')}</span></div></div></div>`}).join('');
   $('#app').innerHTML=bar('Handover sheet',fmtD(Date.now()),1)+`<main class="wrap ho"><div class="noprint btns" style="margin-bottom:12px"><button class="btn pr" data-act="print">Print / save as PDF</button></div>
   <h1>ICU handover · ${fmt(Date.now())}</h1><p class="meta">${act.length} patients · prepared by ${esc(S.me.name)}</p>${blocks||'<div class="empty">No active patients.</div>'}</main>`}
