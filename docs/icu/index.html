@@ -863,7 +863,7 @@ const RSYS=[['Neuro',[['gcs','GCS'],['gev','E V M'],['rass','RASS'],['nlvl'],['p
 const RNL={events:'Overnight events',vit:'Vital signs',vset:'Ventilator settings',klabs:'Key labs'};
 const RSEC=[['Recorded in the round',['events','vit','vset','klabs']]];
 const SNS=[['icud','ICU day'],['dx','Admitting diagnosis'],['src','Admitted from'],['allergy','Allergies'],['code','Code status']],SNB=[['bg','Medical history'],['psh','Other history / surgeries']];
-const SNL=[['vit','Last vital signs'],['tmax','Tmax 24 h'],['vset','Ventilator'],['pf','P/F'],['fb','Fluid balance'],['infu','Current infusions'],['lines','Lines and drains'],['klabs','Key labs'],['abx','Antimicrobials'],['cult','Cultures'],['sofa','SOFA'],['apache','APACHE']];
+const SNL=[['vit','Last vital signs'],['tmax','Tmax 24 h'],['vset','Ventilator'],['pf','P/F'],['fb','Intake / output (24 h)'],['infu','Current infusions'],['lines','Lines and drains'],['klabs','Key labs'],['abx','Antimicrobials'],['cult','Cultures'],['sofa','SOFA'],['apache','APACHE']];
 const RNCOPY=RNF.map(f=>f[0]).filter(k=>!['t','shift','h','chk','plan'].includes(k));
 const RVF=[['assess','Overall, since the last round','r',{o:['Better','Same','Worse']}],
  ['dec','Decisions','a',{w:1,rows:3,ph:'e.g. Start SBT; de-escalate to ceftriaxone; remove the femoral line'}],
@@ -882,7 +882,7 @@ function roundSnap(){const o={},p=P(),vs=ventState(S.E,p),v=by('vent').find(x=>x
   for(const k of K){const x=L.find(e=>e[k]!=null&&e[k]!=='');if(x)out.push(nm[k]+' '+x[k])}
   if(out.length)o.klabs=out.join(', ');
   const G=L.find(e=>h(e.po2)&&h(e.gfio2)&&+e.gfio2>0);if(G)o.pf=Math.round(+G.po2/(+G.gfio2/100))+' (PaO₂ '+G.po2+', FiO₂ '+G.gfio2+'%)';
-  const F=by('fluid')[0];if(F&&Date.now()-F.t<36*36e5){const i=FIN.reduce((a,[k])=>a+(+F[k]||0),0),u=FOUT.reduce((a,[k])=>a+(+F[k]||0),0);o.fb='Net '+(fnet(F)>0?'+':'')+fnet(F)+' mL (in '+i+', out '+u+')'+(F.per?' · '+F.per:'')}
+  const FL=by('fluid').filter(x=>Date.now()-x.t<864e5);if(FL.length){const i=FL.reduce((a,F)=>a+FIN.reduce((s,[k])=>s+(+F[k]||0),0),0),u=FL.reduce((a,F)=>a+FOUT.reduce((s,[k])=>s+(+F[k]||0),0),0),nb=i-u;o.fb='In '+i+' mL · Out '+u+' mL · Balance '+(nb>0?'+':'')+nb+' mL'}else o.fb='No fluid records in the last 24 h';
   const IF=by('med').filter(m=>!m.stop&&(['Variable dose','IV fluids'].includes(medGrp(m))||/infusion/i.test(m.freq||'')||/\bTPN\b|parenteral|kabiven|olimel|lipid emulsion/i.test(m.name||'')));o.infu=IF.length?IF.map(m=>[m.name,m.dose,m.freq].filter(Boolean).join(' ')).join('\n'):'None';
   const DV=by('device').filter(d=>!d.removed&&!isAirDev(d));if(DV.length)o.lines=DV.map(d=>[d.dtype,d.site].filter(Boolean).join(' ')+' · day '+dayN(d.t)).join('\n');
   const SO=by('sofa')[0];if(SO&&SO.score!=null)o.sofa=SO.score+' · '+fmtD(SO.t);
