@@ -1211,7 +1211,7 @@ function renderDetail(){
    <div class="pn"><h2>${esc(p.name)}</h2><span>${[p.age!=null?p.age+' y':'',p.sex,p.wt?p.wt+' kg':'',p.mrn?'MRN '+esc(p.mrn):''].filter(Boolean).map(esc).join(' · ')}</span></div>
    <div class="dx">${esc(p.dx||'')}</div>
    <div class="tags">${out?`<span class="chip ${p.outcome==='Died'?'er':'ok'}">${esc(p.outcome||'Discharged')} · ${fmtD(p.outAt)}</span>`:tags(p)}</div></div></div></div>
-  <nav class="tabs">${TABS.map(([k,l])=>`<a href="#/p/${p.id}/${k}" class="${t===k?'on':''}">${k==='note'&&isCons()?'Answer':l}${k!=='sum'&&cnt(k)?`<i>${cnt(k)}</i>`:''}</a>`).join('')}</nav>
+  <nav class="tabs">${TABS.map(([k,l])=>`<a href="#/p/${p.id}/${k}" class="${t===k?'on':''}">${k==='note'&&isCons()?'Notes & answer':l}${k!=='sum'&&cnt(k)?`<i>${cnt(k)}</i>`:''}</a>`).join('')}</nav>
   <div id="tc">${S.Eready?tabHTML(p,t):'<div class="empty">Loading…</div>'}</div></main>
   ${!out&&t!=='sum'&&t!=='score'&&!isCons()?`<button class="fab" data-mine data-act="add" data-t="${t}">${ICON.plus} Add ${T[t].n}</button>`:''}`;
   const ne=document.querySelector('.tabs');if(ne)ne.scrollLeft=sl;S.shown='p';
@@ -1398,9 +1398,10 @@ function consultForm(p){const all=S.users.filter(u=>u.approved&&roleOf(u)==='con
   f.addEventListener('change',e=>{if(e.target.name!=='spec')return;const sp=e.target.value,L=of(sp),had=all.filter(u=>(specOf(u)||'Other specialty')===sp&&!L.includes(u));
     $('#cwho').innerHTML=L.length?`<span>Consultant</span><div class="chips">${L.map((u,i)=>`<label><input type="radio" name="who" value="${esc(u.uid)}" ${L.length===1?'checked':''}><span>${esc(u.name)}${L.filter(x=>x.name===u.name).length>1?' · '+esc(u.email):''}</span></label>`).join('')}</div>`
      :`<div class="banner sm" style="margin:0;font-weight:400">${had.length?esc(had.map(u=>u.name).join(', '))+' already has this patient.':`<b>No ${esc(sp)} consultant has an account yet.</b> Ask them to install Safeer ICU, create an account and choose ${esc(sp)}. The admin then approves it in Menu, Team members.`}</div>`})}
-function answerTab(p){const N=by('note');
+function answerTab(p){const N=by('note').filter(n=>n.uid===S.me.uid),TN=by('note').filter(n=>n.uid!==S.me.uid&&!isReq(n));
   return consultCard(p)+`<div class="card"><div class="ch"><h3>Your answer</h3></div><form id="ansf"><textarea id="ans" class="ai" rows="6" style="height:auto;padding:10px 11px;line-height:1.45" placeholder="Write your opinion and recommendations">${esc((S.draft||{})[p.id]||'')}</textarea><button class="btn pr full" style="margin-top:10px">Send answer</button></form></div>`
-   +(N.length?`<div class="card"><div class="ch"><h3>Answers you sent</h3></div>${N.map(n=>`<div class="it"><div class="m"><div class="meta">${fmt(n.t)}${n.editedAt?' · edited '+fmt(n.editedAt):''}</div><div class="pre">${esc(n.text)}</div>${eBtns(n)}</div></div>`).join('')}</div>`:'')}
+   +(N.length?`<div class="card"><div class="ch"><h3>Answers you sent</h3></div>${N.map(n=>`<div class="it"><div class="m"><div class="meta">${fmt(n.t)}${n.editedAt?' · edited '+fmt(n.editedAt):''}</div><div class="pre">${esc(n.text)}</div>${eBtns(n)}</div></div>`).join('')}</div>`:'')
+   +(TN.length?`<div class="card"><div class="ch"><h3>ICU team notes</h3><span class="meta">View only</span></div>${TN.map(n=>`<div class="it"><div class="m"><span class="chip pr">${esc(n.kind||'Note')}</span> <span class="meta">${fmt(n.t)}</span><div class="pre" style="margin-top:4px">${esc(n.text)}</div><div class="meta">${esc(n.by||'')}</div></div></div>`).join('')}</div>`:'')}
 document.addEventListener('input',e=>{if(e.target.id==='ans')(S.draft=S.draft||{})[S.pid]=e.target.value});
 document.addEventListener('submit',async e=>{if(e.target.id!=='ansf')return;e.preventDefault();const a=$('#ans'),x=a.value.trim(),pid=S.pid,b=e.target.querySelector('button');if(!x){toast('Write your answer first');a.focus();return}
   b.disabled=true;a.blur();const now=Date.now();
@@ -1539,7 +1540,7 @@ function onRoute(){
   const prev=S.r;S.r=parse();
   if(S.me&&S.me.approved&&S.r.v==='p'){
     if(S.pid!==S.r.pid||!S.unE){if(S.unE)S.unE();S.pid=S.r.pid;S.E=[];S.Eready=false;
-      S.unE=store.watchEntries(S.pid,E=>{S.E=isCons()?E.filter(e=>e.type!=='note'||e.uid===S.me.uid):E;S.Eready=true;syncSum();if(S.r.v==='p')render()})}}
+      S.unE=store.watchEntries(S.pid,E=>{S.E=E;S.Eready=true;syncSum();if(S.r.v==='p')render()})}}
   else if(S.r.v!=='p'&&S.unE){S.unE();S.unE=null;S.pid=null;S.E=[];S.Eready=false}
   if(prev.v!==S.r.v||prev.pid!==S.r.pid||(S.r.v==='handover')||(S.r.v==='report'))S.shown=null;
   if(prev.v!==S.r.v||prev.pid!==S.r.pid||prev.t!==S.r.t)closeSheet();
