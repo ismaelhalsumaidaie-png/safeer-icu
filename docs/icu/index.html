@@ -822,7 +822,7 @@ const DEV=['Central venous catheter','Arterial line','Dialysis catheter','PICC',
 const DF=[['dtype','Device','r',{o:DEV}],['site','Site / size','t',{qp:['R IJV','L IJV','R subclavian','L subclavian','R femoral','L femoral','R radial','L radial','Foley 16 Fr']}],['t','Inserted','dt',{req:1}],['removed','Removed','dt'],['ins','Inserted by','t'],['note','Comment','t',{w:1}]];
 const FIN=[['iv','IV fluids'],['ent','Enteral / oral'],['bld','Blood products'],['drug','Drug infusions']],FOUT=[['urine','Urine'],['drain','Drains'],['ngo','NG / vomit'],['stool','Stool'],['uf','CRRT / dialysis UF'],['oout','Other']];
 const FF=[['t','Period ending','dt',{req:1}],['per','Period','r',{o:['24 h','12 h shift','8 h shift','Other']}],['h','Intake (mL)'],...FIN.map(([k,l])=>[k,l,'n',{st:50}]),['h','Output (mL)'],...FOUT.map(([k,l])=>[k,l,'n',{st:50}])];
-const NF=[['t','Time','dt',{req:1}],['kind','Type','r',{o:['Progress note','Intensivist note','Event','Procedure','Consultation','Handover','Family meeting']}],['text','Note','a',{req:1,w:1,rows:8,soap:1,app:NOTEQ}]];
+const NF=[['t','Time','dt',{req:1}],['kind','Type','r',{o:['Event','Progress note','Procedure','Family meeting','Intensivist note','Handover']}],['text','Note','a',{req:1,w:1,rows:8,soap:1,app:NOTEQ}]];
 const RF=[['t','Time','dt',{req:1}],
  ['h','Therapy'],['cmod','Modality','r',{o:['CVVH','CVVHD','CVVHDF','SCUF','SLED','IHD','TPE']}],['cset','Filter / set','r',{o:['M60','M100','M150','HF1000','HF1400','TPE 2000','Other']}],['cacc','Vascular access','t',{qp:['R IJV','L IJV','R femoral','L femoral','R subclavian']}],
  ['h','Prescription'],['qb','Blood flow Qb (mL/min)','n',{st:10,d:150}],['pbp','PBP (mL/h)','n',{st:100,d:0}],['rpre','Replacement pre (mL/h)','n',{st:100,d:0}],['rpost','Replacement post (mL/h)','n',{st:100,d:1000}],['qd','Dialysate (mL/h)','n',{st:100,d:1000}],['pfr','Net fluid removal (mL/h)','n',{st:10,d:100}],
@@ -896,7 +896,7 @@ const planItems=e=>String(e.plan||'').split('\n').map(s=>s.replace(/^\s*(?:[-•
 const planTick=(e,x)=>(e.planDone||[]).find(d=>d.x===x);
 const lineItems=v=>String(v||'').split('\n').map(s=>s.replace(/^\s*(?:[-•*]|\d+[.)])\s*/,'').trim()).filter(Boolean),allItems=e=>planItems(e).concat(lineItems(e.inv));
 const T={round:{f:RNF,n:'resident round'},iround:{f:IRF,n:'intensivist round'},sbar:{f:SBF,n:'hand-off'},vitals:{f:VF,n:'vital signs'},labs:{f:LF,n:'lab results'},culture:{f:CF,n:'culture'},med:{f:MF,n:'medication'},crrt:{f:RF,n:'CRRT record'},device:{f:DF,n:'line / device'},fluid:{f:FF,n:'fluid balance'},photo:{f:PHF,n:'photo'},sofa:{f:SF,n:'SOFA score'},apache:{f:AF,n:'APACHE III'},note:{f:NF,n:'note'},vent:{f:VTF,n:'ventilator record'},check:{f:CKF,n:'daily checklist'},calc:{f:[],n:'calculator result'},apache2:{f:A2F,n:'APACHE II'}};
-const TABS=[['sum','Summary'],['round','Rounds'],['score','Scores'],['vitals','Vitals'],['vent','Ventilator'],['labs','Labs'],['culture','Cultures'],['med','Meds'],['crrt','CRRT'],['device','Lines'],['fluid','Fluids'],['photo','Photos'],['note','Notes']];
+const TABS=[['sum','Summary'],['round','Rounds'],['score','Scores'],['vitals','Vitals'],['vent','Ventilator'],['labs','Labs'],['culture','Cultures'],['med','Meds'],['crrt','CRRT'],['device','Lines'],['fluid','Fluids'],['photo','Photos'],['note','Consultations']];
 $('#drugs').innerHTML=DRUGS.map(d=>`<option value="${d}">`).join('');
 
 /* ---------------- helpers ---------------- */
@@ -1042,7 +1042,7 @@ function patientForm(p){
 function entryForm(type,e){
   const {f:fields0,n}=T[type],fields=isCons()&&type==='note'?fields0.filter(x=>x[0]==='text').map(x=>['text','Your answer','a',{req:1,w:1,rows:8}]):fields0,last=e?{}:(by(type)[0]||{});let copied=false;
   if(e&&type==='apache2')e=ap2Worst(e);
-  const val=e?{...e}:{t:Date.now(),status:'Pending',cat:type==='photo'?'X-ray':'Antibiotic',route:'IV',per:'24 h',kind:isCons()?'Consultation':'Progress note',shift:new Date().getHours()<14?'Morning':'Evening',spec:'Blood',cstat:'Running',cac:'None',fstart:Date.now()};
+  const val=e?{...e}:{t:Date.now(),status:'Pending',cat:type==='photo'?'X-ray':'Antibiotic',route:'IV',per:'24 h',kind:isCons()?'Consultation':'Event',shift:new Date().getHours()<14?'Morning':'Evening',spec:'Blood',cstat:'Running',cac:'None',fstart:Date.now()};
   if(!e&&type==='crrt'&&last.id){['cmod','cset','cacc','qb','pbp','rpre','rpost','qd','pfr','cac','chep','ccal','fstart'].forEach(k=>{if(last[k]!=null&&last[k]!=='')val[k]=last[k]});copied=true}
   if(!e&&type==='vitals'&&last.o2){val.o2=last.o2}
   if(!e&&type==='vent'){val.evt='Settings check';if(last.id){KEEPV.forEach(k=>{if(last[k]!=null&&last[k]!=='')val[k]=last[k]});copied=true}}
@@ -1249,15 +1249,15 @@ function renderDetail(){
   const p=P();
   if(!p){$('#app').innerHTML=bar('Patient','',1)+`<main class="wrap"><div class="empty"><b>${S.patients.length?'Patient not found':isCons()?'This patient is not open to you. The consultation may have ended.':'Loading…'}</b></div></main>`;S.shown='p';return}
   const tabsEl=document.querySelector('.tabs'),sl=tabsEl?tabsEl.scrollLeft:0,o0=document.querySelector('[data-end]'),o=o0?{k:o0.dataset.end+o0.dataset.p,l:o0.scrollLeft,t:o0.scrollTop,r:o0.scrollWidth-o0.clientWidth-o0.scrollLeft}:null;
-  const out=p.status!=='active',t=S.r.t||'sum',cnt=k=>S.E.filter(e=>(k==='round'?RTYPES.includes(e.type):e.type===k)&&!(k==='device'&&isAirDev(e))).length;
+  const out=p.status!=='active',t=S.r.t||'sum',cnt=k=>S.E.filter(e=>(k==='round'?RTYPES.includes(e.type)||isEvt(e):k==='note'?e.type==='note'&&(isReq(e)||isAns(e)):e.type===k)&&!(k==='device'&&isAirDev(e))).length;
   $('#app').innerHTML=bar(`Bed ${p.bed||'–'} · ${p.name}`,p.dx||'',1)+`<main class="wrap">
   <div class="card"><div class="phd"><div class="bed">${esc(p.bed||'–')}</div><div class="pm">
    <div class="pn"><h2>${esc(p.name)}</h2><span>${[p.age!=null?p.age+' y':'',p.sex,p.wt?p.wt+' kg':'',p.mrn?'MRN '+esc(p.mrn):''].filter(Boolean).map(esc).join(' · ')}</span></div>
    <div class="dx">${esc(p.dx||'')}</div>
    <div class="tags">${out?`<span class="chip ${p.outcome==='Died'?'er':'ok'}">${esc(p.outcome||'Discharged')} · ${fmtD(p.outAt)}</span>`:tags(p)}</div></div></div></div>
-  <nav class="tabs">${TABS.map(([k,l])=>`<a href="#/p/${p.id}/${k}" class="${t===k?'on':''}">${k==='note'&&isCons()?'Notes & answer':l}${k!=='sum'&&cnt(k)?`<i>${cnt(k)}</i>`:''}</a>`).join('')}</nav>
+  <nav class="tabs">${TABS.map(([k,l])=>`<a href="#/p/${p.id}/${k}" class="${t===k?'on':''}">${k==='note'&&isCons()?'Consultation':l}${k!=='sum'&&cnt(k)?`<i>${cnt(k)}</i>`:''}</a>`).join('')}</nav>
   <div id="tc">${S.Eready?tabHTML(p,t):'<div class="empty">Loading…</div>'}</div></main>
-  ${!out&&t!=='sum'&&t!=='score'&&t!=='round'&&!isCons()?`<button class="fab" data-mine data-act="add" data-t="${t}">${ICON.plus} Add ${T[t].n}</button>`:''}`;
+  ${!out&&t!=='sum'&&t!=='score'&&t!=='round'&&t!=='note'&&!isCons()?`<button class="fab" data-mine data-act="add" data-t="${t}">${ICON.plus} Add ${T[t].n}</button>`:''}`;
   const ne=document.querySelector('.tabs');if(ne)ne.scrollLeft=sl;S.shown='p';
   const n=document.querySelector('[data-end]');if(n){n.dataset.p=p.id;const max=n.scrollWidth-n.clientWidth,same=o&&o.k===n.dataset.end+p.id;
     n.scrollLeft=!same||o.r<6?max:S.keepR?max-o.r:o.l;if(same)n.scrollTop=o.t;S.keepR=0}}
@@ -1424,6 +1424,7 @@ function consultCard(p){if(S.acc===null)return'';const A=S.acc.filter(a=>a.pid==
     ${x.ans.map(a=>`<div class="cans"><div class="pre">${esc(a.text)}</div><div class="meta">${esc(a.by||x.name)} · ${fmt(a.t)}${a.editedAt?' · edited '+fmt(a.editedAt):''}</div></div>`).join('')}
     ${x.open&&act?`<div class="btns" style="margin-top:8px"><button class="btn sm er" data-act="endcons" data-u="${esc(x.uid)}">End consultation</button></div>`:!x.open&&x.req&&!x.ans.length&&own(x.req)?`<div class="btns" style="margin-top:8px"><button class="btn sm er" data-act="del" data-id="${x.req.id}">Delete</button></div>`:''}</div></div>`).join(''):'<div class="sm">Send this patient to a visiting consultant. They see this patient only, read-only, and their answer appears here.</div>'}</div>`}
 /* one consultation = its request, the consultant's answers and whether access is still open; newest first */
+const isEvt=n=>n.type==='note'&&!isReq(n)&&!isAns(n);
 const isReq=n=>n.kind==='Consultation'&&/^Consultation requested: /.test(n.text||''),consU=()=>S.users.filter(u=>roleOf(u)==='consultant'||isVis(u));
 const isAns=n=>n.kind==='Consultation answer'||(n.kind==='Consultation'&&!isReq(n)&&consU().some(u=>u.uid===n.uid));
 function consThreads(p){const N=by('note').slice().reverse(),A=(S.acc||[]).filter(a=>a.pid===p.id),T=[];
@@ -1442,18 +1443,18 @@ function consultForm(p){const all=S.users.filter(u=>u.approved&&roleOf(u)==='con
   f.addEventListener('change',e=>{if(e.target.name!=='spec')return;const sp=e.target.value,L=of(sp),had=all.filter(u=>(specOf(u)||'Other specialty')===sp&&!L.includes(u));
     $('#cwho').innerHTML=L.length?`<span>Consultant</span><div class="chips">${L.map((u,i)=>`<label><input type="radio" name="who" value="${esc(u.uid)}" ${L.length===1?'checked':''}><span>${esc(u.name)}${L.filter(x=>x.name===u.name).length>1?' · '+esc(u.email):''}</span></label>`).join('')}</div>`
      :`<div class="banner sm" style="margin:0;font-weight:400">${had.length?esc(had.map(u=>u.name).join(', '))+' already has this patient.':`<b>No ${esc(sp)} consultant has an account yet.</b> Ask them to install Safeer ICU, create an account and choose ${esc(sp)}. The admin then approves it in Menu, Team members.`}</div>`})}
-function answerTab(p){const N=by('note').filter(n=>n.uid===S.me.uid),TN=by('note').filter(n=>n.uid!==S.me.uid&&!isReq(n));
+function answerTab(p){const N=by('note').filter(n=>n.uid===S.me.uid);
   return consultCard(p)+`<div class="card"><div class="ch"><h3>Your answer</h3></div><form id="ansf"><textarea id="ans" class="ai" rows="6" style="height:auto;padding:10px 11px;line-height:1.45" placeholder="Write your opinion and recommendations">${esc((S.draft||{})[p.id]||'')}</textarea><button class="btn pr full" style="margin-top:10px">Send answer</button></form></div>`
    +(N.length?`<div class="card"><div class="ch"><h3>Answers you sent</h3></div>${N.map(n=>`<div class="it"><div class="m"><div class="meta">${fmt(n.t)}${n.editedAt?' · edited '+fmt(n.editedAt):''}</div><div class="pre">${esc(n.text)}</div>${eBtns(n)}</div></div>`).join('')}</div>`:'')
-   +(TN.length?`<div class="card"><div class="ch"><h3>ICU team notes</h3><span class="meta">View only</span></div>${TN.map(n=>`<div class="it"><div class="m"><span class="chip pr">${esc(n.kind||'Note')}</span> <span class="meta">${fmt(n.t)}</span><div class="pre" style="margin-top:4px">${esc(n.text)}</div><div class="meta">${esc(n.by||'')}</div></div></div>`).join('')}</div>`:'')}
+}
 /* keep each round open or folded as the user left it, across refreshes */
 document.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&(d.classList.contains('rnd')||d.classList.contains('rsec')))(S.ropen=S.ropen||{})[d.dataset.id]=d.open},true);
 document.addEventListener('input',e=>{if(e.target.id==='ans')(S.draft=S.draft||{})[S.pid]=e.target.value});
 document.addEventListener('submit',async e=>{if(e.target.id!=='ansf')return;e.preventDefault();const a=$('#ans'),x=a.value.trim(),pid=S.pid,b=e.target.querySelector('button');if(!x){toast('Write your answer first');a.focus();return}
   b.disabled=true;a.blur();const now=Date.now();
   try{await store.addEntry(pid,{type:'note',kind:'Consultation answer',t:now,text:x,by:S.me.name+(specOf(S.me)?' ('+specOf(S.me)+')':''),uid:S.me.uid,createdAt:now});delete S.draft[pid];toast('Answer sent to the ICU team');render()}catch(err){b.disabled=false;toast('Not sent: '+err.message)}});
-function noteTab(p){if(isCons())return answerTab(p);const N=by('note').filter(n=>S.acc===null||(!isReq(n)&&!isAns(n))),c=consultCard(p);if(!N.length)return c+emptyTab('note');
-  return c+N.map(n=>`<div class="card"><div class="ch"><span class="chip pr">${esc(n.kind||'Note')}</span><span class="meta">${fmt(n.t)}</span></div><div class="pre">${esc(n.text)}</div><div class="meta" style="margin-top:8px">${esc(n.by||'')}${n.editedBy?' · edited by '+esc(n.editedBy):''}</div>${eBtns(n)}</div>`).join('')}
+/* the Consultations tab: requests and answers only. Team notes are shift events and live in the Rounds page of their day. */
+function noteTab(p){if(isCons())return answerTab(p);const c=consultCard(p);return c||`<div class="card empty"><b>No consultations</b>Notes written during the shift are in the Rounds tab, under Shift events.</div>`}
 
 /* what the form shows above the fields: numbers taken from the record, and for a hand-off what it pulls from the latest rounds */
 function roundHead(type,e){const sn=e?e.snap:roundSnap(),n=e?'Taken from the record when this was saved.':'Taken from the record and saved with it. To change a number, update the Vitals, Ventilator, Labs, Fluids, Lines or Meds tab.';
@@ -1476,7 +1477,7 @@ function sbarView(f,sn){f=f||{};sn=sn||{};const kv=L=>L.length?`<div class="rg">
    ${snapBox(sn)}
    <div class="rs"><div class="rh">Recommendations</div>${kv([['Intensivist',f.iby?(f.assess?f.assess+' · ':'')+f.iby+' · '+fmt(f.it):''],['Goals',f.goals],['Still open',f.open]].filter(x=>x[1]))||'<div class="meta">No goals or open orders.</div>'}</div>`}
 /* Rounds: one page per day. Top to bottom: hand-off, resident exam, intensivist review. Each part is filled by its own role and folds open or closed. */
-function roundTab(p){const act=P().status==='active'&&!isCons(),all=S.E.filter(e=>RTYPES.includes(e.type)),dk=t=>{const d=new Date(t||0);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()},today=dk(Date.now());
+function roundTab(p){const act=P().status==='active'&&!isCons(),all=S.E.filter(e=>RTYPES.includes(e.type)||isEvt(e)),dk=t=>{const d=new Date(t||0);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()},today=dk(Date.now());
   const days={};all.forEach(e=>(days[dk(e.t)]=days[dk(e.t)]||[]).push(e));if(act&&!days[today])days[today]=[];
   const keys=Object.keys(days).sort((a,b)=>{const t=k=>{const [y,m,d]=k.split('-');return new Date(+y,m-1,+d).getTime()};return t(b)-t(a)});
   if(!keys.length)return emptyTab('round','One round a day: the hand-off at the top, the resident’s exam below it, and the intensivist’s review at the end.');
@@ -1486,6 +1487,7 @@ function roundTab(p){const act=P().status==='active'&&!isCons(),all=S.E.filter(e
   const kv=L=>L.length?`<div class="rg">${L.map(([l,v])=>`<div class="rl">${esc(l)}</div><div class="pre">${esc(v)}</div>`).join('')}</div>`:'';
   const ticks=(e,L,h)=>L.length?`<div class="rs"><div class="rh">${h} · ${L.filter(x=>planTick(e,x)).length} of ${L.length} done</div>${L.map(x=>tick(e,x)).join('')}</div>`:'';
   const body=e=>{
+    if(e.type==='note')return`<span class="chip pr">${esc(e.kind||'Note')}</span><div class="pre" style="margin-top:4px">${esc(e.text||'')}</div>`;
     if(e.type==='iround'){const ok=(e.agree||[]).length>0;return`${kv([['Overall',e.assess],['Diagnosis / DDx',e.ddx],['Assessment and decisions',e.dec],['Goals',e.goals],['MAP goal',e.mapg],['SBP goal',e.sbpg],['Sedation plan',e.sedp]].filter(x=>x[1]))}
       ${ticks(e,lineItems(e.inv),'Investigations')}<div class="sm" style="margin-top:8px">${ok?'✓ Reviewed the resident round and agrees':'Not signed off'}</div>${snapBox(e.snap,'',[['sofa','SOFA'],['apache','APACHE'],['abx','Antimicrobials'],['cult','Cultures']])}`}
     if(e.type==='sbar'){const ho=e.recv?`✓ Received by <b>${esc(e.recv.by)}</b>${e.recv.role?' · '+esc(e.recv.role):''} · ${fmt(e.recv.at)}`:`To: ${e.hon?esc(e.hon):'not named'} · not received yet`;
@@ -1497,19 +1499,19 @@ function roundTab(p){const act=P().status==='active'&&!isCons(),all=S.E.filter(e
     const ck=e.chk?`<div class="rs"><div class="rh">Daily checklist · ${(e.chk||[]).length} of ${FH.length}</div><div class="rch">${FH.map(x=>`<span class="chip ${(e.chk||[]).includes(x)?'ok':''}">${(e.chk||[]).includes(x)?'✓ ':''}${esc(x)}</span>`).join('')}</div></div>`:'';
     const ex=kv([['Hospital day',e.hday],['Working diagnosis',e.ddx],['Goals',e.goals],['MAP goal',e.mapg],['SBP goal',e.sbpg],['Events and notes',e.evn]].filter(x=>x[1]!=null&&x[1]!==''));
     return`${snapBox(e.snap)}${old}${sys?`<div class="rs"><div class="rh">Examination</div>${sys}</div>`:''}${ck}${ticks(e,planItems(e),'Orders')}${ticks(e,lineItems(e.inv),'Investigations')}${ex?`<div class="rs">${ex}</div>`:''}${e.rev?revBox(e):''}`};
-  const SEC=[['sbar','Hand-off','Add hand-off',()=>true],['round','Resident exam','Add resident exam',()=>true],['iround','Intensivist review','Add intensivist review',isIntens]];
-  const stat=(t,L)=>{if(!L.length)return'<span class="chip">Not done</span>';const e=L[0];
+  const SEC=[['sbar','Hand-off','Add hand-off',()=>true],['note','Shift events','Add event',()=>true],['round','Resident exam','Add resident exam',()=>true],['iround','Intensivist review','Add intensivist review',isIntens]];
+  const stat=(t,L)=>{if(t==='note')return`<span class="chip">${L.length||'No'} event${L.length===1?'':'s'}</span>`;if(!L.length)return'<span class="chip">Not done</span>';const e=L[0];
     if(t==='sbar')return e.recv?'<span class="chip ok">Received</span>':'<span class="chip wa">Not received</span>';
     if(t==='iround')return e.assess?`<span class="chip ${e.assess==='Better'?'ok':e.assess==='Worse'?'er':''}">${esc(e.assess)}</span>`:'<span class="chip ok">Done</span>';
     const I=L.flatMap(allItems),dn=L.reduce((a,x)=>a+allItems(x).filter(y=>planTick(x,y)).length,0);return I.length?`<span class="chip">${dn}/${I.length} orders</span>`:'<span class="chip ok">Done</span>'};
   return keys.map((k,i)=>{const D=days[k].sort((a,b)=>((b.t||0)-(a.t||0))||((b.createdAt||0)-(a.createdAt||0))),isT=k===today,od=(S.ropen||{})['d'+k];
     const first=D[0]||{t:Date.now()},title=(isT?'Today · ':'')+new Date(first.t).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
-    const secs=SEC.map(([t,h,add,can])=>{const L=D.filter(e=>e.type===t),sk='s'+k+t,os=(S.ropen||{})[sk];
-      const inner=L.map(e=>`<div class="rent">${L.length>1||e.shift?`<div class="meta" style="margin-bottom:4px"><b>${e.shift?esc(e.shift)+' · ':''}${fmt(e.t)}</b></div>`:''}${body(e)}<div class="meta" style="margin-top:8px">${who(e)} · ${fmt(e.t)}${e.editedBy?' · edited by '+esc(e.editedBy):''}</div>${eBtns(e)}</div>`).join('');
-      const btn=act&&isT&&can()?`<div class="btns" style="margin-top:8px"><button class="btn sm ${L.length?'':'pr'}" data-act="radd" data-t="${t}">${L.length?'Add another':add}</button></div>`:'';
+    const secs=SEC.map(([t,h,add,can])=>{let L=D.filter(e=>e.type===t);if(t==='note')L=L.slice().reverse();const sk='s'+k+t,os=(S.ropen||{})[sk];
+      const inner=L.map(e=>`<div class="rent">${e.type!=='note'&&(L.length>1||e.shift)?`<div class="meta" style="margin-bottom:4px"><b>${e.shift?esc(e.shift)+' · ':''}${fmt(e.t)}</b></div>`:''}${body(e)}<div class="meta" style="margin-top:8px">${who(e)} · ${fmt(e.t)}${e.editedBy?' · edited by '+esc(e.editedBy):''}</div>${eBtns(e)}</div>`).join('');
+      const btn=act&&isT&&can()?`<div class="btns" style="margin-top:8px"><button class="btn sm ${L.length?'':'pr'}" data-act="radd" data-t="${t}">${L.length&&t!=='note'?'Add another':add}</button></div>`:'';
       if(!L.length&&!btn)return'';
       return`<details class="rsec" data-id="${sk}" ${os??(L.length>0||isT)?'open':''}><summary><b>${h}</b><span class="rsc">${stat(t,L)}</span></summary>${inner||'<div class="meta">Not written yet.</div>'}${btn}</details>`}).join('');
-    return`<details class="card rnd" data-id="${'d'+k}" ${od??i===0?'open':''}><summary><span class="rsm"><b>${title}</b><span class="meta">${SEC.map(([t,h])=>D.some(e=>e.type===t)?'✓ '+h:'').filter(Boolean).join(' · ')||'Nothing written yet'}</span></span></summary>${secs}</details>`}).join('')}
+    return`<details class="card rnd" data-id="${'d'+k}" ${od??i===0?'open':''}><summary><span class="rsm"><b>${title}</b><span class="meta">${SEC.map(([t,h])=>{const n=D.filter(e=>e.type===t).length;return n?(t==='note'?n+' event'+(n>1?'s':''):'✓ '+h):''}).filter(Boolean).join(' · ')||'Nothing written yet'}</span></span></summary>${secs}</details>`}).join('')}
 function snapBox(o,note,list=SNL,title='From the record'){const L=list.filter(([k])=>o&&o[k]);if(!L.length&&!note)return'';
   return`<div class="rs rnd-s"><div class="rh">${title}</div>${L.length?`<div class="rg">${L.map(([k,l])=>`<div class="rl">${l}</div><div class="pre">${esc(o[k])}</div>`).join('')}</div>`:'<div class="meta">Nothing recorded in the last 24 hours.</div>'}${note?`<div class="meta" style="margin-top:6px">${note}</div>`:''}</div>`}
 function revBox(e){const v=e.rev,can=false;
