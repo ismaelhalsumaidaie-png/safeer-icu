@@ -1440,7 +1440,7 @@ function vitSheet(A,p){const N=20,V=(S.vall===S.pid?A:A.slice(0,N)).slice().reve
   const R=[['g','Haemodynamics'],['HR',e=>e.hr,'hr'],['BP',e=>e.sbp!=null?e.sbp+'/'+(e.dbp??'–'):null,'sbp',e=>e.sbp],['MAP',mapOf,'map'],['CVP',e=>e.cvp,'cvp'],
    ['g','Respiratory & temperature'],['RR',e=>e.rr,'rr'],['SpO₂ %',e=>e.spo2,'spo2'],['FiO₂ %',e=>e.fio2],['Support',e=>e.o2],['Temp °C',e=>e.temp,'temp'],
    ['g','Neuro'],['GCS',e=>u(e.gcs,e.gV==='T'?'T':''),'gcs',e=>e.gcs],['RASS',e=>e.rass],['Pain',e=>e.pain,'pain'],
-   ['g','Other'],['Glucose',e=>e.gluc,'gluc'],['Urine mL',e=>e.uo],['By',e=>e.by]];
+   ['g','Other'],['Glucose',e=>e.gluc,'gluc'],['Urine mL',e=>e.uo],['Feeding (enteral / oral) mL',e=>e.ent],['By',e=>e.by]];
   let h='',pend='';for(const r of R){if(r[0]==='g'){pend=`<tr class="g"><td colspan="${V.length+1}"><span>${esc(r[1])}</span></td></tr>`;continue}
     const [l,f,k,n]=r,c=V.map(f);if(!c.some(v=>v!=null&&v!==''))continue;h+=pend;pend='';
     h+=`<tr><td><div>${esc(l).replace(' ','<br>').replace(/<br>(.*)/,'<small>$1</small>')}</div></td>${V.map((e,i)=>{const v=c[i],cl=typeof k==='string'?vfl(k,n?n(e):v):k?k(v):'';return`<td class="${cl}${l==='Support'||l==='By'?' tx':''}">${v==null?'':esc(v)}</td>`}).join('')}</tr>`}
