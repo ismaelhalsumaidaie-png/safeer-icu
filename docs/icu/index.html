@@ -823,6 +823,19 @@ const DEV=['Central venous catheter','Arterial line','Dialysis catheter','PICC',
 const DF=[['dtype','Device','r',{o:DEV}],['site','Site / size','t',{qp:['R IJV','L IJV','R subclavian','L subclavian','R femoral','L femoral','R radial','L radial','Foley 16 Fr']}],['t','Inserted','dt',{req:1}],['removed','Removed','dt'],['ins','Inserted by','t'],['note','Comment','t',{w:1}]];
 const FIN=[['iv','IV fluids'],['ent','Enteral / oral'],['bld','Blood products'],['drug','Drug infusions']],FOUT=[['urine','Urine'],['drain','Drains'],['ngo','NG / vomit'],['stool','Stool'],['uf','CRRT / dialysis UF'],['oout','Other']];
 const FF=[['t','Period ending','dt',{req:1}],['per','Period','r',{o:['24 h','12 h shift','8 h shift','Other']}],['h','Intake (mL)'],...FIN.map(([k,l])=>[k,l,'n',{st:50}]),['h','Output (mL)'],...FOUT.map(([k,l])=>[k,l,'n',{st:50}])];
+/* fluid balance helpers */
+const PERH={'24 h':24,'12 h shift':12,'8 h shift':8};const perH=e=>PERH[e&&e.per]||24;
+const isDrain=d=>/drain|EVD|ventricular/i.test(d.dtype||'');
+const drainKey=d=>'dr_'+d.id,drainName=d=>[d.dtype,d.site].filter(Boolean).join(' ');
+function fluidFields(){const D=by('device').filter(d=>!d.removed&&isDrain(d));if(!D.length)return FF;
+  const i=FF.findIndex(f=>f[0]==='drain');return FF.slice(0,i).concat(D.map(d=>[drainKey(d),drainName(d)+' (mL)','n',{st:50}]),[['drain','Other drains (mL)','n',{st:50}]],FF.slice(i+1))}
+/* what Meds and CRRT say about a period ending at t: IV fluids and drips by rate × hours, CRRT net removal by rate × hours */
+const mlh=v=>{const m=String(v||'').match(/(\d+(?:\.\d+)?)\s*m[lL]\s*\/\s*h/);return m?+m[1]:null};
+function fluidSuggest(t,h){const a=t-h*36e5,ov=(s0,e0)=>Math.max(0,(Math.min(e0,t)-Math.max(s0,a))/36e5),o={iv:0,drug:0,uf:0,L:[]};
+  for(const m of by('med')){const r=mlh(m.dose)??mlh(m.freq);if(r==null)continue;const hrs=ov(m.t||0,m.stop||Date.now());if(!hrs)continue;const v=Math.round(r*hrs),g=medGrp(m);
+    if(g==='IV fluids'){o.iv+=v;o.L.push(m.name+' '+r+' mL/h × '+(+hrs.toFixed(1))+' h = '+v+' mL')}else if(g==='Variable dose'){o.drug+=v;o.L.push(m.name+' '+r+' mL/h × '+(+hrs.toFixed(1))+' h = '+v+' mL')}}
+  const C=by('crrt').slice().sort((x,y)=>x.t-y.t);C.forEach((c,i)=>{if(c.pfr==null||c.pfr===''||/^Stopped/.test(c.cstat||''))return;const end=i+1<C.length?C[i+1].t:Date.now(),hrs=ov(c.t,end);if(!hrs)return;const v=Math.round(+c.pfr*hrs-(+c.pfr*(+c.cdown||0)));o.uf+=Math.max(0,v)});
+  if(o.uf)o.L.push('CRRT net removal ≈ '+o.uf+' mL');return o}
 const NF=[['t','Time','dt',{req:1}],['kind','Type','r',{o:['Event','Progress note','Procedure','Family meeting','Intensivist note','Handover']}],['text','Note','a',{req:1,w:1,rows:8,soap:1,app:NOTEQ}]];
 const RF=[['t','Time','dt',{req:1}],
  ['h','Therapy'],['cmod','Modality','r',{o:['CVVH','CVVHD','CVVHDF','SCUF','SLED','IHD','TPE']}],['cset','Filter / set','r',{o:['M60','M100','M150','HF1000','HF1400','TPE 2000','Other']}],['cacc','Vascular access','t',{qp:['R IJV','L IJV','R femoral','L femoral','R subclavian']}],
@@ -897,7 +910,7 @@ function roundSnap(){const o={},p=P(),vs=ventState(S.E,p),v=by('vent').find(x=>x
 const planItems=e=>String(e.plan||'').split('\n').map(s=>s.replace(/^\s*(?:[-•*]|\d+[.)])\s*/,'').trim()).filter(Boolean);
 const planTick=(e,x)=>(e.planDone||[]).find(d=>d.x===x);
 const lineItems=v=>String(v||'').split('\n').map(s=>s.replace(/^\s*(?:[-•*]|\d+[.)])\s*/,'').trim()).filter(Boolean),allItems=e=>planItems(e).concat(lineItems(e.inv));
-const T={round:{f:RNF,n:'resident round'},iround:{f:IRF,n:'intensivist round'},sbar:{f:SBF,n:'hand-off'},vitals:{f:VF,n:'vital signs'},labs:{f:LF,n:'lab results'},culture:{f:CF,n:'culture'},med:{f:MF,n:'medication'},crrt:{f:RF,n:'CRRT record'},device:{f:DF,n:'line / device'},fluid:{f:FF,n:'fluid balance'},photo:{f:PHF,n:'photo'},sofa:{f:SF,n:'SOFA score'},apache:{f:AF,n:'APACHE III'},note:{f:NF,n:'note'},vent:{f:VTF,n:'ventilator record'},check:{f:CKF,n:'daily checklist'},calc:{f:[],n:'calculator result'},apache2:{f:A2F,n:'APACHE II'}};
+const T={round:{f:RNF,n:'resident round'},iround:{f:IRF,n:'intensivist round'},sbar:{f:SBF,n:'hand-off'},vitals:{f:VF,n:'vital signs'},labs:{f:LF,n:'lab results'},culture:{f:CF,n:'culture'},med:{f:MF,n:'medication'},crrt:{f:RF,n:'CRRT record'},device:{f:DF,n:'line / device'},fluid:{get f(){return fluidFields()},n:'fluid balance'},photo:{f:PHF,n:'photo'},sofa:{f:SF,n:'SOFA score'},apache:{f:AF,n:'APACHE III'},note:{f:NF,n:'note'},vent:{f:VTF,n:'ventilator record'},check:{f:CKF,n:'daily checklist'},calc:{f:[],n:'calculator result'},apache2:{f:A2F,n:'APACHE II'}};
 const TABS=[['sum','Summary'],['round','Rounds'],['score','Scores'],['vitals','Vitals'],['vent','Ventilator'],['labs','Labs'],['culture','Cultures'],['med','Meds'],['crrt','CRRT'],['device','Lines'],['fluid','Fluids'],['photo','Photos'],['note','Consultations']];
 $('#drugs').innerHTML=DRUGS.map(d=>`<option value="${d}">`).join('');
 
@@ -922,13 +935,13 @@ const isAdmin=()=>S.me&&S.me.role==='admin';
 const isCons=()=>!!S.me&&S.me.role==='consultant';
 const SPECS=['Nephrology','Neurology','Cardiology','Pulmonology','Infectious diseases','Gastroenterology','Haematology','Endocrinology','General surgery','Neurosurgery','Orthopaedics','Obstetrics','Other specialty'];
 const VIS='Visiting – ',isVis=u=>String(u.grade||'').startsWith(VIS),specOf=u=>isVis(u)?u.grade.slice(VIS.length):u.grade||'';
-const consOK=['webpush','nots','notgo','batt','home','go','menu','signout','ltab','calc','ph','vp','vall','print','chkupd','amode','reset','ensure','rflt'];
+const consOK=['webpush','nots','notgo','batt','home','go','menu','signout','ltab','calc','ph','vp','vall','print','chkupd','amode','reset','ensure','rflt','insens'];
 const roleOf=u=>(u.email||'').toLowerCase()===ADMIN?'admin':u.role;
 const initials=n=>String(n||'?').split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2600)}
 const run=p=>Promise.resolve(p).catch(e=>toast('Not saved: '+(e.message||e)));
-const fnet=e=>FIN.reduce((a,[k])=>a+(+e[k]||0),0)-FOUT.reduce((a,[k])=>a+(+e[k]||0),0);
-const fin=e=>FIN.reduce((a,[k])=>a+(+e[k]||0),0),fout=e=>FOUT.reduce((a,[k])=>a+(+e[k]||0),0);
+const fnet=e=>FIN.reduce((a,[k])=>a+(+e[k]||0),0)-FOUT.reduce((a,[k])=>a+(+e[k]||0),0)-(+e.drx||0);
+const fin=e=>FIN.reduce((a,[k])=>a+(+e[k]||0),0),fout=e=>FOUT.reduce((a,[k])=>a+(+e[k]||0),0)+(+e.drx||0);
 const sgn=n=>(n>0?'+':'')+Math.round(n);
 const ICON={
  logo:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg>',
@@ -1060,7 +1073,7 @@ function entryForm(type,e){
   const photo=type==='photo'&&!e;
   const sf=sheet((e?'Edit ':'Add ')+n,
     (LIVE[type]?'<div id="live"></div>':'')+(pre?'<div class="banner sm">Filled in from the data recorded'+(type==='apache2'?' in the first 24 hours after admission':' in the last 24 hours')+'. Check every value and correct it before saving.</div>':'')+(copied?`<div class="banner sm">Settings copied from the last ${type==='vent'?'ventilator':'CRRT'} record. Check them before saving.</div>`:'')+
-    (RTYPES.includes(type)?roundHead(type,e):'')+
+    (RTYPES.includes(type)?roundHead(type,e):'')+(type==='fluid'?'<div class="banner sm" id="fsug" style="margin-bottom:10px"></div>':'')+
     (!e&&last.id&&type==='vitals'?'<div class="meta" style="margin-bottom:10px">Grey numbers show the last reading. Tap − or + to start from it.</div>':'')+
     (photo?'<div class="f w" style="margin-bottom:12px"><span>Photos *</span><div class="btns" style="display:flex;gap:8px"><label class="btn pr" style="position:relative;flex:1">📷 Take photo<input type="file" name="cam" data-ph accept="image/*" capture="environment" aria-label="Take photo" style="position:absolute;inset:0;opacity:0"></label><label class="btn" style="position:relative;flex:1">🖼 From gallery<input type="file" name="files" data-ph accept="image/*" multiple aria-label="Choose from gallery" style="position:absolute;inset:0;opacity:0"></label></div><div class="pv"></div><p class="meta phn" style="margin:6px 0 0"></p></div>':'')+
     `<div class="fg">${fields.map(x=>fieldHTML(x,val,last)).join('')}</div>${e?`<p class="meta" style="margin-top:14px">Recorded by ${esc(e.by)} · ${fmt(e.createdAt)}${e.editedBy?` · edited by ${esc(e.editedBy)} ${fmt(e.editedAt)}`:''}</p>`:''}`,
@@ -1073,6 +1086,7 @@ function entryForm(type,e){
       else{const ch=[];if(e.name!==d.name)ch.push({a:'Drug changed',from:e.name,to:d.name});if(medStr(e)!==medStr(d))ch.push({a:'Dose changed',from:medStr(e),to:medStr(d)});
         if(medGrp(e)!==d.grp)ch.push({a:'Group changed',from:MGRPH[medGrp(e)],to:MGRPH[d.grp]});if(!e.stop&&d.stop)ch.push({a:'Stopped'});if(e.stop&&!d.stop)ch.push({a:'Restarted',to:medStr(d)});
         d.hist=[...(e.hist||[]),...ch.map(c=>({...c,by:me,at:now}))]}}
+    if(type==='fluid'){const K=Object.keys(d).filter(k=>k.startsWith('dr_'));if(K.length){const nm={};by('device').forEach(x=>nm[drainKey(x)]=drainName(x));d.drn={};let sum=0;K.forEach(k=>{if(d[k]!=null&&d[k]!==''){d.drn[nm[k]||k]=+d[k];sum+=+d[k]}});d.drx=sum}}
     if(type==='sofa'){const r=sofaCalc(d);d.score=r.total;d.parts=r.P}
     if(type==='apache'){const r=apache3(d,P());d.score=r.total;d.aps=r.aps;d.ageP=r.age;d.chP=r.ch;d.parts=r.P}
     if(type==='apache2'){if(apache2(d).miss.length>12)throw Error('Enter at least one value.');Object.assign(d,ap2Set(d));
@@ -1089,6 +1103,10 @@ function entryForm(type,e){
     else run(store.addEntry(S.pid,{...d,type,by:S.me.name,...(RTYPES.includes(type)?{byRole:specOf(S.me)||S.me.grade||'',snap:roundSnap(),...(type==='sbar'?{from:sbarFrom()}:{})}:{}),uid:S.me.uid,createdAt:Date.now()}));
     toast('Saved')}});
   if(type==='med'&&e&&!MGRP.includes(e.grp)){const r=sf.querySelector(`input[name="grp"][value="${medGrp(e)}"]`);if(r)r.checked=true}
+  if(type==='fluid'){const box=sf.querySelector('#fsug'),up=()=>{const t=sf.elements.t.value?new Date(sf.elements.t.value).getTime():Date.now(),c=sf.querySelector('input[name="per"]:checked'),h=PERH[c&&c.value]||24,o=fluidSuggest(t,h);
+      box.innerHTML=o.L.length?`<b>From Meds and CRRT for these ${h} h</b><div class="pre sm" style="margin:4px 0 6px">${esc(o.L.join('\n'))}</div><button type="button" class="btn sm" id="fsugb">Fill IV fluids, drug infusions and CRRT UF</button><div class="meta" style="margin-top:4px">Check and correct before saving.</div>`:'<span class="meta">No running fluids or drips with a rate in mL/h in Meds for this period.</span>';
+      const b=box.querySelector('#fsugb');if(b)b.onclick=()=>{if(o.iv)sf.elements.iv.value=o.iv;if(o.drug)sf.elements.drug.value=o.drug;if(o.uf)sf.elements.uf.value=o.uf;b.textContent='Filled. Correct anything that differs.';b.disabled=true}};
+    sf.addEventListener('change',e=>{if(e.target.name==='per'||e.target.name==='t')up()});up()}
   if(LIVE[type]){const up=()=>{const l=$('#live');if(l)l.innerHTML=LIVE[type](readForm(sf,fields),P());
     if(type==='apache2'){const m=apache2(readForm(sf,fields)).miss.map(x=>AP2FLD[x]);Object.values(AP2FLD).forEach(k=>{const i=sf.elements[k];if(!i)return;const z=m.includes(k);i.style.borderColor=z?'var(--er)':'';i.placeholder=z?'Needed':''})}};sf.addEventListener('input',up);sf.addEventListener('change',up);sf.addEventListener('click',()=>setTimeout(up,0));up()}}
 /* photo zoom like the phone gallery: two fingers zoom around the point between them, one finger moves, double-tap zooms in / resets */
@@ -1424,9 +1442,27 @@ function devTab(){const D=by('device').filter(d=>!isAirDev(d));if(!D.length)retu
    ${d.removed?`<span class="chip">${dayN(d.t,d.removed)} d</span>`:`<span class="chip ${dayN(d.t)>=DEVDAYS?'wa':'pr'}">Day ${dayN(d.t)}</span>`}</div>`;
   const a=D.filter(d=>!d.removed),r=D.filter(d=>d.removed);
   return(a.length?`<div class="card"><div class="ch"><h3>In place</h3></div>${a.map(row).join('')}</div>`:'')+(r.length?`<div class="card"><div class="ch"><h3>Removed</h3></div>${r.map(row).join('')}</div>`:'')}
-function fluTab(){const F=by('fluid');if(!F.length)return emptyTab('fluid');const cum=F.reduce((a,e)=>a+fnet(e),0);
-  return`<div class="card"><div class="kv"><div>Cumulative balance<b class="${cum>0?'hi':''}">${sgn(cum)} mL</b></div><div>Entries<b>${F.length}</b></div></div></div>
-  <div class="card">${recList(F.map(e=>({e,tag:e.per||'',rows:[['In',Math.round(fin(e))+' mL'],['Out',Math.round(fout(e))+' mL'],['Net',sgn(fnet(e))+' mL',fnet(e)>0?'hi':'lo'],['Urine',e.urine!=null?e.urine+' mL':null]]})))}<div class="meta" style="margin-top:8px">Tap a record to edit.</div></div>`}
+/* Fluid balance: day by day (ICU day = calendar day of the period end), cumulative since admission, urine mL/kg/h, alerts, optional insensible losses */
+function fluTab(p){p=p||P();const F=by('fluid');if(!F.length)return emptyTab('fluid');const wt=+p.wt||0,cum=F.reduce((a,e)=>a+fnet(e),0);
+  const dk=t=>{const d=new Date(t);d.setHours(0,0,0,0);return d.getTime()},days={};F.forEach(e=>(days[dk(e.t)]=days[dk(e.t)]||[]).push(e));
+  const first=Math.min(dk(p.admit||F[F.length-1].t),...Object.keys(days).map(Number)),last=dk(p.status==='active'?Date.now():F[0].t),keys=[];for(let d=last;d>=first;d-=864e5)keys.push(d);
+  const temps=by('vitals').filter(v=>v.temp!=null&&v.temp!==''),ins=S.insens,insDay=d=>{const T=temps.filter(v=>dk(v.t)===d).map(v=>+v.temp),tm=T.length?Math.max(...T):37;return wt?Math.round(wt*10*(1+Math.max(0,tm-37)*0.13)):0};
+  const nDays=keys.filter(d=>days[d]).length,insTot=keys.filter(d=>days[d]).reduce((a,d)=>a+insDay(d),0);
+  const alert=cum>3000||(wt&&cum>wt*50),pct=wt?(cum/(wt*10)).toFixed(1):null;
+  const head=`<div class="card"><div class="kv"><div>Cumulative since admission<b class="${cum>0?'hi':''}">${sgn(cum)} mL</b></div>${pct!=null?`<div>Of body weight<b class="${alert?'hi':''}">${cum>0?'+':''}${pct}%</b></div>`:''}${ins&&wt?`<div>Adjusted for insensible<b>${sgn(cum-insTot)} mL</b></div>`:''}</div>
+   ${alert?`<div class="banner sm" style="margin:10px 0 0;background:var(--ers);color:var(--er)"><b>Positive balance: ${sgn(cum)} mL${pct!=null?' ('+pct+'% of weight)':''}.</b> Above +3 L or 5% of body weight.</div>`:''}
+   <div class="btns" style="margin-top:10px"><button class="btn sm" data-act="insens">${ins?'Hide insensible losses':'Show insensible losses'}</button></div>
+   ${ins?`<div class="meta" style="margin-top:6px">${wt?'Estimate: 10 mL/kg/day, about 13% more for each °C above 37 (Tmax of the day). Shown beside the real balance only.':'Add the patient’s weight to estimate insensible losses.'}</div>`:''}${!wt?'<div class="meta" style="margin-top:6px">Add the patient’s weight to see urine output in mL/kg/h.</div>':''}</div>`;
+  let run=cum;const body=keys.map((d,i)=>{const L=days[d]||[],ICU=p.admit?Math.floor((d-dk(p.admit))/864e5)+1:null,title=(ICU?'ICU day '+ICU+' · ':'')+new Date(d).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+    if(!L.length)return`<div class="card" style="padding:10px 14px"><div class="ch" style="margin:0"><b>${title}</b><span class="chip wa">No record</span></div></div>`;
+    const I=L.reduce((a,e)=>a+fin(e),0),O=L.reduce((a,e)=>a+fout(e),0),N=I-O,U=L.reduce((a,e)=>a+(+e.urine||0),0),H=Math.min(24,L.reduce((a,e)=>a+perH(e),0)),uo=wt&&H&&L.some(e=>e.urine!=null&&e.urine!=='')?U/wt/H:null;
+    const c0=run;run-=N;const insd=ins&&wt?insDay(d):0;
+    return`<details class="card rnd" data-id="f${d}" ${(S.ropen||{})['f'+d]??i===0?'open':''}><summary><span class="rsm"><b>${title}</b><span class="meta">In ${Math.round(I)} · Out ${Math.round(O)} · Cumulative ${sgn(c0)}</span></span><span class="rsc"><span class="chip ${N>0?'wa':'ok'}">${sgn(N)} mL</span>${uo!=null?`<span class="chip ${uo<0.5?'er':''}">UO ${uo.toFixed(2)}</span>`:''}</span></summary>
+     <div class="kv"><div>In<b>${Math.round(I)} mL</b></div><div>Out<b>${Math.round(O)} mL</b></div><div>Net<b class="${N>0?'hi':''}">${sgn(N)} mL</b></div><div>Urine<b>${U} mL</b></div>${uo!=null?`<div>Urine mL/kg/h<b class="${uo<0.5?'lo':''}">${uo.toFixed(2)}</b></div>`:''}${insd?`<div>Insensible (est.)<b>−${insd} mL</b></div>`:''}</div>
+     ${uo!=null&&uo<0.5?'<div class="banner sm" style="margin:8px 0 0;background:var(--ers);color:var(--er)">Urine output below 0.5 mL/kg/h (oliguria).</div>':''}
+     ${H<24?`<div class="meta" style="margin-top:6px">Records cover ${H} of 24 h.</div>`:''}
+     <div style="margin-top:8px">${recList(L.map(e=>({e,tag:e.per||'',rows:[['In',Math.round(fin(e))+' mL'],['Out',Math.round(fout(e))+' mL'],['Net',sgn(fnet(e))+' mL',fnet(e)>0?'hi':'lo'],['Urine',e.urine!=null&&e.urine!==''?e.urine+' mL':null],...Object.entries(e.drn||{}).map(([k,v])=>[k,v+' mL'])]})))}</div></details>`}).join('');
+  return head+body+'<div class="meta" style="margin:8px 2px">Tap a record to edit.</div>'}
 function consultCard(p){if(S.acc===null)return'';const A=S.acc.filter(a=>a.pid===p.id);
   if(isCons())return A.length?`<div class="card"><div class="ch"><h3>Consultation request</h3><span class="meta">${fmt(A[0].at)} · ${esc(A[0].by)}</span></div><div class="pre">${esc(A[0].q||'Your opinion is requested for this patient.')}</div></div>`:'';
   const act=p.status==='active',T=consThreads(p);if(!act&&!T.length)return'';
@@ -1732,6 +1768,7 @@ document.addEventListener('click',async ev=>{
      run(store.updateEntry(S.pid,e.id,{recv:{by:S.me.name,role:specOf(S.me)||S.me.grade||'',uid:S.me.uid,at:Date.now()}}));toast('Hand-off received');break}
    case'radd':entryForm(b.dataset.t);break;
    case'rflt':S.rflt=b.dataset.k;render();break;
+   case'insens':S.insens=!S.insens;render();break;
    case'rrev':{const e=E(b.dataset.id);if(e&&isIntens())revForm(e);break}
    case'rtick':{const e=E(b.dataset.id),x=b.dataset.x;if(!e||!x)break;const D=(e.planDone||[]).filter(d=>allItems(e).includes(d.x)),has=D.some(d=>d.x===x);
      run(store.updateEntry(S.pid,e.id,{planDone:has?D.filter(d=>d.x!==x):[...D,{x,by:S.me.name,at:Date.now()}]}));break}
