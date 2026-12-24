@@ -1503,10 +1503,10 @@ function medTab(p){const M=by('med'),act=M.filter(m=>!m.stop),stp=M.filter(m=>m.
      <div class="meta" style="margin:8px 4px">Tap a group to see its drugs and add one.</div>`}
   const back=`<div class="btns" style="margin-bottom:10px"><button class="btn sm" data-act="mgrp" data-g="">← All groups</button></div>`;
   if(g==='stopped'){const gi=m=>MGRP.indexOf(medGrp(m));return back+(stp.length?`<div class="card"><div class="ch"><h3>Stopped</h3></div>${stp.slice().sort((x,y)=>gi(x)-gi(y)).map(m=>row(m).replace('<div class="sm">',`<div class="meta">${MGRPH[medGrp(m)]}</div><div class="sm">`)).join('')}</div>`:'<div class="empty">No stopped medications.</div>')}
-  const L=act.filter(m=>medGrp(m)===g),St=stp.filter(m=>medGrp(m)===g);
+  const L=act.filter(m=>medGrp(m)===g);
   return back+`<div class="card"><div class="ch"><h3>${MGRPH[g]}</h3><span class="chip">${L.length} active</span></div>${L.length?L.map(row).join(''):'<div class="meta">No active drugs in this group.</div>'}
     ${out?'':`<div class="btns" style="margin-top:10px"><button class="btn pr" data-act="add" data-t="med">${ICON.plus} Add to ${MGRPH[g]}</button></div>`}</div>`
-   +(St.length?`<div class="card"><div class="ch"><h3>Stopped in this group</h3></div>${St.map(row).join('')}</div>`:'')}
+}
 function devTab(){const D=by('device').filter(d=>!isAirDev(d));if(!D.length)return emptyTab('device','The endotracheal tube and tracheostomy are in the Ventilator tab.');
   const row=d=>`<div class="it"><div class="m"><b>${esc(d.dtype)}</b> <span class="mu sm">${esc(d.site||'')}</span>
    <div class="meta">Inserted ${fmt(d.t)}${d.ins?' by '+esc(d.ins):''}${d.removed?` · removed ${fmt(d.removed)}`:''}</div>${d.note?`<div class="sm">${esc(d.note)}</div>`:''}${d.removed?'':devAsk(d.t)}
