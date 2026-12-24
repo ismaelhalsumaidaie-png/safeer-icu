@@ -167,7 +167,7 @@ table.t{border-collapse:collapse;font-size:13px;min-width:100%;font-variant-nume
 .rec{border-top:1px solid var(--ol);padding:12px 0;cursor:pointer}.rec:first-of-type{border-top:0;padding-top:2px}.rec:active{background:var(--s2)}.rech{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-bottom:6px}.rech b{font-size:14px}.recg{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}.recg div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:4px 0;border-bottom:1px dashed var(--ol);font-size:13px;min-width:0}.recg span{color:var(--mu);flex:none}.recg b{text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.recg b.hi{color:var(--er)}.recg b.lo{color:var(--in)}
 .cans{border-left:3px solid var(--pr);background:var(--prs);border-radius:0 10px 10px 0;padding:8px 10px;margin-top:8px}
 .vbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:10px}.vbar b{font-size:13px}
-.cons button[data-act=add]:not([data-mine]),.cons button[data-act=edit]:not([data-mine]),.cons button[data-act=editp],.cons button[data-act=pp],.cons button[data-act=out],.cons button[data-act=readmit],.cons button[data-act=delp],.cons button[data-act=stopmed],.cons button[data-act=restartmed],.cons button[data-act=rmdev],.cons button[data-act=del],.cons button[data-act=admit]{display:none}
+.cons button[data-act=add]:not([data-mine]),.cons button[data-act=edit]:not([data-mine]),.cons button[data-act=editp],.cons button[data-act=pp],.cons button[data-act=out],.cons button[data-act=readmit],.cons button[data-act=delp],.cons button[data-act=stopmed]:not([data-mine]),.cons button[data-act=restartmed]:not([data-mine]),.cons button[data-act=rmdev],.cons button[data-act=del],.cons button[data-act=admit]{display:none}
 .rp h1{font-size:19px;margin:0}.rp h3{font-size:14px;text-transform:none;letter-spacing:0;color:var(--pr);border-bottom:1.5px solid var(--pr);padding-bottom:3px;margin:0 0 8px}.rp h4{font-size:13px;margin:10px 0 4px}.rp .card{font-size:13.5px}.rp dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0}.rp dt{color:var(--mu)}.rp dd{margin:0;overflow-wrap:anywhere}.rp table{width:100%;border-collapse:collapse;font-size:12.5px}.rp th,.rp td{text-align:left;vertical-align:top;padding:4px 6px 4px 0;border-bottom:1px solid var(--ol);overflow-wrap:anywhere}.rp th{font-size:11.5px;color:var(--mu)}.rp .ln{display:grid;grid-template-columns:104px 1fr;gap:10px;padding:4px 0;border-bottom:1px solid var(--ol)}.rp .ln>span{color:var(--mu);font-size:12px}.rp .sg{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:26px}.rp .sg div{border-top:1px solid var(--tx);padding-top:4px;font-size:12px}
 .cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .cbtn{text-align:left;border:1px solid var(--ol);background:var(--s2);border-radius:12px;padding:10px 12px;min-height:58px;color:var(--tx)}.cbtn:active{background:var(--prs)}.cbtn b{display:block;font-size:14px}.cbtn span{display:block;font-size:12px;color:var(--mu);line-height:1.3;margin-top:2px}
@@ -206,7 +206,7 @@ table.t{border-collapse:collapse;font-size:13px;min-width:100%;font-variant-nume
 .rnd[open]>summary{padding-bottom:10px;border-bottom:1px solid var(--ol);margin-bottom:6px}
 .rnd .rs{margin-top:10px}.rnd .rh{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mu);margin-bottom:6px}
 .rnd .rg{display:grid;grid-template-columns:minmax(92px,32%) 1fr;gap:6px 12px}.rnd .rl{font-size:13px;color:var(--mu)}
-.rnd .rgrp{border:1px solid var(--ol);border-radius:14px;padding:4px 12px 8px;margin-top:10px}.rnd .rgrp.int{border-color:var(--in)}.rnd .rgh{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--pr);padding:8px 0 2px}.rnd .rgrp.int .rgh{color:var(--in)}.rnd .rgrp>.rsec:first-of-type{border-top:0}.rnd .prob{padding:6px 0;border-top:1px solid var(--ol)}.rnd .prob:first-child{border-top:0}
+.rnd .rgrp{border:1px solid var(--ol);border-radius:14px;padding:4px 12px 8px;margin-top:10px}.rnd .rgrp.int{border-color:var(--in)}.rnd .rgh{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--pr);padding:8px 0 2px}.rnd .rgrp.int .rgh{color:var(--in)}.rnd .rgrp.nur{border-color:var(--ok,#2e7d32)}.rnd .rgrp.nur .rgh{color:var(--ok,#2e7d32)}.rnd .rgrp>.rsec:first-of-type{border-top:0}.rnd .prob{padding:6px 0;border-top:1px solid var(--ol)}.rnd .prob:first-child{border-top:0}
 .rnd .rsy{padding:8px 0;border-top:1px solid var(--ol)}.rnd .rsy:first-of-type{border-top:0}.rnd .rch{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}.rnd .rsec{border-top:1px solid var(--ol);padding:6px 0}.rnd .rsec>summary{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer;padding:6px 0}.rnd .rsec>summary::-webkit-details-marker{display:none}.rnd .rsec>summary b{flex:1}.rnd .rsec>summary:before{content:'▸';color:var(--mu);font-size:12px}.rnd .rsec[open]>summary:before{content:'▾'}.rnd .rent{padding:4px 0 10px}.rnd .rev{background:var(--s2);border-radius:10px;padding:8px 12px;margin:4px 0 10px}.rnd .rent+.rent{border-top:1px dashed var(--ol);padding-top:10px}
 .rnd-s{background:var(--s2);border-radius:10px;padding:10px 12px}.rnd .rt{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--ol)}.rnd .rt input{width:20px;height:20px;margin-top:1px;flex:none}
 </style></head><body>
@@ -829,17 +829,18 @@ const CF=[['t','Date sent','dt',{req:1}],['spec','Specimen','r',{o:SPEC}],['site
 const MCAT=['IV fluid','Antibiotic','Antifungal','Antiviral','Vasopressor / inotrope','Sedation / analgesia','Muscle relaxant','Anticoagulant','Insulin','Steroid','Cardiovascular','Electrolyte / fluid','GI','Anticonvulsant','Respiratory','Other'];
 const DRUGQ=[['Meropenem','Antibiotic'],['Piperacillin-tazobactam','Antibiotic'],['Ceftriaxone','Antibiotic'],['Cefepime','Antibiotic'],['Vancomycin','Antibiotic'],['Linezolid','Antibiotic'],['Colistin','Antibiotic'],['Amikacin','Antibiotic'],['Levofloxacin','Antibiotic'],['Azithromycin','Antibiotic'],['Metronidazole','Antibiotic'],['Tigecycline','Antibiotic'],['Fluconazole','Antifungal'],['Caspofungin','Antifungal'],['Noradrenaline','Vasopressor / inotrope'],['Adrenaline','Vasopressor / inotrope'],['Vasopressin','Vasopressor / inotrope'],['Dobutamine','Vasopressor / inotrope'],['Midazolam','Sedation / analgesia'],['Propofol','Sedation / analgesia'],['Fentanyl','Sedation / analgesia'],['Ketamine','Sedation / analgesia'],['Heparin','Anticoagulant'],['Enoxaparin','Anticoagulant'],['Insulin infusion','Insulin'],['Hydrocortisone','Steroid'],['Dexamethasone','Steroid'],['Pantoprazole','Other'],['Furosemide','Other']];
 /* Four medication groups. An entry saved before groups existed gets one worked out from its drug, category and rate. */
-const MGRP=['Regular','Antibiotics','Variable dose','IV fluids','Sedation'],MGRPH={'Regular':'Regular medications','Antibiotics':'Antibiotics','Variable dose':'Variable-dose medications','IV fluids':'IV fluids','Sedation':'Sedation and analgesia'};
-const MGCAT={'Antibiotics':c=>/^Anti(biotic|fungal|viral)$/.test(c),'IV fluids':c=>c==='IV fluid'||c==='Electrolyte / fluid','Sedation':c=>c==='Sedation / analgesia'||c==='Muscle relaxant','Regular':c=>!/^Anti(biotic|fungal|viral)$/.test(c)&&c!=='IV fluid','Variable dose':c=>!/^Anti(biotic|fungal|viral)$/.test(c)&&c!=='IV fluid'};
+const MGRP=['Regular','Antibiotics','Variable dose','IV fluids','Sedation','PRN'],MGRPH={'Regular':'Regular medications','Antibiotics':'Antibiotics','Variable dose':'Variable-dose medications','IV fluids':'IV fluids','Sedation':'Sedation and analgesia','PRN':'PRN (as needed)'};
+const MGCAT={'Antibiotics':c=>/^Anti(biotic|fungal|viral)$/.test(c),'IV fluids':c=>c==='IV fluid'||c==='Electrolyte / fluid','Sedation':c=>c==='Sedation / analgesia'||c==='Muscle relaxant','Regular':c=>!/^Anti(biotic|fungal|viral)$/.test(c)&&c!=='IV fluid','Variable dose':c=>!/^Anti(biotic|fungal|viral)$/.test(c)&&c!=='IV fluid','PRN':c=>!/^Anti(biotic|fungal|viral)$/.test(c)&&c!=='IV fluid'};
 const dbGrp=x=>medGrp({name:x[0],cat:x[1],route:x[3],freq:x[4]});
 /* the groups a typed name belongs to, from the drug list: exact name first, else every drug sharing its first word */
 function nameGrps(name){const t=(name||'').trim().toLowerCase();if(t.length<3)return null;const ex=DRUGDB.filter(x=>x[0].toLowerCase()===t);if(ex.length)return[...new Set(ex.map(dbGrp))];
   const w=t.split(/[\s(]/)[0];if(w.length<4)return null;const L=DRUGDB.filter(x=>x[0].toLowerCase().split(/[\s(]/)[0]===w);return L.length?[...new Set(L.map(dbGrp))]:null}
-const MGRPC={'Regular':'Other','Antibiotics':'Antibiotic','Variable dose':'Vasopressor / inotrope','IV fluids':'IV fluid','Sedation':'Sedation / analgesia'};
+const MGRPC={'PRN':'Other','Regular':'Other','Antibiotics':'Antibiotic','Variable dose':'Vasopressor / inotrope','IV fluids':'IV fluid','Sedation':'Sedation / analgesia'};
 function medGrp(m){if(MGRP.includes(m.grp))return m.grp;const n=(m.name||'').toLowerCase(),c=m.cat||'',f=(m.freq||'').toLowerCase();
   if(c==='IV fluid'||/glucose (saline|water)|normal saline|half saline|hartmann/.test(n))return'IV fluids';
   if(/^Anti(biotic|fungal|viral)/.test(c))return'Antibiotics';
   if(/saline|ringer|hartmann|dextrose|plasma-?lyte|albumin|gelofusine|voluven|starch/.test(n)&&!/hypertonic/.test(n))return'IV fluids';
+  if(/\bprn\b|as needed/i.test(f))return'PRN';
   if((c==='Sedation / analgesia'||c==='Muscle relaxant')&&(m.route||'IV')==='IV'&&!/haloperidol|quetiapine|olanzapine|risperidone/.test(n))return'Sedation';
   if(c==='Sedation / analgesia'||c==='Muscle relaxant')return'Regular';
   if(c==='Vasopressor / inotrope'||c==='Insulin'||/infusion|syringe|titrat/.test(f+' '+n)||/potassium|\bkcl\b|insulin/.test(n))return'Variable dose';
@@ -871,7 +872,7 @@ function balWin(E,a,b,wt){const ty=t=>E.filter(e=>e.type===t),hrs=(s0,e0)=>Math.
   if(old.length){R.legacy=old;old.forEach(e=>{R.iv+=+e.iv||0;R.drug+=+e.drug||0;R.blood+=+e.bld||0;R.ent+=+e.ent||0;R.urine+=+e.urine||0;R.ngo+=+e.ngo||0;R.uf+=+e.uf||0;R.stool+=(+e.stool||0)+(+e.oout||0)+(+e.drain||0);Object.entries(e.drn||{}).forEach(([k,v])=>R.drn[k]=(R.drn[k]||0)+v);if(e.urine!=null&&e.urine!==''){R.hasU=true;R.uh+=perH(e)}})}
   else{for(const m of ty('med')){const g=medGrp(m),rt=mlh(m.dose)??mlh(m.freq),end=m.stop||Date.now();
       if(rt!=null){const h=hrs(m.t||0,end);if(!h)continue;const v=Math.round(rt*h);if(isBlood(m.name))R.blood+=v;else if(g==='IV fluids')R.iv+=v;else R.drug+=v;R.L.push([m.name,rt+' mL/h × '+(+h.toFixed(1))+' h',v]);continue}
-      const dv=parseFloat(m.dil);if(dv>0&&g!=='IV fluids'){const n=doseTimes(m,a,b);if(n){const v=Math.round(dv*n);R.dil+=v;R.L.push([m.name,n+' dose'+(n>1?'s':'')+' × '+dv+' mL',v])}continue}
+      const dv=parseFloat(m.dil);if(dv>0&&g!=='IV fluids'){const n=isPRN(m)?(m.given||[]).filter(x=>x.at>a&&x.at<=b).length:doseTimes(m,a,b);if(n){const v=Math.round(dv*n);R.dil+=v;R.L.push([m.name,n+' dose'+(n>1?'s':'')+' × '+dv+' mL',v])}continue}
       if((isBlood(m.name)||g==='IV fluids')&&m.t>a&&m.t<=b){const v=Math.round(bolusVol(m,wt));if(v){if(isBlood(m.name))R.blood+=v;else R.iv+=v;R.L.push([m.name,m.dose,v])}}}
     const V=ty('vitals').filter(e=>e.t>a&&e.t<=b);V.forEach(e=>{R.ent+=+e.ent||0;R.urine+=+e.uo||0;R.ngo+=+e.ngo||0;R.uf+=+e.ufv||0;R.stool+=+e.stool||0;Object.entries(e.drn||{}).forEach(([k,v])=>R.drn[k]=(R.drn[k]||0)+v);if(e.uo!=null&&e.uo!=='')R.hasU=true});
     if(R.hasU){const sorted=ty('vitals').filter(e=>e.uo!=null&&e.uo!=='').sort((x,y)=>x.t-y.t),fi=sorted.find(e=>e.t>a&&e.t<=b),prev=fi?sorted.filter(e=>e.t<fi.t).pop():null,lastU=sorted.filter(e=>e.t<=b).pop();R.uh=Math.max(1,((lastU?lastU.t:b)-(prev?prev.t:Math.max(a,fi?fi.t-4*36e5:a)))/36e5)}
@@ -961,7 +962,8 @@ function roundSnap(){const o={},p=P(),vs=ventState(S.E,p),v=by('vent').find(x=>x
 const planItems=e=>String(e.plan||'').split('\n').map(s=>s.replace(/^\s*(?:[-•*]|\d+[.)])\s*/,'').trim()).filter(Boolean);
 const planTick=(e,x)=>(e.planDone||[]).find(d=>d.x===x);
 const lineItems=v=>String(v||'').split('\n').map(s=>s.replace(/^\s*(?:[-•*]|\d+[.)])\s*/,'').trim()).filter(Boolean),allItems=e=>planItems(e).concat(lineItems(e.inv));
-const T={round:{f:RNF,n:'resident round'},iround:{f:IRF,n:'intensivist round'},sbar:{f:SBF,n:'hand-off'},vitals:{get f(){return vitalFields()},n:'vital signs'},labs:{f:LF,n:'lab results'},culture:{f:CF,n:'culture'},med:{f:MF,n:'medication'},crrt:{f:RF,n:'CRRT record'},device:{f:DF,n:'line / device'},fluid:{get f(){return fluidFields()},n:'fluid balance'},photo:{f:PHF,n:'photo'},sofa:{f:SF,n:'SOFA score'},apache:{f:AF,n:'APACHE III'},note:{f:NF,n:'note'},vent:{f:VTF,n:'ventilator record'},check:{f:CKF,n:'daily checklist'},calc:{f:[],n:'calculator result'},apache2:{f:A2F,n:'APACHE II'}};
+const NNF=[['t','Time','dt',{req:1}],['text','Nursing note','a',{req:1,w:1,rows:5,ph:'e.g. Turned 2-hourly, mouth care done, family visited'}]];
+const T={nnote:{f:NNF,n:'nursing note'},round:{f:RNF,n:'resident round'},iround:{f:IRF,n:'intensivist round'},sbar:{f:SBF,n:'hand-off'},vitals:{get f(){return vitalFields()},n:'vital signs'},labs:{f:LF,n:'lab results'},culture:{f:CF,n:'culture'},med:{f:MF,n:'medication'},crrt:{f:RF,n:'CRRT record'},device:{f:DF,n:'line / device'},fluid:{get f(){return fluidFields()},n:'fluid balance'},photo:{f:PHF,n:'photo'},sofa:{f:SF,n:'SOFA score'},apache:{f:AF,n:'APACHE III'},note:{f:NF,n:'note'},vent:{f:VTF,n:'ventilator record'},check:{f:CKF,n:'daily checklist'},calc:{f:[],n:'calculator result'},apache2:{f:A2F,n:'APACHE II'}};
 const TABS=[['sum','Summary'],['round','Rounds'],['score','Scores'],['vitals','Vitals'],['vent','Ventilator'],['labs','Labs'],['culture','Cultures'],['med','Meds'],['crrt','CRRT'],['device','Lines'],['fluid','Balance'],['photo','Photos'],['note','Consultations']];
 $('#drugs').innerHTML=DRUGS.map(d=>`<option value="${d}">`).join('');
 
@@ -978,6 +980,12 @@ const dayN=(from,to=Date.now())=>Math.max(1,Math.floor((to-from)/DAY)+1);
 const medGaps=m=>{let off=0,st=null;for(const h of m.hist||[]){if(h.a==='Stopped')st=h.at;else if(h.a==='Restarted'&&st!=null){off+=Math.max(0,h.at-st);st=null}}return off};
 const medDay=(m,to)=>{const end=to||m.stop||Date.now();return Math.max(1,Math.floor((end-m.t-medGaps(m))/DAY)+1)};
 const offDays=m=>{const g=medGaps(m);return g?Math.max(1,Math.round(g/DAY)):0};
+const isCont=m=>mlh(m.dose)!=null||/infusion|continuous/i.test(m.freq||'')||medGrp(m)==='IV fluids';
+const isPRN=m=>medGrp(m)==='PRN'||/\bprn\b|as needed/i.test(m.freq||'');
+function givenBox(m){if(m.stop||isCont(m))return'';const G=(m.given||[]).slice().sort((a,b)=>a.at-b.at),d0=new Date();d0.setHours(0,0,0,0);const T=G.filter(x=>x.at>=d0.getTime()),last=G[G.length-1];
+  let due='',miss=[];if(!isPRN(m)){const N=everyH(m.freq);if(N){const now=Date.now(),win=Math.min(2,N/2)*36e5;for(let t=m.t;t<=now;t+=N*36e5){if(t<d0.getTime()||t<(m.restartAt||0))continue;if(now-t>36e5&&!G.some(x=>Math.abs(x.at-t)<=win))miss.push(t)}
+    const exp=Math.round(24/N);due=` · ${T.length} of ${exp} given today`}}
+  return`<div class="sm" style="margin-top:6px">${isPRN(m)?`Given today: <b>${T.length}</b>`:`<b>Doses</b>${due}`}${last?` · last ${fmt(last.at)} by ${esc(last.by)}`:' · none recorded yet'}</div>${miss.length?`<div class="rch" style="margin-top:4px">${miss.map(t=>`<span class="chip er">Missed ${new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</span>`).join('')}</div>`:''}`}
 const stopBy=m=>{const H=(m.hist||[]).filter(h=>h.a==='Stopped');return H.length?H[H.length-1].by:(m.editedBy||'')};
 /* Device days: from this day on, a line, catheter or tube in place asks whether it is still needed. */
 const DEVDAYS=7,devAsk=t=>dayN(t)>=DEVDAYS?`<div style="margin-top:6px"><span class="chip wa">Day ${dayN(t)} · still needed, or remove?</span></div>`:'';
@@ -987,6 +995,7 @@ const vfl=(k,v)=>{const r=VR[k];if(v==null||!r)return'';return v<r[0]?'lo':v>r[1
 const lfl=(k,v)=>{const r=LR[k];if(v==null||!r||r.lo==null)return'';return v<r.lo?'lo':v>r.hi?'hi':''};
 const num=v=>v==null||v===''?'':String(+(+v).toFixed(2));
 const isAdmin=()=>S.me&&S.me.role==='admin';
+const isNurse=()=>!!S.me&&!isAdmin()&&S.me.role!=='consultant'&&S.me.grade==='Nurse';
 /* visiting consultant: sees only linked patients, reads everything about them, writes only own notes */
 const isCons=()=>!!S.me&&S.me.role==='consultant';
 const SPECS=['Nephrology','Neurology','Cardiology','Pulmonology','Infectious diseases','Gastroenterology','Haematology','Endocrinology','General surgery','Neurosurgery','Orthopaedics','Obstetrics','Other specialty'];
@@ -1074,10 +1083,10 @@ function sheet(title,body,{submit='Save',onSubmit}={}){
       f.elements.dose.placeholder=on?'Rate, e.g. 80 mL/h':'';f.elements.dose.parentElement.querySelector('span').textContent=on?'Rate (mL/h)':'Dose';
       if(on&&!f.elements.freq.value)f.elements.freq.value='Continuous';if(f.elements.dil)f.elements.dil.closest('.f').style.display=on?'none':''};
     f.addEventListener('change',e=>{if(e.target.name==='grp')sync()});f.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-sug]'))setTimeout(sync,0)});sync()}
-  const gSel=()=>(f.querySelector('input[name="grp"]:checked')||{}).value,inG=x=>dbGrp(x)===gSel();
+  const gSel=()=>(f.querySelector('input[name="grp"]:checked')||{}).value,inG=x=>gSel()==='PRN'?!['Antibiotics','IV fluids'].includes(dbGrp(x)):dbGrp(x)===gSel();
   const sugHTML=L=>L.map(x=>`<button type="button" data-sug="${esc(x[0])}"><b>${esc(x[0])}</b><span>${esc(x[1])} · ${esc(x[2])} ${esc(x[3])} ${esc(x[4])}</span></button>`).join('');
-  if(f.elements.name&&f.elements.name.dataset.ac&&f.elements.grp&&!f.elements.name.value&&S.mgrpP===P().id&&MGRP.includes(S.mgrp)){const box=f.elements.name.parentElement.querySelector('.sug');if(box)box.innerHTML=sugHTML(DRUGDB.filter(inG).slice(0,20))+'<div class="meta">Type to search all '+DRUGDB.filter(inG).length+' drugs in this group.</div>'}
-  f.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.ac){const box=e.target.parentElement.querySelector('.sug');let L=e.target.value.trim().length?drugSug(e.target.value):[];if(f.dataset.lock)L=DRUGDB.filter(x=>x[0].toLowerCase().includes(e.target.value.trim().toLowerCase())&&dbGrp(x)===f.dataset.lock).sort((a,b)=>a[0].toLowerCase().startsWith(e.target.value.trim().toLowerCase())?-1:b[0].toLowerCase().startsWith(e.target.value.trim().toLowerCase())?1:0).slice(0,14);else if(f.elements.grp){L=L.filter(inG).concat(L.filter(x=>!inG(x)))}
+  if(f.elements.name&&f.elements.name.dataset.ac&&f.elements.grp&&!f.elements.name.value&&S.mgrpP===P().id&&MGRP.includes(S.mgrp)){const box=f.elements.name.parentElement.querySelector('.sug');if(box)box.innerHTML=sugHTML(DRUGDB.filter(inG).sort((a,b)=>(/PRN/.test(b[4])?1:0)-(/PRN/.test(a[4])?1:0)).slice(0,20))+'<div class="meta">Type to search all '+DRUGDB.filter(inG).length+' drugs in this group.</div>'}
+  f.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.ac){const box=e.target.parentElement.querySelector('.sug');let L=e.target.value.trim().length?drugSug(e.target.value):[];if(f.dataset.lock)L=DRUGDB.filter(x=>x[0].toLowerCase().includes(e.target.value.trim().toLowerCase())&&(f.dataset.lock==='PRN'?!['Antibiotics','IV fluids'].includes(dbGrp(x)):dbGrp(x)===f.dataset.lock)).sort((a,b)=>a[0].toLowerCase().startsWith(e.target.value.trim().toLowerCase())?-1:b[0].toLowerCase().startsWith(e.target.value.trim().toLowerCase())?1:0).slice(0,14);else if(f.elements.grp){L=L.filter(inG).concat(L.filter(x=>!inG(x)))}
     box.innerHTML=L.map(x=>`<button type="button" data-sug="${esc(x[0])}"><b>${esc(x[0])}</b><span>${esc(x[1])} · ${esc(x[2])} ${esc(x[3])} ${esc(x[4])}</span></button>`).join('')}});
   f.addEventListener('input',e=>{if(e.target.type==='datetime-local'){const o=f.querySelector(`[data-t12="${e.target.name}"]`);if(o)o.textContent=e.target.value?fmt(new Date(e.target.value).getTime()):''}});
   /* MAP is always worked out from SBP and DBP: (SBP + 2 × DBP) / 3 */
@@ -1127,7 +1136,7 @@ function entryForm(type,e){
   if(!e&&type==='crrt'&&last.id){['cmod','cset','cacc','qb','pbp','rpre','rpost','qd','pfr','cac','chep','ccal','fstart'].forEach(k=>{if(last[k]!=null&&last[k]!=='')val[k]=last[k]});copied=true}
   if(!e&&type==='vitals'&&last.o2){val.o2=last.o2}
   if(!e&&type==='iround'&&last.probs){val.probs=last.probs;copied=true}
-  if(!e&&type==='med'&&S.mgrpP===P().id&&MGRP.includes(S.mgrp)){val.grp=S.mgrp;val.cat=MGRPC[S.mgrp];if(S.mgrp!=='IV fluids')val.route='IV'}
+  if(!e&&type==='med'&&S.mgrpP===P().id&&MGRP.includes(S.mgrp)){val.grp=S.mgrp;val.cat=MGRPC[S.mgrp];if(S.mgrp!=='IV fluids')val.route='IV';if(S.mgrp==='PRN')val.freq='PRN'}
   if(!e&&type==='vent'){val.evt='Settings check';if(last.id){KEEPV.forEach(k=>{if(last[k]!=null&&last[k]!=='')val[k]=last[k]});copied=true}}
   if(!e&&type==='round'){const V=by('vitals').find(x=>Date.now()-x.t<864e5&&(x.gE||x.rass!=null&&x.rass!==''));if(V){['gE','gV','gM','gcs','rass'].forEach(k=>{if(V[k]!=null&&V[k]!=='')val[k]=V[k]})}}
   const pre=!e&&(type==='sofa'||type==='apache2');if(pre)Object.assign(val,type==='sofa'?sofaPrefill():ap2Prefill(P()));
@@ -1143,7 +1152,8 @@ function entryForm(type,e){
     if((type==='vitals'||type==='round')&&d.gE&&d.gV&&d.gM)d.gcs=+d.gE+(d.gV==='T'?1:+d.gV)+(+d.gM);
     if(type==='round'&&d.gE&&d.gV&&d.gM)d.gev='E'+d.gE+' V'+d.gV+' M'+d.gM;
     if(type==='med'&&sf.dataset.lock){const g=sf.dataset.lock,G=nameGrps(d.name);d.grp=g;
-      if(G&&!G.includes(g))throw Error(d.name+' belongs to '+MGRPH[G[0]]+'. Add it from that group.');
+      if(G&&!G.includes(g)&&!(g==='PRN'&&G.some(x=>!['Antibiotics','IV fluids'].includes(x))))throw Error(d.name+' belongs to '+MGRPH[G[0]]+'. Add it from that group.');
+      if(g==='PRN'&&!/\bprn\b|as needed/i.test(d.freq||''))d.freq='PRN'+(d.freq?' · '+d.freq:'');
       if(d.cat&&!MGCAT[g](d.cat))throw Error(d.cat+' is not part of '+MGRPH[g]+'. Pick a category of this group.')}
     if(type==='med'){const now=Date.now(),me=S.me.name+(isCons()?' (consultant)':'');if(!MGRP.includes(d.grp))d.grp=medGrp({...d,grp:null});
       if(!e)d.hist=[{a:'Started',to:medStr(d),by:me,at:now}];
@@ -1167,7 +1177,7 @@ function entryForm(type,e){
     if(e)run(store.updateEntry(S.pid,e.id,{...d,editedBy:S.me.name,editedAt:Date.now()}));
     else run(store.addEntry(S.pid,{...d,type,by:S.me.name,...(RTYPES.includes(type)?{byRole:specOf(S.me)||S.me.grade||'',snap:roundSnap(),...(type==='sbar'?{from:sbarFrom()}:{})}:{}),uid:S.me.uid,createdAt:Date.now()}));
     toast('Saved')}});
-  if(type==='med'&&!e&&S.mgrpP===P().id&&MGRP.includes(S.mgrp)){const g=S.mgrp;sf.dataset.lock=g;const EXG={'Regular':'pan → Pantoprazole','Antibiotics':'mer → Meropenem','Variable dose':'nor → Noradrenaline','IV fluids':'nor → Normal saline 0.9%','Sedation':'pro → Propofol'};if(sf.elements.name)sf.elements.name.placeholder='e.g. '+EXG[g];const gr=sf.querySelector('input[name="grp"]');if(gr)gr.closest('.f').style.display='none';
+  if(type==='med'&&!e&&S.mgrpP===P().id&&MGRP.includes(S.mgrp)){const g=S.mgrp;sf.dataset.lock=g;const EXG={'Regular':'pan → Pantoprazole','Antibiotics':'mer → Meropenem','Variable dose':'nor → Noradrenaline','IV fluids':'nor → Normal saline 0.9%','Sedation':'pro → Propofol','PRN':'par → Paracetamol'};if(sf.elements.name)sf.elements.name.placeholder='e.g. '+EXG[g];const gr=sf.querySelector('input[name="grp"]');if(gr)gr.closest('.f').style.display='none';
     sf.querySelectorAll('input[name="cat"]').forEach(x=>{if(!MGCAT[g](x.value))x.closest('label').style.display='none'});
     const hd=document.createElement('div');hd.className='banner sm';hd.style.margin='0 0 10px';hd.textContent='Adding to '+MGRPH[g]+'. Only drugs of this group are offered and accepted.';const fg=sf.querySelector('.fg');if(fg)fg.parentElement.insertBefore(hd,fg)}
   if(type==='med'&&e&&!MGRP.includes(e.grp)){const r=sf.querySelector(`input[name="grp"][value="${medGrp(e)}"]`);if(r)r.checked=true}
@@ -1317,7 +1327,7 @@ function renderList(){
     <div class="seg" ${isCons()?'style="display:none"':''}><button data-act="ltab" data-t="active" id="ta">Active</button><button data-act="ltab" data-t="out" id="to">Discharged</button></div>
     <input class="search" id="q" type="search" placeholder="Search name, bed, MRN, diagnosis" value="${esc(S.q)}">
     <div id="plist"></div></main>
-    ${isCons()?'':`<button class="fab" data-act="admit">${ICON.plus} Admit patient</button>`}`;
+    ${isCons()||isNurse()?'':`<button class="fab" data-act="admit">${ICON.plus} Admit patient</button>`}`;
     $('#q').oninput=e=>{S.q=e.target.value;updList()};S.shown='list'}
   updList()}
 function backupBanner(){let lb=0;try{lb=+localStorage.getItem('safeer_last_backup')||0}catch(e){}
@@ -1354,7 +1364,7 @@ function renderDetail(){
    <div class="tags">${out?`<span class="chip ${p.outcome==='Died'?'er':'ok'}">${esc(p.outcome||'Discharged')} · ${fmtD(p.outAt)}</span>`:tags(p)}</div></div></div></div>
   <nav class="tabs">${TABS.map(([k,l])=>`<a href="#/p/${p.id}/${k}" class="${t===k?'on':''}">${k==='note'&&isCons()?'Consultation':l}${k!=='sum'&&cnt(k)?`<i>${cnt(k)}</i>`:''}</a>`).join('')}</nav>
   <div id="tc">${S.Eready?tabHTML(p,t):'<div class="empty">Loading…</div>'}</div></main>
-  ${!out&&t!=='sum'&&t!=='score'&&t!=='round'&&t!=='note'&&t!=='med'&&t!=='fluid'&&!isCons()?`<button class="fab" data-mine data-act="add" data-t="${t}">${ICON.plus} Add ${T[t].n}</button>`:''}`;
+  ${!out&&t!=='sum'&&t!=='score'&&t!=='round'&&t!=='note'&&t!=='med'&&t!=='fluid'&&!isCons()&&(!isNurse()||t==='vitals')?`<button class="fab" data-mine data-act="add" data-t="${t}">${ICON.plus} Add ${T[t].n}</button>`:''}`;
   const ne=document.querySelector('.tabs');if(ne)ne.scrollLeft=sl;S.shown='p';
   const n=document.querySelector('[data-end]');if(n){n.dataset.p=p.id;const max=n.scrollWidth-n.clientWidth,same=o&&o.k===n.dataset.end+p.id;
     n.scrollLeft=n.dataset.first?(same?o.l:0):!same||o.r<6?max:S.keepR?max-o.r:o.l;if(same)n.scrollTop=o.t;S.keepR=0}}
@@ -1365,7 +1375,7 @@ function tabHTML(p,t){
   const h=list?list(p):'';return isCons()?h.replace(/Tap a (date|record) to edit/g,'View only'):h}
 const emptyTab=(t,msg)=>`<div class="card empty"><b>No ${T[t].n} yet</b>${msg||''}${P().status==='active'?`<div style="margin-top:12px"><button class="btn pr" ${t==='note'?'data-mine':''} data-act="add" data-t="${t}">${ICON.plus} Add ${T[t].n}</button></div>`:''}</div>`;
 const own=e=>!isCons()&&(e.uid===S.me.uid||isAdmin());
-const eBtns=e=>isCons()?(e.type==='note'&&e.uid===S.me.uid?`<div class="btns" style="margin-top:6px"><button class="btn sm" data-mine data-act="edit" data-id="${e.id}">Edit</button></div>`:''):`<div class="btns" style="margin-top:6px"><button class="btn sm" data-act="edit" data-id="${e.id}">Edit</button>${own(e)?`<button class="btn sm er" data-act="del" data-id="${e.id}">Delete</button>`:''}</div>`;
+const eBtns=e=>isNurse()&&!['vitals','nnote'].includes(e.type)?'':isCons()?(e.type==='note'&&e.uid===S.me.uid?`<div class="btns" style="margin-top:6px"><button class="btn sm" data-mine data-act="edit" data-id="${e.id}">Edit</button></div>`:''):`<div class="btns" style="margin-top:6px"><button class="btn sm" data-act="edit" data-id="${e.id}">Edit</button>${own(e)?`<button class="btn sm er" data-act="del" data-id="${e.id}">Delete</button>`:''}</div>`;
 
 function sumTab(p){
   const V=by('vitals'),Lb=by('labs'),C=by('culture'),M=by('med').filter(m=>!m.stop),Dv=by('device').filter(d=>!d.removed&&!isAirDev(d)),Fl=by('fluid'),v=V[0],out=p.status!=='active';
@@ -1504,7 +1514,7 @@ function cxTab(){const C=by('culture');if(!C.length)return emptyTab('culture');
 function medTab(p){const M=by('med'),act=M.filter(m=>!m.stop),stp=M.filter(m=>m.stop),g=S.mgrpP===(p&&p.id)&&(MGRP.includes(S.mgrp)||S.mgrp==='stopped')?S.mgrp:null,out=p&&p.status!=='active';
   const row=m=>`<div class="it"><div class="m"><b>${esc(m.name)}</b> <span class="chip">${esc(m.cat||'')}</span><div class="sm">${esc(medStr(m))}</div>
    <div class="meta">Started ${fmt(m.t)}${m.stop?` · stopped ${fmt(m.stop)}${stopBy(m)?' by '+esc(stopBy(m)):''} (${medDay(m)} days${offDays(m)?', '+offDays(m)+' off in between':''})`:offDays(m)?` · ${offDays(m)} day${offDays(m)>1?'s':''} off in between`:''}${m.ind?' · '+esc(m.ind):''} · ${esc(m.by||'')}</div>
-   ${medLog(m)}<div class="btns" style="margin-top:6px">${m.stop?`<button class="btn sm" data-act="restartmed" data-id="${m.id}">Restart</button>`:`<button class="btn sm" data-act="stopmed" data-id="${m.id}">Stop now</button>`}<button class="btn sm" data-act="edit" data-id="${m.id}">Change dose / edit</button>${own(m)?`<button class="btn sm er" data-act="del" data-id="${m.id}">Delete</button>`:''}</div></div>
+   ${givenBox(m)}${medLog(m)}<div class="btns" style="margin-top:6px">${!m.stop&&!isCont(m)&&!out?`<button class="btn sm pr" data-mine data-act="medgiven" data-id="${m.id}">Given now</button>`:''}${isNurse()?'':`${m.stop?`<button class="btn sm" data-mine data-act="restartmed" data-id="${m.id}">Restart</button>`:`<button class="btn sm" data-mine data-act="stopmed" data-id="${m.id}">Stop now</button>`}<button class="btn sm" data-mine data-act="edit" data-id="${m.id}">Change dose / edit</button>${own(m)?`<button class="btn sm er" data-act="del" data-id="${m.id}">Delete</button>`:''}`}</div></div>
    ${m.stop?'<span class="chip">Stopped</span>':`<span class="chip ${/^Anti/.test(m.cat||'')?'wa':'pr'}">Day ${medDay(m)}</span>`}</div>`;
   if(!g){return`<div class="card" style="padding:6px 0">${MGRP.map(x=>{const n=act.filter(m=>medGrp(m)===x),nm=n.slice(0,3).map(m=>m.name).join(', ')+(n.length>3?' …':'');
       return`<button class="it mgrp" data-act="mgrp" data-g="${x}" style="width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--ol);padding:12px 16px;color:var(--tx);display:flex;justify-content:space-between;align-items:center;gap:10px"><span><b style="font-size:15.5px">${MGRPH[x]}</b><div class="meta">${n.length?esc(nm):'None'}</div></span><span class="chip ${n.length?'pr':''}">${n.length}</span></button>`}).join('')}
@@ -1514,12 +1524,13 @@ function medTab(p){const M=by('med'),act=M.filter(m=>!m.stop),stp=M.filter(m=>m.
   if(g==='stopped'){const gi=m=>MGRP.indexOf(medGrp(m));return back+(stp.length?`<div class="card"><div class="ch"><h3>Stopped</h3></div>${stp.slice().sort((x,y)=>gi(x)-gi(y)).map(m=>row(m).replace('<div class="sm">',`<div class="meta">${MGRPH[medGrp(m)]}</div><div class="sm">`)).join('')}</div>`:'<div class="empty">No stopped medications.</div>')}
   const L=act.filter(m=>medGrp(m)===g);
   return back+`<div class="card"><div class="ch"><h3>${MGRPH[g]}</h3><span class="chip">${L.length} active</span></div>${L.length?L.map(row).join(''):'<div class="meta">No active drugs in this group.</div>'}
-    ${out?'':`<div class="btns" style="margin-top:10px"><button class="btn pr" data-act="add" data-t="med">${ICON.plus} Add to ${MGRPH[g]}</button></div>`}</div>`
+    ${out||isNurse()?'':`<div class="btns" style="margin-top:10px"><button class="btn pr" data-mine data-act="add" data-t="med">${ICON.plus} Add to ${MGRPH[g]}</button></div>`}</div>`
 }
 function devTab(){const D=by('device').filter(d=>!isAirDev(d));if(!D.length)return emptyTab('device','The endotracheal tube and tracheostomy are in the Ventilator tab.');
   const row=d=>`<div class="it"><div class="m"><b>${esc(d.dtype)}</b> <span class="mu sm">${esc(d.site||'')}</span>
    <div class="meta">Inserted ${fmt(d.t)}${d.ins?' by '+esc(d.ins):''}${d.removed?` · removed ${fmt(d.removed)}`:''}</div>${d.note?`<div class="sm">${esc(d.note)}</div>`:''}${d.removed?'':devAsk(d.t)}
-   <div class="btns" style="margin-top:6px">${d.removed?'':`<button class="btn sm" data-act="rmdev" data-id="${d.id}">Mark removed</button>`}<button class="btn sm" data-act="edit" data-id="${d.id}">Edit</button>${own(d)?`<button class="btn sm er" data-act="del" data-id="${d.id}">Delete</button>`:''}</div></div>
+   ${(d.dress||[]).length?`<div class="sm" style="margin-top:4px">Dressing changed ${fmt(d.dress[d.dress.length-1].at)} by ${esc(d.dress[d.dress.length-1].by)}${d.dress.length>1?' · '+d.dress.length+' times':''}</div>`:''}
+   <div class="btns" style="margin-top:6px">${d.removed||isCons()?'':`<button class="btn sm" data-act="dress" data-id="${d.id}">Dressing changed</button>`}${isNurse()?'':`${d.removed?'':`<button class="btn sm" data-act="rmdev" data-id="${d.id}">Mark removed</button>`}<button class="btn sm" data-act="edit" data-id="${d.id}">Edit</button>${own(d)?`<button class="btn sm er" data-act="del" data-id="${d.id}">Delete</button>`:''}`}</div></div>
    ${d.removed?`<span class="chip">${dayN(d.t,d.removed)} d</span>`:`<span class="chip ${dayN(d.t)>=DEVDAYS?'wa':'pr'}">Day ${dayN(d.t)}</span>`}</div>`;
   const a=D.filter(d=>!d.removed),r=D.filter(d=>d.removed);
   return(a.length?`<div class="card"><div class="ch"><h3>In place</h3></div>${a.map(row).join('')}</div>`:'')+(r.length?`<div class="card"><div class="ch"><h3>Removed</h3></div>${r.map(row).join('')}</div>`:'')}
@@ -1610,16 +1621,17 @@ function sbarView(f,sn){f=f||{};sn=sn||{};const kv=L=>L.length?`<div class="rg">
    ${snapBox(sn)}
    <div class="rs"><div class="rh">Recommendations</div>${kv([['Intensivist',f.iby?(f.assess?f.assess+' · ':'')+f.iby+' · '+fmt(f.it):''],['Goals',f.goals],['Still open',f.open]].filter(x=>x[1]))||'<div class="meta">No goals or open orders.</div>'}</div>`}
 /* Rounds: one page per day. Top to bottom: hand-off, resident exam, intensivist review. Each part is filled by its own role and folds open or closed. */
-function roundTab(p){const act=P().status==='active'&&!isCons(),all=S.E.filter(e=>RTYPES.includes(e.type)||isEvt(e)),dk=t=>{const d=new Date(t||0);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()},today=dk(Date.now());
+function roundTab(p){const tk=P().status==='active'&&!isCons(),act=tk&&!isNurse(),all=S.E.filter(e=>RTYPES.includes(e.type)||isEvt(e)||e.type==='nnote'),dk=t=>{const d=new Date(t||0);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()},today=dk(Date.now());
   const days={};all.forEach(e=>(days[dk(e.t)]=days[dk(e.t)]||[]).push(e));if(act&&!days[today])days[today]=[];
   const keys=Object.keys(days).sort((a,b)=>{const t=k=>{const [y,m,d]=k.split('-');return new Date(+y,m-1,+d).getTime()};return t(b)-t(a)});
   if(!keys.length)return emptyTab('round','One page a day: the resident part (hand-off, exam, shift events) and the intensivist part (problem list, decisions, sign-off).');
   const who=e=>{const u=e.uid===S.me.uid?S.me:(S.users||[]).find(x=>x.uid===e.uid),g=e.byRole||(u?specOf(u)||u.grade:'');return esc(e.by||'')+(g?' · '+esc(g):'')};
   const val=(e,k)=>{const v=e[k];return Array.isArray(v)?v.join(', '):v!=null&&v!==''?String(v):''};
-  const tick=(e,x)=>{const d=planTick(e,x);return`<label class="rt"><input type="checkbox" data-act="rtick" data-id="${e.id}" data-x="${esc(x)}" ${d?'checked':''} ${!act?'disabled':''}><span><span style="${d?'text-decoration:line-through;color:var(--mu)':''}">${esc(x)}</span>${d?`<span class="meta" style="display:block">Done · ${esc(d.by||'')} · ${fmt(d.at)}</span>`:''}</span></label>`};
+  const tick=(e,x)=>{const d=planTick(e,x);return`<label class="rt"><input type="checkbox" data-act="rtick" data-id="${e.id}" data-x="${esc(x)}" ${d?'checked':''} ${!tk?'disabled':''}><span><span style="${d?'text-decoration:line-through;color:var(--mu)':''}">${esc(x)}</span>${d?`<span class="meta" style="display:block">Done · ${esc(d.by||'')} · ${fmt(d.at)}</span>`:''}</span></label>`};
   const kv=L=>L.length?`<div class="rg">${L.map(([l,v])=>`<div class="rl">${esc(l)}</div><div class="pre">${esc(v)}</div>`).join('')}</div>`:'';
   const ticks=(e,L,h)=>L.length?`<div class="rs"><div class="rh">${h} · ${L.filter(x=>planTick(e,x)).length} of ${L.length} done</div>${L.map(x=>tick(e,x)).join('')}</div>`:'';
   const body=e=>{
+    if(e.type==='nnote')return`<div class="pre">${esc(e.text||'')}</div>`;
     if(e.type==='note')return`<span class="chip pr">${esc(e.kind||'Note')}</span><div class="pre" style="margin-top:4px">${esc(e.text||'')}</div>`;
     if(e.type==='iround'){const ok=(e.agree||[]).length>0,PL=lineItems(e.probs);return`${kv([['Overall',e.assess]].filter(x=>x[1]))}${PL.length?`<div class="rs"><div class="rh">Problem list · ${PL.length}</div>${PL.map((x,j)=>{const m=x.match(/^([^:]+):\s*(.*)$/);return`<div class="prob"><b>${j+1}. ${esc(m?m[1].trim():x)}</b>${m&&m[2]?`<div class="pre sm">${esc(m[2])}</div>`:''}</div>`}).join('')}</div>`:''}${kv([['Diagnosis / DDx',e.ddx],['Assessment and decisions',e.dec],['Goals',e.goals],['MAP goal',e.mapg],['SBP goal',e.sbpg],['Sedation plan',e.sedp]].filter(x=>x[1]))}
       ${ticks(e,lineItems(e.inv),'Investigations')}<div class="sm" style="margin-top:8px">${ok?'✓ Reviewed the resident round and agrees':'Not signed off'}</div>${snapBox(e.snap,'',[['sofa','SOFA'],['apache','APACHE'],['abx','Antimicrobials'],['cult','Cultures']])}`}
@@ -1632,8 +1644,8 @@ function roundTab(p){const act=P().status==='active'&&!isCons(),all=S.E.filter(e
     const ck=e.chk?`<div class="rs"><div class="rh">Daily checklist · ${(e.chk||[]).length} of ${FH.length}</div><div class="rch">${FH.map(x=>`<span class="chip ${(e.chk||[]).includes(x)?'ok':''}">${(e.chk||[]).includes(x)?'✓ ':''}${esc(x)}</span>`).join('')}</div></div>`:'';
     const ex=kv([['Hospital day',e.hday],['Working diagnosis',e.ddx],['Goals',e.goals],['MAP goal',e.mapg],['SBP goal',e.sbpg],['Events and notes',e.evn]].filter(x=>x[1]!=null&&x[1]!==''));
     return`${snapBox(e.snap)}${e.infx?`<div class="rs">${kv([['Other infusions',e.infx]])}</div>`:''}${old}${sys?`<div class="rs"><div class="rh">Examination</div>${sys}</div>`:''}${ck}${ticks(e,planItems(e),'Orders')}${ticks(e,lineItems(e.inv),'Investigations')}${ex?`<div class="rs">${ex}</div>`:''}${e.rev?revBox(e):''}`};
-  const SEC=[['sbar','Hand-off','Add hand-off',()=>true],['round','Resident exam','Add resident exam',()=>true],['iround','Intensivist review','Add intensivist review',isIntens]];
-  const stat=(t,L)=>{if(t==='note')return`<span class="chip">${L.length||'No'} event${L.length===1?'':'s'}</span>`;if(!L.length)return'<span class="chip">Not done</span>';const e=L[0];
+  const SEC=[['sbar','Hand-off','Add hand-off',()=>true],['round','Resident exam','Add resident exam',()=>true],['iround','Intensivist review','Add intensivist review',isIntens],['nnote','Nursing notes','Add nursing note',()=>true]];
+  const stat=(t,L)=>{if(t==='note')return`<span class="chip">${L.length||'No'} event${L.length===1?'':'s'}</span>`;if(t==='nnote')return`<span class="chip">${L.length||'No'} note${L.length===1?'':'s'}</span>`;if(!L.length)return'<span class="chip">Not done</span>';const e=L[0];
     if(t==='sbar')return e.recv?'<span class="chip ok">Received</span>':'<span class="chip wa">Not received</span>';
     if(t==='iround')return e.assess?`<span class="chip ${e.assess==='Better'?'ok':e.assess==='Worse'?'er':''}">${esc(e.assess)}</span>`:'<span class="chip ok">Done</span>';
     const I=L.flatMap(allItems),dn=L.reduce((a,x)=>a+allItems(x).filter(y=>planTick(x,y)).length,0);return I.length?`<span class="chip">${dn}/${I.length} orders</span>`:'<span class="chip ok">Done</span>'};
@@ -1641,13 +1653,13 @@ function roundTab(p){const act=P().status==='active'&&!isCons(),all=S.E.filter(e
     const first=D[0]||{t:Date.now()},title=(isT?'Today · ':'')+new Date(first.t).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
     const secs=SEC.map(([t,h,add,can])=>{let L=D.filter(e=>e.type===t);if(t==='note')L=L.slice().reverse();const sk='s'+k+t,os=(S.ropen||{})[sk];
       const inner=L.map(e=>`<div class="rent">${e.type!=='note'&&(L.length>1||e.shift)?`<div class="meta" style="margin-bottom:4px"><b>${e.shift?esc(e.shift)+' · ':''}${fmt(e.t)}</b></div>`:''}${body(e)}<div class="meta" style="margin-top:8px">${who(e)} · ${fmt(e.t)}${e.editedBy?' · edited by '+esc(e.editedBy):''}</div>${eBtns(e)}</div>`).join('');
-      const btn=act&&isT&&can()?`<div class="btns" style="margin-top:8px"><button class="btn sm ${L.length?'':'pr'}" data-act="radd" data-t="${t}">${L.length&&t!=='note'?'Add another':add}</button></div>`:'';
+      const btn=(t==='nnote'?tk:act)&&isT&&can()?`<div class="btns" style="margin-top:8px"><button class="btn sm ${L.length?'':'pr'}" data-act="radd" data-t="${t}">${L.length&&t!=='note'?'Add another':add}</button></div>`:'';
       /* shift events are recorded by the on-call resident, so they sit inside the resident exam, oldest first */
       const EV=t==='round'?D.filter(e=>e.type==='note').slice().reverse():[];
       const evb=t==='round'&&(EV.length||act&&isT)?`<div class="rs rev"><div class="rh">Shift events${EV.length?' · '+EV.length:''}</div>${EV.map(e=>`<div class="rent">${body(e)}<div class="meta" style="margin-top:6px">${who(e)} · ${fmt(e.t)}${e.editedBy?' · edited by '+esc(e.editedBy):''}</div>${eBtns(e)}</div>`).join('')||'<div class="meta">No events recorded.</div>'}${act&&isT?'<div class="btns" style="margin-top:6px"><button class="btn sm" data-act="radd" data-t="note">Add event</button></div>':''}</div>`:'';
       if(!L.length&&!btn&&!evb)return'';
       return`<details class="rsec" data-id="${sk}" ${os??(L.length>0||EV.length>0||isT)?'open':''}><summary><b>${h}</b><span class="rsc">${t==='round'&&EV.length?`<span class="chip">${EV.length} event${EV.length>1?'s':''}</span>`:''}${stat(t,L)}</span></summary>${evb}${inner||'<div class="meta">Not written yet.</div>'}${btn}</details>`});
-    const grp=(cls,h,L)=>L.join('')?`<div class="rgrp ${cls}"><div class="rgh">${h}</div>${L.join('')}</div>`:'',secsH=grp('','Resident',secs.slice(0,2))+grp('int','Intensivist',secs.slice(2));
+    const grp=(cls,h,L)=>L.join('')?`<div class="rgrp ${cls}"><div class="rgh">${h}</div>${L.join('')}</div>`:'',secsH=grp('','Resident',secs.slice(0,2))+grp('int','Intensivist',secs.slice(2,3))+grp('nur','Nursing',secs.slice(3));
     return`<details class="card rnd" data-id="${'d'+k}" ${od??i===0?'open':''}><summary><span class="rsm"><b>${title}</b><span class="meta">${SEC.map(([t,h])=>D.some(e=>e.type===t)?'✓ '+h:'').concat((n=>n?[n+' event'+(n>1?'s':'')]:[])(D.filter(e=>e.type==='note').length)).filter(Boolean).join(' · ')||'Nothing written yet'}</span></span></summary>${secsH}</details>`}).join('')}
 function snapBox(o,note,list=SNL,title='From the record'){const L=list.filter(([k])=>o&&o[k]);if(!L.length&&!note)return'';
   return`<div class="rs rnd-s"><div class="rh">${title}</div>${L.length?`<div class="rg">${L.map(([k,l])=>`<div class="rl">${l}</div><div class="pre">${esc(o[k])}</div>`).join('')}</div>`:'<div class="meta">Nothing recorded in the last 24 hours.</div>'}${note?`<div class="meta" style="margin-top:6px">${note}</div>`:''}</div>`}
@@ -1803,9 +1815,15 @@ document.addEventListener('click',async ev=>{
   const b=ev.target.closest('[data-act]');if(!b||(b.closest('#sheet form')&&!b.closest('.menu,.acts')))return;
   const a=b.dataset.act,p=P(),E=id=>S.E.find(e=>e.id===id);
   if(isCons()&&!consOK.includes(a)){const e=b.dataset.id?E(b.dataset.id):null;
-    const medOK=(a==='add'&&b.dataset.t==='med')||(['edit','stopmed','restartmed'].includes(a)&&e&&e.type==='med');
+    const medOK=(a==='add'&&b.dataset.t==='med')||(['edit','stopmed','restartmed','medgiven'].includes(a)&&e&&e.type==='med');
     if(!medOK&&!(a==='edit'&&e&&e.type==='note'&&e.uid===S.me.uid)&&!(a==='edit'&&e&&e.type==='calc')){toast('View only. Write your opinion in the Answer tab.');return}}
+  if(isNurse()){const e=b.dataset.id?E(b.dataset.id):null;
+    if((a==='add'&&b.dataset.t==='med')||(['edit','stopmed','restartmed','del'].includes(a)&&e&&e.type==='med')){toast('Only a doctor can add, change or stop medicines.');return}
+    const nOK=a==='add'?['vitals','nnote'].includes(b.dataset.t):a==='radd'?b.dataset.t==='nnote':['edit','del'].includes(a)?!!e&&['vitals','nnote'].includes(e.type)&&(a==='edit'||e.uid===S.me.uid):!['admit','readmit','out','editp','delp','consult','endcons','rrecv','rrev','rmdev','vaso2med'].includes(a);
+    if(!nOK){toast('Nurses record vital signs, output, doses given, dressing changes and nursing notes.');return}}
   switch(a){
+   case'dress':{const d=E(b.dataset.id);if(!d||!confirm('Record a dressing change on '+(d.dtype||'this line')+' now?'))break;const now=Date.now(),me=S.me.name+(isNurse()?' (nurse)':'');run(store.updateEntry(S.pid,d.id,{dress:[...(d.dress||[]),{at:now,by:me}]}));toast('Recorded with your name');break}
+   case'medgiven':{const m=E(b.dataset.id);if(!m||!confirm('Record '+m.name+' as given now?'))break;const now=Date.now(),me=S.me.name+(isCons()?' (consultant)':isNurse()?' (nurse)':'');run(store.updateEntry(S.pid,m.id,{given:[...(m.given||[]),{at:now,by:me}]}));toast('Recorded with your name');break}
    case'home':location.hash='#/';break;
    case'amode':S.authMode=b.dataset.m;S.authErr='';renderAuth();break;
    case'reset':{const em=($('#af')&&$('#af').elements.email.value)||prompt('Your account email:');if(!em)break;try{await store.resetPassword(em);toast('Password reset email sent')}catch(e){S.authErr=niceErr(e);renderAuth()}break}
@@ -1833,7 +1851,7 @@ document.addEventListener('click',async ev=>{
    case'chkupd':{closeSheet();toast('Checking…');const n=await checkUpdate(true);S.upd=n;await checkTest(true);if(n||(S.test&&S.test.kind==='new')){S.shown=null;location.hash='#/';render();toast(n?'Update available':'Test version available')}else toast('You have the latest version');break}
    case'del':if(confirm('Delete this record?')){const e=E(b.dataset.id);closeSheet();run(store.deleteEntry(S.pid,b.dataset.id));if(e&&e.phid)run(store.delPhoto(e.phid));toast('Deleted')}break;
    case'stopmed':{const m=E(b.dataset.id);if(!m||!confirm('Stop '+m.name+' now?'))break;const now=Date.now(),me=S.me.name+(isCons()?' (consultant)':'');run(store.updateEntry(S.pid,m.id,{stop:now,editedBy:S.me.name,editedAt:now,hist:[...(m.hist||[]),{a:'Stopped',by:me,at:now}]}));toast('Stopped – recorded with your name');break}
-   case'restartmed':{const m=E(b.dataset.id);if(!m)break;const now=Date.now(),me=S.me.name+(isCons()?' (consultant)':'');run(store.updateEntry(S.pid,m.id,{stop:null,editedBy:S.me.name,editedAt:now,hist:[...(m.hist||[]),{a:'Restarted',to:medStr(m)+(m.stop?' · after '+Math.max(1,Math.round((now-m.stop)/DAY))+' day'+(Math.round((now-m.stop)/DAY)>1?'s':'')+' off':''),by:me,at:now}]}));break}
+   case'restartmed':{const m=E(b.dataset.id);if(!m)break;const now=Date.now(),me=S.me.name+(isCons()?' (consultant)':'');run(store.updateEntry(S.pid,m.id,{stop:null,restartAt:now,editedBy:S.me.name,editedAt:now,hist:[...(m.hist||[]),{a:'Restarted',to:medStr(m)+(m.stop?' · after '+Math.max(1,Math.round((now-m.stop)/DAY))+' day'+(Math.round((now-m.stop)/DAY)>1?'s':'')+' off':''),by:me,at:now}]}));break}
    case'rmdev':run(store.updateEntry(S.pid,b.dataset.id,{removed:Date.now(),editedBy:S.me.name,editedAt:Date.now()}));break;
    case'vall':S.vall=S.pid;S.keepR=1;S.shown=null;render();break;
    case'vp':S.vp=b.dataset.k;render();break;
