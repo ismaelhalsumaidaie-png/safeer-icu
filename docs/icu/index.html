@@ -205,6 +205,7 @@ table.t{border-collapse:collapse;font-size:13px;min-width:100%;font-variant-nume
 .rnd[open]>summary{padding-bottom:10px;border-bottom:1px solid var(--ol);margin-bottom:6px}
 .rnd .rs{margin-top:10px}.rnd .rh{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mu);margin-bottom:6px}
 .rnd .rg{display:grid;grid-template-columns:minmax(92px,32%) 1fr;gap:6px 12px}.rnd .rl{font-size:13px;color:var(--mu)}
+.rnd .rgrp{border:1px solid var(--ol);border-radius:14px;padding:4px 12px 8px;margin-top:10px}.rnd .rgrp.int{border-color:var(--in)}.rnd .rgh{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--pr);padding:8px 0 2px}.rnd .rgrp.int .rgh{color:var(--in)}.rnd .rgrp>.rsec:first-of-type{border-top:0}.rnd .prob{padding:6px 0;border-top:1px solid var(--ol)}.rnd .prob:first-child{border-top:0}
 .rnd .rsy{padding:8px 0;border-top:1px solid var(--ol)}.rnd .rsy:first-of-type{border-top:0}.rnd .rch{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}.rnd .rsec{border-top:1px solid var(--ol);padding:6px 0}.rnd .rsec>summary{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer;padding:6px 0}.rnd .rsec>summary::-webkit-details-marker{display:none}.rnd .rsec>summary b{flex:1}.rnd .rsec>summary:before{content:'▸';color:var(--mu);font-size:12px}.rnd .rsec[open]>summary:before{content:'▾'}.rnd .rent{padding:4px 0 10px}.rnd .rev{background:var(--s2);border-radius:10px;padding:8px 12px;margin:4px 0 10px}.rnd .rent+.rent{border-top:1px dashed var(--ol);padding-top:10px}
 .rnd-s{background:var(--s2);border-radius:10px;padding:10px 12px}.rnd .rt{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--ol)}.rnd .rt input{width:20px;height:20px;margin-top:1px;flex:none}
 </style></head><body>
@@ -906,7 +907,8 @@ const RNF=[['t','Date & time','dt',{req:1}],['shift','Round','r',{o:['Morning','
  ['h','Current infusions'],['infx','Other infusions not in Meds','a',{w:1,rows:2,ph:'Shown above from Meds: IV fluids, TPN and drugs by infusion. Add here only what is missing.'}],
  ['h','Daily checklist'],['chk','Done today','c',{o:FH}],
  ['h','Orders'],['plan','Orders – one per line','a',{req:1,w:1,rows:3,ph:'Wean noradrenaline\nCXR\nRepeat ABG at 6 PM'}]];
-const IRF=[['t','Date & time','dt',{req:1}],['assess','Overall','r',{o:['Better','Same','Worse']}],['ddx','Diagnosis / DDx','t',{w:1}],
+const IRF=[['t','Date & time','dt',{req:1}],['assess','Overall','r',{o:['Better','Same','Worse']}],
+ ['probs','Problem list – one problem per line, plan after a colon','a',{w:1,rows:4,ph:'Septic shock: norad to MAP ≥ 65, repeat lactate\nAKI: hold nephrotoxics, watch urine output'}],['ddx','Diagnosis / DDx','t',{w:1}],
  ['dec','Assessment and decisions','a',{w:1,rows:3,ph:'e.g. Start SBT; de-escalate to ceftriaxone; remove femoral line'}],
  ['goals','Goals','a',{w:1,rows:2}],['mapg','MAP goal','t',{qp:['≥ 65','≥ 70','≥ 80']}],['sbpg','SBP goal','t',{qp:['< 140','< 160','> 90']}],
  ['sedp','Sedation plan','t',{w:1,qp:['Light sedation, RASS 0 to −2','Daily interruption','Stop sedation']}],['inv','Investigations to be done – one per line','a',{w:1,rows:2}],
@@ -1113,6 +1115,7 @@ function entryForm(type,e){
   const val=e?{...e}:{t:Date.now(),status:'Pending',cat:type==='photo'?'X-ray':'Antibiotic',route:'IV',per:'24 h',kind:isCons()?'Consultation':'Event',shift:new Date().getHours()<14?'Morning':'Evening',spec:'Blood',cstat:'Running',cac:'None',fstart:Date.now()};
   if(!e&&type==='crrt'&&last.id){['cmod','cset','cacc','qb','pbp','rpre','rpost','qd','pfr','cac','chep','ccal','fstart'].forEach(k=>{if(last[k]!=null&&last[k]!=='')val[k]=last[k]});copied=true}
   if(!e&&type==='vitals'&&last.o2){val.o2=last.o2}
+  if(!e&&type==='iround'&&last.probs){val.probs=last.probs;copied=true}
   if(!e&&type==='med'&&S.mgrpP===P().id&&MGRP.includes(S.mgrp)){val.grp=S.mgrp;val.cat=MGRPC[S.mgrp];if(S.mgrp!=='IV fluids')val.route='IV'}
   if(!e&&type==='vent'){val.evt='Settings check';if(last.id){KEEPV.forEach(k=>{if(last[k]!=null&&last[k]!=='')val[k]=last[k]});copied=true}}
   if(!e&&type==='round'){const V=by('vitals').find(x=>Date.now()-x.t<864e5&&(x.gE||x.rass!=null&&x.rass!==''));if(V){['gE','gV','gM','gcs','rass'].forEach(k=>{if(V[k]!=null&&V[k]!=='')val[k]=V[k]})}}
@@ -1594,7 +1597,7 @@ function sbarView(f,sn){f=f||{};sn=sn||{};const kv=L=>L.length?`<div class="rg">
 function roundTab(p){const act=P().status==='active'&&!isCons(),all=S.E.filter(e=>RTYPES.includes(e.type)||isEvt(e)),dk=t=>{const d=new Date(t||0);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()},today=dk(Date.now());
   const days={};all.forEach(e=>(days[dk(e.t)]=days[dk(e.t)]||[]).push(e));if(act&&!days[today])days[today]=[];
   const keys=Object.keys(days).sort((a,b)=>{const t=k=>{const [y,m,d]=k.split('-');return new Date(+y,m-1,+d).getTime()};return t(b)-t(a)});
-  if(!keys.length)return emptyTab('round','One round a day: the hand-off at the top, the resident’s exam below it, and the intensivist’s review at the end.');
+  if(!keys.length)return emptyTab('round','One page a day: the resident part (hand-off, exam, shift events) and the intensivist part (problem list, decisions, sign-off).');
   const who=e=>{const u=e.uid===S.me.uid?S.me:(S.users||[]).find(x=>x.uid===e.uid),g=e.byRole||(u?specOf(u)||u.grade:'');return esc(e.by||'')+(g?' · '+esc(g):'')};
   const val=(e,k)=>{const v=e[k];return Array.isArray(v)?v.join(', '):v!=null&&v!==''?String(v):''};
   const tick=(e,x)=>{const d=planTick(e,x);return`<label class="rt"><input type="checkbox" data-act="rtick" data-id="${e.id}" data-x="${esc(x)}" ${d?'checked':''} ${!act?'disabled':''}><span><span style="${d?'text-decoration:line-through;color:var(--mu)':''}">${esc(x)}</span>${d?`<span class="meta" style="display:block">Done · ${esc(d.by||'')} · ${fmt(d.at)}</span>`:''}</span></label>`};
@@ -1602,7 +1605,7 @@ function roundTab(p){const act=P().status==='active'&&!isCons(),all=S.E.filter(e
   const ticks=(e,L,h)=>L.length?`<div class="rs"><div class="rh">${h} · ${L.filter(x=>planTick(e,x)).length} of ${L.length} done</div>${L.map(x=>tick(e,x)).join('')}</div>`:'';
   const body=e=>{
     if(e.type==='note')return`<span class="chip pr">${esc(e.kind||'Note')}</span><div class="pre" style="margin-top:4px">${esc(e.text||'')}</div>`;
-    if(e.type==='iround'){const ok=(e.agree||[]).length>0;return`${kv([['Overall',e.assess],['Diagnosis / DDx',e.ddx],['Assessment and decisions',e.dec],['Goals',e.goals],['MAP goal',e.mapg],['SBP goal',e.sbpg],['Sedation plan',e.sedp]].filter(x=>x[1]))}
+    if(e.type==='iround'){const ok=(e.agree||[]).length>0,PL=lineItems(e.probs);return`${kv([['Overall',e.assess]].filter(x=>x[1]))}${PL.length?`<div class="rs"><div class="rh">Problem list · ${PL.length}</div>${PL.map((x,j)=>{const m=x.match(/^([^:]+):\s*(.*)$/);return`<div class="prob"><b>${j+1}. ${esc(m?m[1].trim():x)}</b>${m&&m[2]?`<div class="pre sm">${esc(m[2])}</div>`:''}</div>`}).join('')}</div>`:''}${kv([['Diagnosis / DDx',e.ddx],['Assessment and decisions',e.dec],['Goals',e.goals],['MAP goal',e.mapg],['SBP goal',e.sbpg],['Sedation plan',e.sedp]].filter(x=>x[1]))}
       ${ticks(e,lineItems(e.inv),'Investigations')}<div class="sm" style="margin-top:8px">${ok?'✓ Reviewed the resident round and agrees':'Not signed off'}</div>${snapBox(e.snap,'',[['sofa','SOFA'],['apache','APACHE'],['abx','Antimicrobials'],['cult','Cultures']])}`}
     if(e.type==='sbar'){const ho=e.recv?`✓ Received by <b>${esc(e.recv.by)}</b>${e.recv.role?' · '+esc(e.recv.role):''} · ${fmt(e.recv.at)}`:`To: ${e.hon?esc(e.hon):'not named'} · not received yet`;
       return sbarView(e.from,e.snap)+(e.conc||e.pend?`<div class="rs"><div class="rh">For the next shift</div>${kv([['Concerns',e.conc],['Pending',e.pend]].filter(x=>x[1]))}</div>`:'')+
@@ -1627,8 +1630,9 @@ function roundTab(p){const act=P().status==='active'&&!isCons(),all=S.E.filter(e
       const EV=t==='round'?D.filter(e=>e.type==='note').slice().reverse():[];
       const evb=t==='round'&&(EV.length||act&&isT)?`<div class="rs rev"><div class="rh">Shift events${EV.length?' · '+EV.length:''}</div>${EV.map(e=>`<div class="rent">${body(e)}<div class="meta" style="margin-top:6px">${who(e)} · ${fmt(e.t)}${e.editedBy?' · edited by '+esc(e.editedBy):''}</div>${eBtns(e)}</div>`).join('')||'<div class="meta">No events recorded.</div>'}${act&&isT?'<div class="btns" style="margin-top:6px"><button class="btn sm" data-act="radd" data-t="note">Add event</button></div>':''}</div>`:'';
       if(!L.length&&!btn&&!evb)return'';
-      return`<details class="rsec" data-id="${sk}" ${os??(L.length>0||EV.length>0||isT)?'open':''}><summary><b>${h}</b><span class="rsc">${t==='round'&&EV.length?`<span class="chip">${EV.length} event${EV.length>1?'s':''}</span>`:''}${stat(t,L)}</span></summary>${evb}${inner||'<div class="meta">Not written yet.</div>'}${btn}</details>`}).join('');
-    return`<details class="card rnd" data-id="${'d'+k}" ${od??i===0?'open':''}><summary><span class="rsm"><b>${title}</b><span class="meta">${SEC.map(([t,h])=>D.some(e=>e.type===t)?'✓ '+h:'').concat((n=>n?[n+' event'+(n>1?'s':'')]:[])(D.filter(e=>e.type==='note').length)).filter(Boolean).join(' · ')||'Nothing written yet'}</span></span></summary>${secs}</details>`}).join('')}
+      return`<details class="rsec" data-id="${sk}" ${os??(L.length>0||EV.length>0||isT)?'open':''}><summary><b>${h}</b><span class="rsc">${t==='round'&&EV.length?`<span class="chip">${EV.length} event${EV.length>1?'s':''}</span>`:''}${stat(t,L)}</span></summary>${evb}${inner||'<div class="meta">Not written yet.</div>'}${btn}</details>`});
+    const grp=(cls,h,L)=>L.join('')?`<div class="rgrp ${cls}"><div class="rgh">${h}</div>${L.join('')}</div>`:'',secsH=grp('','Resident',secs.slice(0,2))+grp('int','Intensivist',secs.slice(2));
+    return`<details class="card rnd" data-id="${'d'+k}" ${od??i===0?'open':''}><summary><span class="rsm"><b>${title}</b><span class="meta">${SEC.map(([t,h])=>D.some(e=>e.type===t)?'✓ '+h:'').concat((n=>n?[n+' event'+(n>1?'s':'')]:[])(D.filter(e=>e.type==='note').length)).filter(Boolean).join(' · ')||'Nothing written yet'}</span></span></summary>${secsH}</details>`}).join('')}
 function snapBox(o,note,list=SNL,title='From the record'){const L=list.filter(([k])=>o&&o[k]);if(!L.length&&!note)return'';
   return`<div class="rs rnd-s"><div class="rh">${title}</div>${L.length?`<div class="rg">${L.map(([k,l])=>`<div class="rl">${l}</div><div class="pre">${esc(o[k])}</div>`).join('')}</div>`:'<div class="meta">Nothing recorded in the last 24 hours.</div>'}${note?`<div class="meta" style="margin-top:6px">${note}</div>`:''}</div>`}
 function revBox(e){const v=e.rev,can=false;
