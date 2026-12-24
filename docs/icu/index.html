@@ -1454,8 +1454,12 @@ function vasoBar(p){const L=vasoNow(),X=vasoLeft(S.E);
   return(L.length?`<div class="vbar"><b>On now</b>${L.map(x=>`<span class="chip er">${esc(vasoTxt(x))}</span>`).join('')}</div>`:'')+(X.length&&p.status==='active'&&!isCons()?`<div class="banner sm" style="margin:0 0 10px"><b>${esc(X.map(vasoTxt).join(', '))}</b> ${X.length>1?'were':'was'} written in the last reading. Vasoactive drugs are now kept in Meds.<div style="margin-top:6px"><button class="btn sm pr" data-act="vaso2med">Add to Meds</button></div></div>`:'')}
 function vitTab(p){const V=by('vitals');if(!V.length)return(vasoNow().length?`<div class="card">${vasoBar(p)}</div>`:'')+emptyTab('vitals');
   const ks=[['hr','HR'],['map','MAP'],['sbp','SBP'],['spo2','SpO₂'],['temp','Temp'],['rr','RR'],['gcs','GCS'],['cvp','CVP'],['gluc','Glucose']];
-  return`<div class="card"><div class="ch"><h3>Trend</h3></div><div class="pills">${ks.map(([k,l])=>`<button data-act="vp" data-k="${k}" class="${S.vp===k?'on':''}">${l}</button>`).join('')}</div>${chart(V,S.vp)}</div>
+  return`<div class="card"><div class="ch"><h3>Trend</h3></div><div class="pills">${ks.map(([k,l])=>`<button data-act="vp" data-k="${k}" class="${S.vp===k?'on':''}">${l}</button>`).join('')}</div>${chart(S.vp==='gcs'?gcsTrend(V):V,S.vp)}${S.vp==='gcs'?'<div class="meta" style="margin-top:6px">GCS comes from each day’s resident exam (one point a day), plus older readings recorded with the vital signs.</div>':''}</div>
   ${vitSheet(V,p)}`}
+/* GCS trend: one point a day from the resident exam (the day's lowest), plus GCS saved with older vital signs */
+function gcsTrend(V){const day=t=>{const d=new Date(t);d.setHours(0,0,0,0);return d.getTime()},by1={};
+  S.E.filter(e=>e.type==='round'&&e.gcs!=null&&e.gcs!=='').forEach(e=>{const k=day(e.t);if(!by1[k]||+e.gcs<+by1[k].gcs)by1[k]=e});
+  return V.filter(e=>e.gcs!=null&&e.gcs!=='').map(e=>({t:e.t,gcs:+e.gcs})).concat(Object.values(by1).map(e=>({t:e.t,gcs:+e.gcs})))}
 function chart(V,k){
   const pts=V.map(e=>({t:e.t,v:k==='map'?mapOf(e):e[k]})).filter(x=>x.v!=null).sort((a,b)=>a.t-b.t).slice(-30);
   if(pts.length<2)return'<div class="mu sm">At least two readings are needed for a trend.</div>';
