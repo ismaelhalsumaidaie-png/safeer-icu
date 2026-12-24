@@ -1158,7 +1158,7 @@ function entryForm(type,e){
     if(e)run(store.updateEntry(S.pid,e.id,{...d,editedBy:S.me.name,editedAt:Date.now()}));
     else run(store.addEntry(S.pid,{...d,type,by:S.me.name,...(RTYPES.includes(type)?{byRole:specOf(S.me)||S.me.grade||'',snap:roundSnap(),...(type==='sbar'?{from:sbarFrom()}:{})}:{}),uid:S.me.uid,createdAt:Date.now()}));
     toast('Saved')}});
-  if(type==='med'&&!e&&S.mgrpP===P().id&&MGRP.includes(S.mgrp)){const g=S.mgrp;sf.dataset.lock=g;const gr=sf.querySelector('input[name="grp"]');if(gr)gr.closest('.f').style.display='none';
+  if(type==='med'&&!e&&S.mgrpP===P().id&&MGRP.includes(S.mgrp)){const g=S.mgrp;sf.dataset.lock=g;const EXG={'Regular':'pan → Pantoprazole','Antibiotics':'mer → Meropenem','Variable dose':'nor → Noradrenaline','IV fluids':'nor → Normal saline 0.9%','Sedation':'pro → Propofol'};if(sf.elements.name)sf.elements.name.placeholder='e.g. '+EXG[g];const gr=sf.querySelector('input[name="grp"]');if(gr)gr.closest('.f').style.display='none';
     sf.querySelectorAll('input[name="cat"]').forEach(x=>{if(!MGCAT[g](x.value))x.closest('label').style.display='none'});
     const hd=document.createElement('div');hd.className='banner sm';hd.style.margin='0 0 10px';hd.textContent='Adding to '+MGRPH[g]+'. Only drugs of this group are offered and accepted.';const fg=sf.querySelector('.fg');if(fg)fg.parentElement.insertBefore(hd,fg)}
   if(type==='med'&&e&&!MGRP.includes(e.grp)){const r=sf.querySelector(`input[name="grp"][value="${medGrp(e)}"]`);if(r)r.checked=true}
