@@ -950,7 +950,7 @@ function roundSnap(){const o={},p=P(),vs=ventState(S.E,p),v=by('vent').find(x=>x
   const AP=by('apache2')[0]||by('apache')[0];if(AP&&AP.score!=null)o.apache=AP.score+(AP.type==='apache2'?' (APACHE II)':' (APACHE III)');
   if(p){o.icud='Day '+dayN(p.admit);if(p.dx)o.dx=p.dx;if(p.source)o.src=p.source;if(p.allergy)o.allergy=p.allergy;if(p.code)o.code=p.code;if((p.como||[]).length)o.bg=p.como.join(', ');if(p.pmh)o.psh=p.pmh}
   const T=by('vitals').filter(x=>Date.now()-x.t<864e5&&h(x.temp)).map(x=>+x.temp);if(T.length)o.tmax=Math.max(...T)+' °C';
-  const A=by('med').filter(m=>!m.stop&&medGrp(m)==='Antibiotics');if(A.length)o.abx=A.map(m=>[m.name,m.dose,m.freq].filter(Boolean).join(' ')+' · day '+dayN(m.t)).join('\n');
+  const A=by('med').filter(m=>!m.stop&&medGrp(m)==='Antibiotics');if(A.length)o.abx=A.map(m=>[m.name,m.dose,m.freq].filter(Boolean).join(' ')+' · day '+medDay(m)+(offDays(m)?' ('+offDays(m)+' d off)':'')).join('\n');
   const C=by('culture').filter(c=>Date.now()-c.t<7*864e5);if(C.length)o.cult=C.map(c=>[fmtD(c.t),c.spec,c.site,c.status==='Positive'&&c.org?c.org:c.status,(c.res||[]).join(' '),c.sens].filter(Boolean).join(' · ')).join('\n');
   return o}
 /* plan lines become a checklist; ticks are stored as {x: item text, by, at} */
@@ -970,6 +970,11 @@ const ago=ms=>{const m=Math.round((Date.now()-ms)/6e4);return m<1?'just now':m<6
 /* every line of a typed list shows with one bullet, whether picked from the quick choices or typed */
 const bul=t=>t?String(t).split('\n').map(l=>l.trim()).filter(Boolean).map(l=>/^[•\-*]\s*/.test(l)?'• '+l.replace(/^[•\-*]\s*/,''):'• '+l).join('\n'):t;
 const dayN=(from,to=Date.now())=>Math.max(1,Math.floor((to-from)/DAY)+1);
+/* time a drug was off between a stop and a restart, from its history */
+const medGaps=m=>{let off=0,st=null;for(const h of m.hist||[]){if(h.a==='Stopped')st=h.at;else if(h.a==='Restarted'&&st!=null){off+=Math.max(0,h.at-st);st=null}}return off};
+const medDay=(m,to)=>{const end=to||m.stop||Date.now();return Math.max(1,Math.floor((end-m.t-medGaps(m))/DAY)+1)};
+const offDays=m=>{const g=medGaps(m);return g?Math.max(1,Math.round(g/DAY)):0};
+const stopBy=m=>{const H=(m.hist||[]).filter(h=>h.a==='Stopped');return H.length?H[H.length-1].by:(m.editedBy||'')};
 /* Device days: from this day on, a line, catheter or tube in place asks whether it is still needed. */
 const DEVDAYS=7,devAsk=t=>dayN(t)>=DEVDAYS?`<div style="margin-top:6px"><span class="chip wa">Day ${dayN(t)} · still needed, or remove?</span></div>`:'';
 const mapCalc=(s,d)=>s!=null&&s!==''&&d!=null&&d!==''?Math.round((+s+2*d)/3):null;
@@ -1373,7 +1378,7 @@ function sumTab(p){
    <div class="meta" style="margin-top:8px">${esc(v.o2||'')}${v.fio2!=null?' · FiO₂ '+v.fio2+'%':''}${v.peep!=null?' · PEEP '+v.peep:''}${v.mode?' · '+esc(v.mode):''}${(L=>L.length?'<br><b>Vasoactive now:</b> '+esc(L.map(vasoTxt).join(', ')):'')(vasoNow().concat(vasoLeft(S.E)))}<br>${fmt(v.t)} · ${esc(v.by)}</div>`:'<div class="mu sm">No vital signs recorded.</div>'}</div>
   <div class="card"><div class="ch"><h3>Key labs</h3><a class="lnk" href="#/p/${p.id}/labs">All →</a></div>${labTiles?`<div class="kv">${labTiles}</div><div class="meta" style="margin-top:8px">Latest: ${fmt(Lb[0].t)}</div>`:'<div class="mu sm">No lab results.</div>'}</div>
   <div class="card"><div class="ch"><h3>Microbiology</h3><a class="lnk" href="#/p/${p.id}/culture">All →</a></div>${C.length?C.slice(0,5).map(cxRow).join(''):'<div class="mu sm">No cultures sent.</div>'}</div>
-  <div class="card"><div class="ch"><h3>Active treatment</h3><a class="lnk" href="#/p/${p.id}/med">All →</a></div>${M.length?M.map(m=>`<div class="it"><div class="m"><b>${esc(m.name)}</b> <span class="mu sm">${esc([m.dose,m.route,m.freq].filter(Boolean).join(' · '))}</span><div class="meta">${esc(m.cat||'')}${m.ind?' · '+esc(m.ind):''}</div></div><span class="chip ${/^Anti/.test(m.cat||'')?'wa':'pr'}">Day ${dayN(m.t)}</span></div>`).join(''):'<div class="mu sm">No active medications recorded.</div>'}</div>
+  <div class="card"><div class="ch"><h3>Active treatment</h3><a class="lnk" href="#/p/${p.id}/med">All →</a></div>${M.length?M.map(m=>`<div class="it"><div class="m"><b>${esc(m.name)}</b> <span class="mu sm">${esc([m.dose,m.route,m.freq].filter(Boolean).join(' · '))}</span><div class="meta">${esc(m.cat||'')}${m.ind?' · '+esc(m.ind):''}</div></div><span class="chip ${/^Anti/.test(m.cat||'')?'wa':'pr'}">Day ${medDay(m)}</span></div>`).join(''):'<div class="mu sm">No active medications recorded.</div>'}</div>
   <div class="card"><div class="ch"><h3>Severity scores</h3><a class="lnk" href="#/p/${p.id}/score">Scores →</a></div>${(()=>{const so=by('sofa')[0],ap=by('apache2').find(ap2Final);return so||ap?`<div class="kv">${so?`<div>SOFA (${fmtD(so.t)})<b class="${so.score>=10?'hi':''}">${so.score}</b></div>`:''}${ap?`<div>APACHE II<b>${ap.score}</b></div><div>Est. death rate<b>${ap.rate}%</b></div>`:''}</div>`:'<div class="mu sm">No scores yet. Open Scores to calculate SOFA and APACHE III.</div>'})()}</div>
   ${ventSum(p)}
   ${(()=>{const C=medChanges(48);return C.length?`<div class="card"><div class="ch"><h3>Medication changes (48 h)</h3><a class="lnk" href="#/p/${p.id}/med">Meds →</a></div><div class="mlog">${C.map(h=>`<div class="${Date.now()-h.at<DAY?'new':''}"><b>${esc(h.name)} – ${esc(h.a)}</b>${h.from||h.to?` <span>${esc(h.from||'')}${h.from&&h.to?' → ':''}${esc(h.to||'')}</span>`:''}<i>${esc(h.by)} · ${fmt(h.at)}</i></div>`).join('')}</div></div>`:''})()}
@@ -1494,9 +1499,9 @@ function cxTab(){const C=by('culture');if(!C.length)return emptyTab('culture');
 /* Medications: the tab opens on the groups; tap a group to see its drugs and add one there */
 function medTab(p){const M=by('med'),act=M.filter(m=>!m.stop),stp=M.filter(m=>m.stop),g=S.mgrpP===(p&&p.id)&&(MGRP.includes(S.mgrp)||S.mgrp==='stopped')?S.mgrp:null,out=p&&p.status!=='active';
   const row=m=>`<div class="it"><div class="m"><b>${esc(m.name)}</b> <span class="chip">${esc(m.cat||'')}</span><div class="sm">${esc([m.dose,m.route,m.freq].filter(Boolean).join(' · '))}</div>
-   <div class="meta">Started ${fmt(m.t)}${m.stop?` · stopped ${fmt(m.stop)} (${dayN(m.t,m.stop)} days)`:''}${m.ind?' · '+esc(m.ind):''} · ${esc(m.by||'')}</div>
+   <div class="meta">Started ${fmt(m.t)}${m.stop?` · stopped ${fmt(m.stop)}${stopBy(m)?' by '+esc(stopBy(m)):''} (${medDay(m)} days${offDays(m)?', '+offDays(m)+' off in between':''})`:offDays(m)?` · ${offDays(m)} day${offDays(m)>1?'s':''} off in between`:''}${m.ind?' · '+esc(m.ind):''} · ${esc(m.by||'')}</div>
    ${medLog(m)}<div class="btns" style="margin-top:6px">${m.stop?`<button class="btn sm" data-act="restartmed" data-id="${m.id}">Restart</button>`:`<button class="btn sm" data-act="stopmed" data-id="${m.id}">Stop now</button>`}<button class="btn sm" data-act="edit" data-id="${m.id}">Change dose / edit</button>${own(m)?`<button class="btn sm er" data-act="del" data-id="${m.id}">Delete</button>`:''}</div></div>
-   ${m.stop?'<span class="chip">Stopped</span>':`<span class="chip ${/^Anti/.test(m.cat||'')?'wa':'pr'}">Day ${dayN(m.t)}</span>`}</div>`;
+   ${m.stop?'<span class="chip">Stopped</span>':`<span class="chip ${/^Anti/.test(m.cat||'')?'wa':'pr'}">Day ${medDay(m)}</span>`}</div>`;
   if(!g){return`<div class="card" style="padding:6px 0">${MGRP.map(x=>{const n=act.filter(m=>medGrp(m)===x),nm=n.slice(0,3).map(m=>m.name).join(', ')+(n.length>3?' …':'');
       return`<button class="it mgrp" data-act="mgrp" data-g="${x}" style="width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--ol);padding:12px 16px;color:var(--tx);display:flex;justify-content:space-between;align-items:center;gap:10px"><span><b style="font-size:15.5px">${MGRPH[x]}</b><div class="meta">${n.length?esc(nm):'None'}</div></span><span class="chip ${n.length?'pr':''}">${n.length}</span></button>`}).join('')}
      <button class="it mgrp" data-act="mgrp" data-g="stopped" style="width:100%;text-align:left;background:none;border:0;padding:12px 16px;color:var(--tx);display:flex;justify-content:space-between;align-items:center"><span><b style="font-size:15.5px">Stopped</b><div class="meta">${stp.length?'Stopped and finished courses':'None'}</div></span><span class="chip">${stp.length}</span></button></div>
@@ -1736,7 +1741,7 @@ async function renderHandover(){
     return`<div class="card"><div class="hr"><b style="font-size:16px">Bed ${esc(p.bed)} · ${esc(p.name)}</b><span class="meta">${[p.age!=null?p.age+' y':'',p.sex,p.wt?p.wt+' kg':''].filter(Boolean).map(esc).join(' · ')} · ICU day ${dayN(p.admit)}</span><span class="tags">${tags(p)}</span></div>
      <div class="row2"><div><b>Diagnosis</b>${esc(p.dx)}</div><div><b>Background</b>${esc((p.como||[]).join(', ')||'–')}${p.allergy?' · Allergy: '+esc(p.allergy):''}</div>
      <div><b>Vitals</b>${v?vitLine(v)+(v.o2?' · '+esc(v.o2):'')+' · '+fmt(v.t):'–'}</div><div><b>Labs</b>${lab||'–'}</div>
-     <div><b>Antimicrobials / infusions</b>${M.map(m=>esc(m.name)+' (D'+dayN(m.t)+')').join(', ')||'–'}</div><div><b>Lines</b>${D.map(d=>esc(d.dtype)+' (D'+dayN(d.t)+')').join(', ')||'–'}${aw.on?' · Airway: '+esc(aw.airway||'ETT')+(aw.since?' (D'+dayN(aw.since)+')':''):''}</div>
+     <div><b>Antimicrobials / infusions</b>${M.map(m=>esc(m.name)+' (D'+medDay(m)+')').join(', ')||'–'}</div><div><b>Lines</b>${D.map(d=>esc(d.dtype)+' (D'+dayN(d.t)+')').join(', ')||'–'}${aw.on?' · Airway: '+esc(aw.airway||'ETT')+(aw.since?' (D'+dayN(aw.since)+')':''):''}</div>
      ${(()=>{const r=b('crrt')[0];return r&&/Running|Paused/.test(r.cstat||'')?`<div><b>CRRT</b>${esc(r.cmod||'')} · Qb ${r.qb??'–'} · net ${r.pfr??'–'} mL/h · ${esc(r.cac||'')}</div>`:''})()}
      ${(()=>{const vs=ventState(E,p),r=b('vent')[0];return vs.on?`<div><b>Ventilation</b>Day ${dayN(vs.since)} · ${esc(r&&r.vmode||'')} FiO₂ ${r&&r.vfio2!=null?r.vfio2:'–'} PEEP ${r&&r.vpeep!=null?r.vpeep:'–'}${r&&r.vpplat!=null?' · Pplat '+r.vpplat:''}</div>`:''})()}
      <div><b>Microbiology</b>${C.slice(0,4).map(c=>esc(c.spec)+': '+esc(c.status)+(c.org?' – '+esc(c.org):'')).join('; ')||'–'}</div><div><b>Problems</b><span class="pre">${esc(bul(p.problems)||'–')}</span></div>
@@ -1824,7 +1829,7 @@ document.addEventListener('click',async ev=>{
    case'chkupd':{closeSheet();toast('Checking…');const n=await checkUpdate(true);S.upd=n;await checkTest(true);if(n||(S.test&&S.test.kind==='new')){S.shown=null;location.hash='#/';render();toast(n?'Update available':'Test version available')}else toast('You have the latest version');break}
    case'del':if(confirm('Delete this record?')){const e=E(b.dataset.id);closeSheet();run(store.deleteEntry(S.pid,b.dataset.id));if(e&&e.phid)run(store.delPhoto(e.phid));toast('Deleted')}break;
    case'stopmed':{const m=E(b.dataset.id);if(!m||!confirm('Stop '+m.name+' now?'))break;const now=Date.now(),me=S.me.name+(isCons()?' (consultant)':'');run(store.updateEntry(S.pid,m.id,{stop:now,editedBy:S.me.name,editedAt:now,hist:[...(m.hist||[]),{a:'Stopped',by:me,at:now}]}));toast('Stopped – recorded with your name');break}
-   case'restartmed':{const m=E(b.dataset.id);if(!m)break;const now=Date.now(),me=S.me.name+(isCons()?' (consultant)':'');run(store.updateEntry(S.pid,m.id,{stop:null,editedBy:S.me.name,editedAt:now,hist:[...(m.hist||[]),{a:'Restarted',to:medStr(m),by:me,at:now}]}));break}
+   case'restartmed':{const m=E(b.dataset.id);if(!m)break;const now=Date.now(),me=S.me.name+(isCons()?' (consultant)':'');run(store.updateEntry(S.pid,m.id,{stop:null,editedBy:S.me.name,editedAt:now,hist:[...(m.hist||[]),{a:'Restarted',to:medStr(m)+(m.stop?' · after '+Math.max(1,Math.round((now-m.stop)/DAY))+' day'+(Math.round((now-m.stop)/DAY)>1?'s':'')+' off':''),by:me,at:now}]}));break}
    case'rmdev':run(store.updateEntry(S.pid,b.dataset.id,{removed:Date.now(),editedBy:S.me.name,editedAt:Date.now()}));break;
    case'vall':S.vall=S.pid;S.keepR=1;S.shown=null;render();break;
    case'vp':S.vp=b.dataset.k;render();break;
