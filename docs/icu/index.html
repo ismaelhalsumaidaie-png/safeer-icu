@@ -494,12 +494,13 @@ function fioAt(E,e){if(e.gfio2!=null)return e.gfio2;const c=E.filter(x=>(x.type=
 function urine24(E){const H={'24 h':24,'12 h shift':12,'8 h shift':8},Fl=E.filter(e=>e.type==='fluid'&&e.urine!=null),h=Fl.reduce((a,e)=>a+(H[e.per]||0),0);
   if(h>=20)return Fl.reduce((a,e)=>a+(+e.urine||0),0)*(h>24?24/h:1);
   const V=E.filter(e=>e.type==='vitals'&&e.uo!=null),t=V.map(e=>e.t);return V.length>=4&&Math.max(...t)-Math.min(...t)>=18*36e5?V.reduce((a,e)=>a+(+e.uo||0),0):null}
+const gS=E=>E.filter(e=>(e.type==='vitals'||e.type==='round')&&e.gcs!=null&&e.gcs!=='');
 function sofaPrefill(){const to=Date.now(),E=inWin(to-DAY,to),V=E.filter(e=>e.type==='vitals'),L=E.filter(e=>e.type==='labs'),LA=by('labs'),lv=by('vitals')[0]||{};
   const src=L.length?L:LA.slice(0,1),o={sup:/Invasive MV|NIV/.test(lv.o2||'')?'Yes':'No'};
   let w=Infinity;for(const e of src)if(e.po2!=null&&e.gfio2){const pf=e.po2/(e.gfio2/100);if(pf<w){w=pf;o.po2=e.po2;o.fio2=e.gfio2}}
   if(o.po2==null){const e=src.find(e=>e.po2!=null);if(e){o.po2=e.po2;o.fio2=lv.fio2??21}}
   o.plt=rng(src,e=>e.plt)[0];o.bili=rng(src,e=>e.tbil)[1];o.cr=rng(src,e=>e.cr)[1];
-  o.map=rng(V.length?V:[lv],mapOf)[0];o.gcs=rng(V.length?V:[lv],e=>e.gcs)[0];
+  o.map=rng(V.length?V:[lv],mapOf)[0];{const G=gS(E),lg=gS(S.E).sort((a,b)=>b.t-a.t)[0];o.gcs=rng(G.length?G:lg?[lg]:[],e=>e.gcs)[0]}
   const wt=nv((P()||{}).wt);['nor','epi','dopa','dobu'].forEach(k=>o[k]=vasoMax(k,to-DAY,to,wt));
   const uo=urine24(E);o.uo=uo==null?null:Math.round(uo);
   Object.keys(o).forEach(k=>o[k]==null&&delete o[k]);return o}
@@ -514,7 +515,7 @@ function apachePrefill(p){const from=p.admit||Date.now()-DAY,E=inWin(from,from+D
   let wox=-1,wpo=Infinity;for(const e of L)if(e.po2!=null){const fi=fioAt(S.E,e),ox=apache3({vent:o.vent,po2:e.po2,fio2:fi,pco2:e.pco2},p).P.Oxygenation;if(ox>wox||(ox===wox&&e.po2<wpo)){wox=ox;wpo=e.po2;o.po2=e.po2;o.fio2=fi;o.opco2=e.pco2;if(o.pco2==null)o.pco2=e.pco2}}
   const uo=urine24(E);o.uo=uo==null?null:Math.round(uo);
   o.arf=(o.crH>=1.5&&o.uo!=null&&o.uo<410&&o.dial==='No')?'Yes':'No';
-  const gv=V.filter(e=>e.gE&&e.gV&&e.gM).sort((a,b)=>(a.gcs??99)-(b.gcs??99))[0];
+  const gv=gS(E).filter(e=>e.gE&&e.gV&&e.gM).sort((a,b)=>(a.gcs??99)-(b.gcs??99))[0];
   if(gv){o.gE=gv.gE;o.gM=gv.gM;if(gv.gV==='T')o.gcsu='Unable – sedated / paralysed';else o.gV=gv.gV}
   Object.keys(o).forEach(k=>o[k]==null&&delete o[k]);return o}
 const apsMort=aps=>1/(1+Math.exp(-(-4.4360+0.04726*aps)));
@@ -623,7 +624,7 @@ function ap2Prefill(p){const o=apachePrefill(p),E=inWin(p.admit||0,(p.admit||0)+
   for(const k of['chron','dial','gcsu','gE','gV','gM','albL','albH','gluL','gluH','ureaH','biliH','ph','po2','fio2','pco2','opco2'])delete o[k];
   let w=-1,lo=Infinity;for(const e of L)if(e.po2!=null){const fi=fioAt(S.E,e),x=ap2Ox(e.po2,fi,e.pco2).p;if(x>w||(x===w&&e.po2<lo)){w=x;lo=e.po2;o.po2=e.po2;o.fio2=fi;o.pco2=e.pco2}}
   [o.kL,o.kH]=rng(L,e=>e.k);[o.phL,o.phH]=rng(L,e=>e.ph);if(o.phL==null)[o.hcL,o.hcH]=rng(L,e=>e.hco3);
-  o.gcs=rng(V,e=>e.gcs)[0];o.chc=[...(c.includes('ESRD on dialysis')?['Renal']:[]),...(c.includes('Immunosuppressed')?['Immunocompromised']:[])];
+  o.gcs=rng(gS(E),e=>e.gcs)[0];o.chc=[...(c.includes('ESRD on dialysis')?['Renal']:[]),...(c.includes('Immunosuppressed')?['Immunocompromised']:[])];
   o.cht=p.atype==='Surgical – elective'?CHT[2]:p.atype==='Surgical – emergency'?CHT[1]:CHT[0];
   const z=ap2Worst(o);for(const [,l,h] of AP2K){delete z[l];delete z[h]}
   Object.keys(z).forEach(k=>z[k]==null&&delete z[k]);return z}
@@ -808,8 +809,8 @@ function vasoMax(k,from,to,wt){let mx=null;const add=x=>{if(!VN[k].test(x.d)||x.
 const VF=[['t','Time','dt',{req:1}],
  ['h','Haemodynamics'],['hr','HR (bpm)','n',{d:80}],['sbp','SBP (mmHg)','n',{st:5,d:120}],['dbp','DBP (mmHg)','n',{st:5,d:70}],['map','MAP (mmHg) – automatic','n',{ns:1}],['cvp','CVP (cmH₂O)','n',{d:8}],['rr','RR (/min)','n',{d:16}],['spo2','SpO₂ (%)','n',{d:96}],['temp','Temp (°C)','n',{st:.1,d:37}],['gluc','POC glucose (mg/dL)','n',{st:10,d:120}],
  ['h','Output and intake since last reading (Balance tab adds these up)'],['uo','Urine (mL)','n',{st:10,d:50}],['ngo','NG output (mL)','n',{st:10}],['ufv','CRRT ultrafiltration (mL)','n',{st:50}],['stool','Stool / other output (mL)','n',{st:10}],['ent','Enteral / oral intake (mL)','n',{st:10}],
- ['h','Neuro'],['gE','GCS – Eye','r',{o:['1','2','3','4']}],['gV','GCS – Verbal (T = intubated)','r',{o:['1','2','3','4','5','T']}],['gM','GCS – Motor','r',{o:['1','2','3','4','5','6']}],['gcs','GCS total (fills itself from E + V + M)','n',{ns:1}],['rass','RASS','r',{o:['-5','-4','-3','-2','-1','0','+1','+2','+3','+4']}],['pain','Pain (0–10)','n',{d:0}],
- ['h','Respiratory support (ventilator settings go in the Ventilator tab)'],['o2','Oxygen / support','r',{o:O2}],['fio2','FiO₂ (%)','n',{st:5,d:40}],
+ ['pain','Pain (0–10)','n',{d:0}],
+ ['h','Respiratory support (ventilator settings go in the Ventilator tab; GCS and RASS in the resident exam)'],['o2','Oxygen / support','r',{o:O2}],['fio2','FiO₂ (%)','n',{st:5,d:40}],
  ['note','Comment','t',{w:1}]];
 const VR={hr:[50,120],sbp:[90,180],dbp:[40,110],map:[65,110],rr:[8,30],spo2:[92,100],temp:[36,38.3],gcs:[9,15],gluc:[70,180],pain:[0,4],rass:[-2,1],cvp:[2,15]};
 const LABS=[
