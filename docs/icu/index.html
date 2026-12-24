@@ -807,13 +807,14 @@ const CF=[['t','Date sent','dt',{req:1}],['spec','Specimen','r',{o:SPEC}],['site
 const MCAT=['IV fluid','Antibiotic','Antifungal','Antiviral','Vasopressor / inotrope','Sedation / analgesia','Muscle relaxant','Anticoagulant','Insulin','Steroid','Cardiovascular','Electrolyte / fluid','GI','Anticonvulsant','Respiratory','Other'];
 const DRUGQ=[['Meropenem','Antibiotic'],['Piperacillin-tazobactam','Antibiotic'],['Ceftriaxone','Antibiotic'],['Cefepime','Antibiotic'],['Vancomycin','Antibiotic'],['Linezolid','Antibiotic'],['Colistin','Antibiotic'],['Amikacin','Antibiotic'],['Levofloxacin','Antibiotic'],['Azithromycin','Antibiotic'],['Metronidazole','Antibiotic'],['Tigecycline','Antibiotic'],['Fluconazole','Antifungal'],['Caspofungin','Antifungal'],['Noradrenaline','Vasopressor / inotrope'],['Adrenaline','Vasopressor / inotrope'],['Vasopressin','Vasopressor / inotrope'],['Dobutamine','Vasopressor / inotrope'],['Midazolam','Sedation / analgesia'],['Propofol','Sedation / analgesia'],['Fentanyl','Sedation / analgesia'],['Ketamine','Sedation / analgesia'],['Heparin','Anticoagulant'],['Enoxaparin','Anticoagulant'],['Insulin infusion','Insulin'],['Hydrocortisone','Steroid'],['Dexamethasone','Steroid'],['Pantoprazole','Other'],['Furosemide','Other']];
 /* Four medication groups. An entry saved before groups existed gets one worked out from its drug, category and rate. */
-const MGRP=['Regular','Antibiotics','Variable dose','IV fluids'],MGRPH={'Regular':'Regular medications','Antibiotics':'Antibiotics','Variable dose':'Variable-dose medications','IV fluids':'IV fluids'};
+const MGRP=['Regular','Antibiotics','Variable dose','IV fluids','Sedation'],MGRPH={'Regular':'Regular medications','Antibiotics':'Antibiotics','Variable dose':'Variable-dose medications','IV fluids':'IV fluids','Sedation':'Sedation and analgesia'};
+const MGRPC={'Regular':'Other','Antibiotics':'Antibiotic','Variable dose':'Vasopressor / inotrope','IV fluids':'IV fluid','Sedation':'Sedation / analgesia'};
 function medGrp(m){if(MGRP.includes(m.grp))return m.grp;const n=(m.name||'').toLowerCase(),c=m.cat||'',f=(m.freq||'').toLowerCase();
   if(c==='IV fluid'||/glucose (saline|water)|normal saline|half saline|hartmann/.test(n))return'IV fluids';
   if(/^Anti(biotic|fungal|viral)/.test(c))return'Antibiotics';
   if(/saline|ringer|hartmann|dextrose|plasma-?lyte|albumin|gelofusine|voluven|starch/.test(n)&&!/hypertonic/.test(n))return'IV fluids';
+  if(c==='Sedation / analgesia'||c==='Muscle relaxant')return'Sedation';
   if(c==='Vasopressor / inotrope'||c==='Insulin'||/infusion|syringe|titrat/.test(f+' '+n)||/potassium|\bkcl\b|insulin/.test(n))return'Variable dose';
-  if(c==='Sedation / analgesia'&&/midazolam|propofol|fentanyl|morphine|ketamine|dexmedetomidine|remifentanil/.test(n))return'Variable dose';
   return'Regular'}
 const MF=[['name','Drug – type the first letters','t',{req:1,w:1,ac:1,ph:'e.g. mer → Meropenem'}],['grp','Group','r',{o:MGRP}],['cat','Category','r',{o:MCAT}],['dose','Dose','t',{qp:['1 g','2 g','500 mg','1 mg/kg','0.1 mcg/kg/min']}],['route','Route','r',{o:['IV','PO / NGT','SC','IM','Inhaled','Topical']}],['freq','Frequency / rate','t',{qp:['q6h','q8h','q12h','q24h','Infusion','Once','PRN']}],['t','Start','dt',{req:1}],['stop','Stop','dt'],['ind','Indication','t',{w:1,qp:['Empirical','Targeted','Prophylaxis','Septic shock','Pneumonia','UTI','Sedation']}]];
 const DRUGS=[];
@@ -833,7 +834,7 @@ function fluidFields(){const D=by('device').filter(d=>!d.removed&&isDrain(d));if
 const mlh=v=>{const m=String(v||'').match(/(\d+(?:\.\d+)?)\s*m[lL]\s*\/\s*h/);return m?+m[1]:null};
 function fluidSuggest(t,h){const a=t-h*36e5,ov=(s0,e0)=>Math.max(0,(Math.min(e0,t)-Math.max(s0,a))/36e5),o={iv:0,drug:0,uf:0,L:[]};
   for(const m of by('med')){const r=mlh(m.dose)??mlh(m.freq);if(r==null)continue;const hrs=ov(m.t||0,m.stop||Date.now());if(!hrs)continue;const v=Math.round(r*hrs),g=medGrp(m);
-    if(g==='IV fluids'){o.iv+=v;o.L.push(m.name+' '+r+' mL/h × '+(+hrs.toFixed(1))+' h = '+v+' mL')}else if(g==='Variable dose'){o.drug+=v;o.L.push(m.name+' '+r+' mL/h × '+(+hrs.toFixed(1))+' h = '+v+' mL')}}
+    if(g==='IV fluids'){o.iv+=v;o.L.push(m.name+' '+r+' mL/h × '+(+hrs.toFixed(1))+' h = '+v+' mL')}else if(g==='Variable dose'||g==='Sedation'){o.drug+=v;o.L.push(m.name+' '+r+' mL/h × '+(+hrs.toFixed(1))+' h = '+v+' mL')}}
   const C=by('crrt').slice().sort((x,y)=>x.t-y.t);C.forEach((c,i)=>{if(c.pfr==null||c.pfr===''||/^Stopped/.test(c.cstat||''))return;const end=i+1<C.length?C[i+1].t:Date.now(),hrs=ov(c.t,end);if(!hrs)return;const v=Math.round(+c.pfr*hrs-(+c.pfr*(+c.cdown||0)));o.uf+=Math.max(0,v)});
   if(o.uf)o.L.push('CRRT net removal ≈ '+o.uf+' mL');return o}
 const NF=[['t','Time','dt',{req:1}],['kind','Type','r',{o:['Event','Progress note','Procedure','Family meeting','Intensivist note','Handover']}],['text','Note','a',{req:1,w:1,rows:8,soap:1,app:NOTEQ}]];
@@ -897,7 +898,7 @@ function roundSnap(){const o={},p=P(),vs=ventState(S.E,p),v=by('vent').find(x=>x
   if(out.length)o.klabs=out.join(', ');
   const G=L.find(e=>h(e.po2)&&h(e.gfio2)&&+e.gfio2>0);if(G)o.pf=Math.round(+G.po2/(+G.gfio2/100))+' (PaO₂ '+G.po2+', FiO₂ '+G.gfio2+'%)';
   const FL=by('fluid').filter(x=>Date.now()-x.t<864e5);if(FL.length){const i=FL.reduce((a,F)=>a+FIN.reduce((s,[k])=>s+(+F[k]||0),0),0),u=FL.reduce((a,F)=>a+FOUT.reduce((s,[k])=>s+(+F[k]||0),0),0),nb=i-u;o.fb='In '+i+' mL · Out '+u+' mL · Balance '+(nb>0?'+':'')+nb+' mL'}else o.fb='No fluid records in the last 24 h';
-  const IF=by('med').filter(m=>!m.stop&&(['Variable dose','IV fluids'].includes(medGrp(m))||/infusion/i.test(m.freq||'')||/\bTPN\b|parenteral|kabiven|olimel|lipid emulsion/i.test(m.name||'')));o.infu=IF.length?IF.map(m=>[m.name,m.dose,m.freq].filter(Boolean).join(' ')).join('\n'):'None';
+  const IF=by('med').filter(m=>!m.stop&&(['Variable dose','IV fluids'].includes(medGrp(m))||medGrp(m)==='Sedation'&&mlh(m.dose)!=null||/infusion/i.test(m.freq||'')||/\bTPN\b|parenteral|kabiven|olimel|lipid emulsion/i.test(m.name||'')));o.infu=IF.length?IF.map(m=>[m.name,m.dose,m.freq].filter(Boolean).join(' ')).join('\n'):'None';
   const DV=by('device').filter(d=>!d.removed&&!isAirDev(d));if(DV.length)o.lines=DV.map(d=>[d.dtype,d.site].filter(Boolean).join(' ')+' · day '+dayN(d.t)).join('\n');
   const SO=by('sofa')[0];if(SO&&SO.score!=null)o.sofa=SO.score+' · '+fmtD(SO.t);
   const AP=by('apache2')[0]||by('apache')[0];if(AP&&AP.score!=null)o.apache=AP.score+(AP.type==='apache2'?' (APACHE II)':' (APACHE III)');
@@ -935,7 +936,7 @@ const isAdmin=()=>S.me&&S.me.role==='admin';
 const isCons=()=>!!S.me&&S.me.role==='consultant';
 const SPECS=['Nephrology','Neurology','Cardiology','Pulmonology','Infectious diseases','Gastroenterology','Haematology','Endocrinology','General surgery','Neurosurgery','Orthopaedics','Obstetrics','Other specialty'];
 const VIS='Visiting – ',isVis=u=>String(u.grade||'').startsWith(VIS),specOf=u=>isVis(u)?u.grade.slice(VIS.length):u.grade||'';
-const consOK=['webpush','nots','notgo','batt','home','go','menu','signout','ltab','calc','ph','vp','vall','print','chkupd','amode','reset','ensure','rflt','insens'];
+const consOK=['webpush','nots','notgo','batt','home','go','menu','signout','ltab','calc','ph','vp','vall','print','chkupd','amode','reset','ensure','rflt','insens','mgrp'];
 const roleOf=u=>(u.email||'').toLowerCase()===ADMIN?'admin':u.role;
 const initials=n=>String(n||'?').split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2600)}
@@ -1018,7 +1019,10 @@ function sheet(title,body,{submit='Save',onSubmit}={}){
       f.elements.dose.placeholder=on?'Rate, e.g. 80 mL/h':'';f.elements.dose.parentElement.querySelector('span').textContent=on?'Rate (mL/h)':'Dose';
       if(on&&!f.elements.freq.value)f.elements.freq.value='Continuous'};
     f.addEventListener('change',e=>{if(e.target.name==='grp')sync()});f.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-sug]'))setTimeout(sync,0)});sync()}
-  f.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.ac){const box=e.target.parentElement.querySelector('.sug');const L=e.target.value.trim().length?drugSug(e.target.value):[];
+  const gSel=()=>(f.querySelector('input[name="grp"]:checked')||{}).value,inG=x=>medGrp({name:x[0],cat:x[1],route:x[3],freq:x[4]})===gSel();
+  const sugHTML=L=>L.map(x=>`<button type="button" data-sug="${esc(x[0])}"><b>${esc(x[0])}</b><span>${esc(x[1])} · ${esc(x[2])} ${esc(x[3])} ${esc(x[4])}</span></button>`).join('');
+  if(f.elements.name&&f.elements.name.dataset.ac&&f.elements.grp&&!f.elements.name.value&&S.mgrpP===P().id&&MGRP.includes(S.mgrp)){const box=f.elements.name.parentElement.querySelector('.sug');if(box)box.innerHTML=sugHTML(DRUGDB.filter(inG).slice(0,14))}
+  f.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.ac){const box=e.target.parentElement.querySelector('.sug');let L=e.target.value.trim().length?drugSug(e.target.value):[];if(f.elements.grp){L=L.filter(inG).concat(L.filter(x=>!inG(x)))}
     box.innerHTML=L.map(x=>`<button type="button" data-sug="${esc(x[0])}"><b>${esc(x[0])}</b><span>${esc(x[1])} · ${esc(x[2])} ${esc(x[3])} ${esc(x[4])}</span></button>`).join('')}});
   f.addEventListener('input',e=>{if(e.target.type==='datetime-local'){const o=f.querySelector(`[data-t12="${e.target.name}"]`);if(o)o.textContent=e.target.value?fmt(new Date(e.target.value).getTime()):''}});
   /* MAP is always worked out from SBP and DBP: (SBP + 2 × DBP) / 3 */
@@ -1067,6 +1071,7 @@ function entryForm(type,e){
   const val=e?{...e}:{t:Date.now(),status:'Pending',cat:type==='photo'?'X-ray':'Antibiotic',route:'IV',per:'24 h',kind:isCons()?'Consultation':'Event',shift:new Date().getHours()<14?'Morning':'Evening',spec:'Blood',cstat:'Running',cac:'None',fstart:Date.now()};
   if(!e&&type==='crrt'&&last.id){['cmod','cset','cacc','qb','pbp','rpre','rpost','qd','pfr','cac','chep','ccal','fstart'].forEach(k=>{if(last[k]!=null&&last[k]!=='')val[k]=last[k]});copied=true}
   if(!e&&type==='vitals'&&last.o2){val.o2=last.o2}
+  if(!e&&type==='med'&&S.mgrpP===P().id&&MGRP.includes(S.mgrp)){val.grp=S.mgrp;val.cat=MGRPC[S.mgrp];if(S.mgrp!=='IV fluids')val.route='IV'}
   if(!e&&type==='vent'){val.evt='Settings check';if(last.id){KEEPV.forEach(k=>{if(last[k]!=null&&last[k]!=='')val[k]=last[k]});copied=true}}
   if(!e&&type==='round'){const V=by('vitals').find(x=>Date.now()-x.t<864e5&&(x.gE||x.rass!=null&&x.rass!==''));if(V){['gE','gV','gM','gcs','rass'].forEach(k=>{if(V[k]!=null&&V[k]!=='')val[k]=V[k]})}}
   const pre=!e&&(type==='sofa'||type==='apache2');if(pre)Object.assign(val,type==='sofa'?sofaPrefill():ap2Prefill(P()));
@@ -1286,7 +1291,7 @@ function renderDetail(){
    <div class="tags">${out?`<span class="chip ${p.outcome==='Died'?'er':'ok'}">${esc(p.outcome||'Discharged')} · ${fmtD(p.outAt)}</span>`:tags(p)}</div></div></div></div>
   <nav class="tabs">${TABS.map(([k,l])=>`<a href="#/p/${p.id}/${k}" class="${t===k?'on':''}">${k==='note'&&isCons()?'Consultation':l}${k!=='sum'&&cnt(k)?`<i>${cnt(k)}</i>`:''}</a>`).join('')}</nav>
   <div id="tc">${S.Eready?tabHTML(p,t):'<div class="empty">Loading…</div>'}</div></main>
-  ${!out&&t!=='sum'&&t!=='score'&&t!=='round'&&t!=='note'&&!isCons()?`<button class="fab" data-mine data-act="add" data-t="${t}">${ICON.plus} Add ${T[t].n}</button>`:''}`;
+  ${!out&&t!=='sum'&&t!=='score'&&t!=='round'&&t!=='note'&&t!=='med'&&!isCons()?`<button class="fab" data-mine data-act="add" data-t="${t}">${ICON.plus} Add ${T[t].n}</button>`:''}`;
   const ne=document.querySelector('.tabs');if(ne)ne.scrollLeft=sl;S.shown='p';
   const n=document.querySelector('[data-end]');if(n){n.dataset.p=p.id;const max=n.scrollWidth-n.clientWidth,same=o&&o.k===n.dataset.end+p.id;
     n.scrollLeft=!same||o.r<6?max:S.keepR?max-o.r:o.l;if(same)n.scrollTop=o.t;S.keepR=0}}
@@ -1427,14 +1432,22 @@ function cxTab(){const C=by('culture');if(!C.length)return emptyTab('culture');
   const pend=C.filter(c=>c.status==='Pending'),rest=C.filter(c=>c.status!=='Pending');
   const blk=(t,a)=>a.length?`<div class="card"><div class="ch"><h3>${t}</h3></div>${a.map(c=>cxRow(c).replace('</div><span','</div><span')+`<div style="margin:-4px 0 6px">${eBtns(c).replace('>Edit<','>Update result<')}<div class="meta">By ${esc(c.by||'')}${c.editedBy?' · updated by '+esc(c.editedBy):''}</div></div>`).join('')}</div>`:'';
   return blk('Pending',pend)+blk('Resulted',rest)}
-function medTab(p){const M=by('med');if(!M.length)return emptyTab('med');
+/* Medications: the tab opens on the groups; tap a group to see its drugs and add one there */
+function medTab(p){const M=by('med'),act=M.filter(m=>!m.stop),stp=M.filter(m=>m.stop),g=S.mgrpP===(p&&p.id)&&(MGRP.includes(S.mgrp)||S.mgrp==='stopped')?S.mgrp:null,out=p&&p.status!=='active';
   const row=m=>`<div class="it"><div class="m"><b>${esc(m.name)}</b> <span class="chip">${esc(m.cat||'')}</span><div class="sm">${esc([m.dose,m.route,m.freq].filter(Boolean).join(' · '))}</div>
    <div class="meta">Started ${fmt(m.t)}${m.stop?` · stopped ${fmt(m.stop)} (${dayN(m.t,m.stop)} days)`:''}${m.ind?' · '+esc(m.ind):''} · ${esc(m.by||'')}</div>
    ${medLog(m)}<div class="btns" style="margin-top:6px">${m.stop?`<button class="btn sm" data-act="restartmed" data-id="${m.id}">Restart</button>`:`<button class="btn sm" data-act="stopmed" data-id="${m.id}">Stop now</button>`}<button class="btn sm" data-act="edit" data-id="${m.id}">Change dose / edit</button>${own(m)?`<button class="btn sm er" data-act="del" data-id="${m.id}">Delete</button>`:''}</div></div>
    ${m.stop?'<span class="chip">Stopped</span>':`<span class="chip ${/^Anti/.test(m.cat||'')?'wa':'pr'}">Day ${dayN(m.t)}</span>`}</div>`;
-  const a=M.filter(m=>!m.stop),s=M.filter(m=>m.stop),gi=m=>MGRP.indexOf(medGrp(m));
-  return MGRP.map(g=>{const L=a.filter(m=>medGrp(m)===g);return L.length?`<div class="card"><div class="ch"><h3>${MGRPH[g]}</h3><span class="chip">${L.length} active</span></div>${L.map(row).join('')}</div>`:''}).join('')
-   +(s.length?`<div class="card"><div class="ch"><h3>Stopped</h3></div>${s.slice().sort((x,y)=>gi(x)-gi(y)).map(m=>row(m).replace('<div class="sm">',`<div class="meta">${MGRPH[medGrp(m)]}</div><div class="sm">`)).join('')}</div>`:'')}
+  if(!g){return`<div class="card" style="padding:6px 0">${MGRP.map(x=>{const n=act.filter(m=>medGrp(m)===x),nm=n.slice(0,3).map(m=>m.name).join(', ')+(n.length>3?' …':'');
+      return`<button class="it mgrp" data-act="mgrp" data-g="${x}" style="width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--ol);padding:12px 16px;color:var(--tx);display:flex;justify-content:space-between;align-items:center;gap:10px"><span><b style="font-size:15.5px">${MGRPH[x]}</b><div class="meta">${n.length?esc(nm):'None'}</div></span><span class="chip ${n.length?'pr':''}">${n.length}</span></button>`}).join('')}
+     <button class="it mgrp" data-act="mgrp" data-g="stopped" style="width:100%;text-align:left;background:none;border:0;padding:12px 16px;color:var(--tx);display:flex;justify-content:space-between;align-items:center"><span><b style="font-size:15.5px">Stopped</b><div class="meta">${stp.length?'Stopped and finished courses':'None'}</div></span><span class="chip">${stp.length}</span></button></div>
+     <div class="meta" style="margin:8px 4px">Tap a group to see its drugs and add one.</div>`}
+  const back=`<div class="btns" style="margin-bottom:10px"><button class="btn sm" data-act="mgrp" data-g="">← All groups</button></div>`;
+  if(g==='stopped'){const gi=m=>MGRP.indexOf(medGrp(m));return back+(stp.length?`<div class="card"><div class="ch"><h3>Stopped</h3></div>${stp.slice().sort((x,y)=>gi(x)-gi(y)).map(m=>row(m).replace('<div class="sm">',`<div class="meta">${MGRPH[medGrp(m)]}</div><div class="sm">`)).join('')}</div>`:'<div class="empty">No stopped medications.</div>')}
+  const L=act.filter(m=>medGrp(m)===g),St=stp.filter(m=>medGrp(m)===g);
+  return back+`<div class="card"><div class="ch"><h3>${MGRPH[g]}</h3><span class="chip">${L.length} active</span></div>${L.length?L.map(row).join(''):'<div class="meta">No active drugs in this group.</div>'}
+    ${out||isCons()?'':`<div class="btns" style="margin-top:10px"><button class="btn pr" data-act="add" data-t="med">${ICON.plus} Add to ${MGRPH[g]}</button></div>`}</div>`
+   +(St.length?`<div class="card"><div class="ch"><h3>Stopped in this group</h3></div>${St.map(row).join('')}</div>`:'')}
 function devTab(){const D=by('device').filter(d=>!isAirDev(d));if(!D.length)return emptyTab('device','The endotracheal tube and tracheostomy are in the Ventilator tab.');
   const row=d=>`<div class="it"><div class="m"><b>${esc(d.dtype)}</b> <span class="mu sm">${esc(d.site||'')}</span>
    <div class="meta">Inserted ${fmt(d.t)}${d.ins?' by '+esc(d.ins):''}${d.removed?` · removed ${fmt(d.removed)}`:''}</div>${d.note?`<div class="sm">${esc(d.note)}</div>`:''}${d.removed?'':devAsk(d.t)}
@@ -1768,6 +1781,7 @@ document.addEventListener('click',async ev=>{
      run(store.updateEntry(S.pid,e.id,{recv:{by:S.me.name,role:specOf(S.me)||S.me.grade||'',uid:S.me.uid,at:Date.now()}}));toast('Hand-off received');break}
    case'radd':entryForm(b.dataset.t);break;
    case'rflt':S.rflt=b.dataset.k;render();break;
+   case'mgrp':S.mgrp=b.dataset.g||null;S.mgrpP=P().id;render();window.scrollTo(0,0);break;
    case'insens':S.insens=!S.insens;render();break;
    case'rrev':{const e=E(b.dataset.id);if(e&&isIntens())revForm(e);break}
    case'rtick':{const e=E(b.dataset.id),x=b.dataset.x;if(!e||!x)break;const D=(e.planDone||[]).filter(d=>allItems(e).includes(d.x)),has=D.some(d=>d.x===x);
