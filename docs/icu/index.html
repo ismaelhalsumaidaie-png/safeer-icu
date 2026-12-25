@@ -1305,7 +1305,7 @@ function autoSofa(p){if(!p||!p.admit||soBusy[p.id]||isCons()||isNurse())return;c
   const todo=[];for(let n=1;n<=3;n++){const end=d7.getTime()-(n-1)*DAY,start=end-DAY;if(end<=p.admit)break;
     if(S.E.some(e=>e.type==='sofa'&&(e.sday===start||e.t>start&&e.t<=end)))continue;
     const d=sofaPrefill(end),rr=sofaCalc(d);if(rr.miss.length===6)continue;todo.push({...d,type:'sofa',t:end-6e4,sday:start,auto:true,score:rr.total,parts:rr.P,miss:rr.miss,by:'Automatic (7 AM to 7 AM)',uid:S.me.uid,createdAt:Date.now()})}
-  if(!todo.length)return;soBusy[p.id]=1;Promise.all(todo.map(x=>store.addEntry(p.id,x))).catch(()=>{}).finally(()=>{setTimeout(()=>delete soBusy[p.id],6e4)})}
+  if(!todo.length)return;soBusy[p.id]=1;Promise.all(todo.map(x=>store.addEntry(p.id,x,'sofa-'+p.id+'-'+x.sday))).catch(()=>{}).finally(()=>{setTimeout(()=>delete soBusy[p.id],6e4)})}
 function syncSum(){const p=P();if(!p||!S.Eready||p.status!=='active'||isCons()||isNurse())return;autoApache(p,S.E);autoSofa(p);const s=summarize(S.E);if(s.ap2==null&&p.admit&&Date.now()>=p.admit+DAY){const m=ap2Record(p,S.E).miss;s.ap2m=m.length?m:null}if(stab(s)!==stab(p.sum||{}))run(store.updatePatient(p.id,{sum:s}))}
 function vitLine(v){if(!v)return'';const m=mapOf(v),x=[];
   if(v.hr!=null)x.push(`HR <span class="${vfl('hr',v.hr)}">${v.hr}</span>`);
