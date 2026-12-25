@@ -1443,7 +1443,8 @@ const eBtns=e=>(isNurse()&&!['vitals','nnote'].includes(e.type))||(!isNurse()&&e
 function sumTab(p){
   const V=by('vitals'),Lb=by('labs'),C=by('culture'),M=by('med').filter(m=>!m.stop),Dv=by('device').filter(d=>!d.removed&&!isAirDev(d)),Fl=by('fluid'),v=V[0],out=p.status!=='active';
   const keys=['hb','wbc','plt','na','k','urea','cr','lac','ph','crp','pct','inr'];
-  const labTiles=keys.map(k=>{const i=Lb.findIndex(e=>e[k]!=null);if(i<0)return'';const val=Lb[i][k],pr=Lb.slice(i+1).find(e=>e[k]!=null);
+  /* only the latest result of each test that is out of range */
+  const labTiles=Object.keys(LR).map(k=>{const i=Lb.findIndex(e=>e[k]!=null);if(i<0)return'';const val=Lb[i][k];if(!lfl(k,val))return'';const pr=Lb.slice(i+1).find(e=>e[k]!=null);
     const ar=pr?(val>pr[k]?' ↑':val<pr[k]?' ↓':''):'';return`<div>${esc(LR[k].l)}<b class="${lfl(k,val)}">${num(val)}<small style="font-size:12px;color:var(--mu)">${ar}</small></b></div>`}).join('');
   const cum=Fl.reduce((a,e)=>a+fnet(e),0);
   return`
@@ -1454,7 +1455,7 @@ function sumTab(p){
   <div class="card"><div class="ch"><h3>Latest vital signs</h3><a class="lnk" href="#/p/${p.id}/vitals">All →</a></div>
    ${v?`<div class="kv">${[['HR',v.hr,'hr'],['BP',v.sbp!=null?v.sbp+'/'+(v.dbp??'–'):null,'sbp',v.sbp],['MAP',mapOf(v),'map'],['RR',v.rr,'rr'],['SpO₂',v.spo2!=null?v.spo2+'%':null,'spo2',v.spo2],['Temp',v.temp,'temp'],['GCS',v.gcs!=null?v.gcs+(v.gV==='T'?'T':''):null,'gcs',v.gcs],['CVP',v.cvp,'cvp']].filter(x=>x[1]!=null).map(([l,val,k,raw])=>`<div>${l}<b class="${vfl(k,raw??val)}">${esc(val)}</b></div>`).join('')}</div>
    <div class="meta" style="margin-top:8px">${esc(v.o2||'')}${v.fio2!=null?' · FiO₂ '+v.fio2+'%':''}${v.peep!=null?' · PEEP '+v.peep:''}${v.mode?' · '+esc(v.mode):''}${(L=>L.length?'<br><b>Vasoactive now:</b> '+esc(L.map(vasoTxt).join(', ')):'')(vasoNow().concat(vasoLeft(S.E)))}<br>${fmt(v.t)} · ${esc(v.by)}</div>`:'<div class="mu sm">No vital signs recorded.</div>'}</div>
-  <div class="card"><div class="ch"><h3>Key labs</h3><a class="lnk" href="#/p/${p.id}/labs">All →</a></div>${labTiles?`<div class="kv">${labTiles}</div><div class="meta" style="margin-top:8px">Latest: ${fmt(Lb[0].t)}</div>`:'<div class="mu sm">No lab results.</div>'}</div>
+  <div class="card"><div class="ch"><h3>Abnormal labs</h3><a class="lnk" href="#/p/${p.id}/labs">All →</a></div>${labTiles?`<div class="kv">${labTiles}</div><div class="meta" style="margin-top:8px">Latest abnormal results only · last sample ${fmt(Lb[0].t)}</div>`:Lb.length?`<div class="mu sm">The latest results are all in the normal range · ${fmt(Lb[0].t)}</div>`:'<div class="mu sm">No lab results.</div>'}</div>
   <div class="card"><div class="ch"><h3>Active treatment</h3><a class="lnk" href="#/p/${p.id}/med">All →</a></div>${M.length?M.map(m=>`<div class="it"><div class="m"><b>${esc(m.name)}</b> <span class="mu sm">${esc([m.dose,m.route,m.freq].filter(Boolean).join(' · '))}</span><div class="meta">${esc(m.cat||'')}${m.ind?' · '+esc(m.ind):''}</div></div><span class="chip ${/^Anti/.test(m.cat||'')?'wa':'pr'}">Day ${medDay(m)}</span></div>`).join(''):'<div class="mu sm">No active medications recorded.</div>'}</div>
   <div class="card"><div class="ch"><h3>Severity scores</h3><a class="lnk" href="#/p/${p.id}/score">Scores →</a></div>${(()=>{const so=by('sofa')[0],ap=by('apache2').find(ap2Final);return so||ap?`<div class="kv">${so?`<div>SOFA (${fmtD(so.t)})<b class="${so.score>=10?'hi':''}">${so.score}</b></div>`:''}${ap?`<div>APACHE II<b>${ap.score}</b></div><div>Est. death rate<b>${ap.rate}%</b></div>`:''}</div>`:'<div class="mu sm">No scores yet. Open Scores to calculate SOFA and APACHE III.</div>'})()}</div>
   ${ventSum(p)}
