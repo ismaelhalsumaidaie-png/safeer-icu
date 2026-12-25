@@ -1384,7 +1384,7 @@ function tabHTML(p,t){
   const h=list?list(p):'';return isCons()?h.replace(/Tap a (date|record) to edit/g,'View only'):h}
 const emptyTab=(t,msg)=>`<div class="card empty"><b>No ${T[t].n} yet</b>${msg||''}${P().status==='active'?`<div style="margin-top:12px"><button class="btn pr" ${t==='note'?'data-mine':''} data-act="add" data-t="${t}">${ICON.plus} Add ${T[t].n}</button></div>`:''}</div>`;
 const own=e=>!isCons()&&(e.uid===S.me.uid||isAdmin());
-const eBtns=e=>isNurse()&&!['vitals','nnote'].includes(e.type)?'':isCons()?(e.type==='note'&&e.uid===S.me.uid?`<div class="btns" style="margin-top:6px"><button class="btn sm" data-mine data-act="edit" data-id="${e.id}">Edit</button></div>`:''):`<div class="btns" style="margin-top:6px"><button class="btn sm" data-act="edit" data-id="${e.id}">Edit</button>${own(e)?`<button class="btn sm er" data-act="del" data-id="${e.id}">Delete</button>`:''}</div>`;
+const eBtns=e=>(isNurse()&&!['vitals','nnote'].includes(e.type))||(!isNurse()&&e.type==='nnote')?'':isCons()?(e.type==='note'&&e.uid===S.me.uid?`<div class="btns" style="margin-top:6px"><button class="btn sm" data-mine data-act="edit" data-id="${e.id}">Edit</button></div>`:''):`<div class="btns" style="margin-top:6px"><button class="btn sm" data-act="edit" data-id="${e.id}">Edit</button>${own(e)?`<button class="btn sm er" data-act="del" data-id="${e.id}">Delete</button>`:''}</div>`;
 
 function sumTab(p){
   const V=by('vitals'),Lb=by('labs'),C=by('culture'),M=by('med').filter(m=>!m.stop),Dv=by('device').filter(d=>!d.removed&&!isAirDev(d)),Fl=by('fluid'),v=V[0],out=p.status!=='active';
@@ -1539,7 +1539,7 @@ function devTab(){const D=by('device').filter(d=>!isAirDev(d));if(!D.length)retu
   const row=d=>`<div class="it"><div class="m"><b>${esc(d.dtype)}</b> <span class="mu sm">${esc(d.site||'')}</span>
    <div class="meta">Inserted ${fmt(d.t)}${d.ins?' by '+esc(d.ins):''}${d.removed?` · removed ${fmt(d.removed)}`:''}</div>${d.note?`<div class="sm">${esc(d.note)}</div>`:''}${d.removed?'':devAsk(d.t)}
    ${(d.dress||[]).length?`<div class="sm" style="margin-top:4px">Dressing changed ${fmt(d.dress[d.dress.length-1].at)} by ${esc(d.dress[d.dress.length-1].by)}${d.dress.length>1?' · '+d.dress.length+' times':''}</div>`:''}
-   <div class="btns" style="margin-top:6px">${d.removed||isCons()?'':`<button class="btn sm" data-act="dress" data-id="${d.id}">Dressing changed</button>`}${isNurse()?'':`${d.removed?'':`<button class="btn sm" data-act="rmdev" data-id="${d.id}">Mark removed</button>`}<button class="btn sm" data-act="edit" data-id="${d.id}">Edit</button>${own(d)?`<button class="btn sm er" data-act="del" data-id="${d.id}">Delete</button>`:''}`}</div></div>
+   <div class="btns" style="margin-top:6px">${d.removed||!isNurse()?'':`<button class="btn sm" data-act="dress" data-id="${d.id}">Dressing changed</button>`}${isNurse()?'':`${d.removed?'':`<button class="btn sm" data-act="rmdev" data-id="${d.id}">Mark removed</button>`}<button class="btn sm" data-act="edit" data-id="${d.id}">Edit</button>${own(d)?`<button class="btn sm er" data-act="del" data-id="${d.id}">Delete</button>`:''}`}</div></div>
    ${d.removed?`<span class="chip">${dayN(d.t,d.removed)} d</span>`:`<span class="chip ${dayN(d.t)>=DEVDAYS?'wa':'pr'}">Day ${dayN(d.t)}</span>`}</div>`;
   const a=D.filter(d=>!d.removed),r=D.filter(d=>d.removed);
   return(a.length?`<div class="card"><div class="ch"><h3>In place</h3></div>${a.map(row).join('')}</div>`:'')+(r.length?`<div class="card"><div class="ch"><h3>Removed</h3></div>${r.map(row).join('')}</div>`:'')}
@@ -1662,7 +1662,7 @@ function roundTab(p){const tk=P().status==='active'&&!isCons(),act=tk&&!isNurse(
     const first=D[0]||{t:Date.now()},title=(isT?'Today · ':'')+new Date(first.t).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
     const secs=SEC.map(([t,h,add,can])=>{let L=D.filter(e=>e.type===t);if(t==='note')L=L.slice().reverse();const sk='s'+k+t,os=(S.ropen||{})[sk];
       const inner=L.map(e=>`<div class="rent">${e.type!=='note'&&(L.length>1||e.shift)?`<div class="meta" style="margin-bottom:4px"><b>${e.shift?esc(e.shift)+' · ':''}${fmt(e.t)}</b></div>`:''}${body(e)}<div class="meta" style="margin-top:8px">${who(e)} · ${fmt(e.t)}${e.editedBy?' · edited by '+esc(e.editedBy):''}</div>${eBtns(e)}</div>`).join('');
-      const btn=(t==='nnote'?tk:act)&&isT&&can()?`<div class="btns" style="margin-top:8px"><button class="btn sm ${L.length?'':'pr'}" data-act="radd" data-t="${t}">${L.length&&t!=='note'?'Add another':add}</button></div>`:'';
+      const btn=(t==='nnote'?tk&&isNurse():act)&&isT&&can()?`<div class="btns" style="margin-top:8px"><button class="btn sm ${L.length?'':'pr'}" data-act="radd" data-t="${t}">${L.length&&t!=='note'?'Add another':add}</button></div>`:'';
       /* shift events are recorded by the on-call resident, so they sit inside the resident exam, oldest first */
       const EV=t==='round'?D.filter(e=>e.type==='note').slice().reverse():[];
       const evb=t==='round'&&(EV.length||act&&isT)?`<div class="rs rev"><div class="rh">Shift events${EV.length?' · '+EV.length:''}</div>${EV.map(e=>`<div class="rent">${body(e)}<div class="meta" style="margin-top:6px">${who(e)} · ${fmt(e.t)}${e.editedBy?' · edited by '+esc(e.editedBy):''}</div>${eBtns(e)}</div>`).join('')||'<div class="meta">No events recorded.</div>'}${act&&isT?'<div class="btns" style="margin-top:6px"><button class="btn sm" data-act="radd" data-t="note">Add event</button></div>':''}</div>`:'';
@@ -1830,7 +1830,8 @@ document.addEventListener('click',async ev=>{
     if((a==='add'&&b.dataset.t==='med')||(['edit','stopmed','restartmed','del'].includes(a)&&e&&e.type==='med')){toast('Only a doctor can add, change or stop medicines.');return}
     const nOK=a==='add'?['vitals','nnote'].includes(b.dataset.t):a==='radd'?b.dataset.t==='nnote':['edit','del'].includes(a)?!!e&&['vitals','nnote'].includes(e.type)&&(a==='edit'||e.uid===S.me.uid):!['admit','readmit','out','editp','delp','consult','endcons','rrecv','rrev','rmdev','vaso2med'].includes(a);
     if(!nOK){toast('Nurses record vital signs, output, doses given, dressing changes and nursing notes.');return}}
-  if(['mar','medgiven'].includes(a)&&!isNurse()){toast('Doses are recorded from a nurse account.');return}
+  if(['mar','medgiven','dress'].includes(a)&&!isNurse()){toast('This is recorded from a nurse account.');return}
+  if(!isNurse()&&((a==='radd'||a==='add')&&b.dataset.t==='nnote')){toast('Nursing notes are written from a nurse account.');return}
   switch(a){
    case'dress':{const d=E(b.dataset.id);if(!d||!confirm('Record a dressing change on '+(d.dtype||'this line')+' now?'))break;const now=Date.now(),me=S.me.name+(isNurse()?' (nurse)':'');run(store.updateEntry(S.pid,d.id,{dress:[...(d.dress||[]),{at:now,by:me}]}));toast('Recorded with your name');break}
    case'mar':{const m=E(b.dataset.id),due=+b.dataset.due;if(!m||!due)break;const WHY=['Given','Not given – NPO','Not given – patient refused','Not given – held by doctor','Not given – not available','Not given – other'];
