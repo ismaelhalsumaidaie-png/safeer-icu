@@ -982,7 +982,11 @@ const RVF=[['assess','Overall, since the last round','r',{o:['Better','Same','Wo
  ['agree','Sign-off','c',{o:['Reviewed and agree with the resident’s round']}]];
 /* the review is for the ICU specialist or consultant (the admin too); visiting consultants only read */
 /* the Summary's problems and plan come from the latest intensivist review; older patients keep what was typed on the Summary */
-const ppOf=(p,E)=>{const I=(E||S.E).filter(e=>e.type==='iround'&&(e.probs||e.iplan)).sort((a,b)=>(b.t||0)-(a.t||0))[0];return I?{problems:I.probs||'',plan:I.iplan||'',by:I.by,at:I.t,rev:1}:{problems:p.problems||'',plan:p.plan||'',by:p.ppBy,at:p.ppAt}};
+const ppOf=(p,E)=>{const I=(E||S.E).filter(e=>e.type==='iround'&&(e.probs||e.iplan)).sort((a,b)=>(b.t||0)-(a.t||0))[0];if(I)return{problems:I.probs||'',plan:I.iplan||'',by:I.by,at:I.t,rev:1};
+  /* until the first intensivist review: the resident's newest hand-off (reason for admission / goals + orders) or morning round (notes and impression) */
+  const R=(E||S.E).filter(e=>(e.type==='sbar'&&(e.sreason||e.goals||e.ho))||(e.type==='round'&&e.fv===2&&e.rnote)).sort((a,b)=>(b.t||0)-(a.t||0))[0];
+  if(R)return R.type==='sbar'?{problems:R.sreason||'',plan:[R.goals,R.ho].filter(Boolean).join('\n'),by:R.by,at:R.t,pend:1}:{problems:R.rnote||'',plan:'',by:R.by,at:R.t,pend:1};
+  return{problems:p.problems||'',plan:p.plan||'',by:p.ppBy,at:p.ppAt}};
 const isIntens=()=>!isCons()&&(isAdmin()||/^(Intensivist|Specialist|Consultant)$/.test(S.me.grade||''));
 const AGREE=RVF[3][3].o[0];
 /* starting values for a new round: current ventilator settings and the last 24 hours' key labs */
@@ -1457,7 +1461,7 @@ function sumTab(p){
   ${out?`<div class="card"><div class="ch"><h3>Outcome</h3><button class="btn sm" data-act="readmit">Re-admit</button></div><dl class="dl"><dt>Outcome</dt><dd>${esc(p.outcome)}</dd><dt>Date</dt><dd>${fmt(p.outAt)}</dd><dt>ICU stay</dt><dd>${p.admit&&p.outAt?dayN(p.admit,p.outAt)+' days':'–'}</dd></dl>${p.outNote?`<p class="pre sm">${esc(p.outNote)}</p>`:''}</div>`:''}
   ${(X=>X.length?`<div class="banner" style="background:var(--ers);color:var(--er)"><b>Positive scores, last 48 h</b>${X.map(e=>`<div class="sm" data-act="go" data-h="#/p/${p.id}/score" style="margin-top:4px;cursor:pointer">${esc(CALC[e.cid].n)}: <b>${esc(e.val)} ${esc(e.unit||'')}</b> · ${fmt(e.t)}${e.by?' · '+esc(e.by):''}</div>`).join('')}</div>`:'')(by('calc').filter(e=>e.lv==='er'&&CALC[e.cid]&&Date.now()-e.t<48*36e5))}
   ${(PP=>`<div class="card"><div class="ch"><h3>Problems & plan</h3><a class="lnk" href="#/p/${p.id}/round">Rounds →</a></div>
-   ${PP.problems||PP.plan?`${PP.problems?`<div class="meta">Active problems</div><div class="pre" style="margin-bottom:8px">${esc(bul(PP.problems))}</div>`:''}${PP.plan?`<div class="meta">Plan</div><div class="pre">${esc(bul(PP.plan))}</div>`:''}${PP.by?`<div class="meta" style="margin-top:8px">${PP.rev?'From the intensivist review':'Updated'} by ${esc(PP.by)} · ${fmt(PP.at)}</div>`:''}`:'<div class="mu sm">Filled in from the intensivist review in the Rounds tab.</div>'}</div>`)(ppOf(p))}
+   ${PP.problems||PP.plan?`${PP.problems?`<div class="meta">Active problems</div><div class="pre" style="margin-bottom:8px">${esc(bul(PP.problems))}</div>`:''}${PP.plan?`<div class="meta">Plan</div><div class="pre">${esc(bul(PP.plan))}</div>`:''}${PP.by?`<div class="meta" style="margin-top:8px">${PP.pend?'<span class="chip wa">Pending intensivist review</span> From the resident, ':PP.rev?'From the intensivist review ':'Updated '}by ${esc(PP.by)} · ${fmt(PP.at)}</div>`:''}`:'<div class="mu sm">Filled in from the intensivist review in the Rounds tab.</div>'}</div>`)(ppOf(p))}
   <div class="card"><div class="ch"><h3>Latest vital signs</h3><a class="lnk" href="#/p/${p.id}/vitals">All →</a></div>
    ${v?`<div class="kv">${[['HR',v.hr,'hr'],['BP',v.sbp!=null?v.sbp+'/'+(v.dbp??'–'):null,'sbp',v.sbp],['MAP',mapOf(v),'map'],['RR',v.rr,'rr'],['SpO₂',v.spo2!=null?v.spo2+'%':null,'spo2',v.spo2],['Temp',v.temp,'temp'],['GCS',v.gcs!=null?v.gcs+(v.gV==='T'?'T':''):null,'gcs',v.gcs],['CVP',v.cvp,'cvp']].filter(x=>x[1]!=null).map(([l,val,k,raw])=>`<div>${l}<b class="${vfl(k,raw??val)}">${esc(val)}</b></div>`).join('')}</div>
    <div class="meta" style="margin-top:8px">${esc(v.o2||'')}${v.fio2!=null?' · FiO₂ '+v.fio2+'%':''}${v.peep!=null?' · PEEP '+v.peep:''}${v.mode?' · '+esc(v.mode):''}${(L=>L.length?'<br><b>Vasoactive now:</b> '+esc(L.map(vasoTxt).join(', ')):'')(vasoNow().concat(vasoLeft(S.E)))}<br>${fmt(v.t)} · ${esc(v.by)}</div>`:'<div class="mu sm">No vital signs recorded.</div>'}</div>
@@ -1668,6 +1672,14 @@ document.addEventListener('submit',async e=>{if(e.target.id!=='ansf')return;e.pr
 function noteTab(p){if(isCons())return answerTab(p);const c=consultCard(p);return c||`<div class="card empty"><b>No consultations</b>Notes written during the shift are in the Rounds tab, under Shift events.</div>`}
 
 /* what the form shows above the fields: numbers taken from the record, and for a hand-off what it pulls from the latest rounds */
+/* old-format hand-offs (saved before the SBAR form) still show as they were */
+function sbarView(f,sn){f=f||{};sn=sn||{};const kv=L=>L.length?`<div class="rg">${L.map(([l,v])=>`<div class="rl">${esc(l)}</div><div class="pre">${esc(v)}</div>`).join('')}</div>`:'';
+  const sit=SNS.filter(([k])=>sn[k]).map(([k,l])=>[l,sn[k]]),bg=SNB.filter(([k])=>sn[k]).map(([k,l])=>[l,sn[k]]);
+  return`${sit.length?`<div class="rs"><div class="rh">Situation</div>${kv(sit)}</div>`:''}${bg.length?`<div class="rs"><div class="rh">Background</div>${kv(bg)}</div>`:''}
+   <div class="rs"><div class="rh">Assessment</div>${f.rsum?`<div class="meta">From the resident round · ${esc(f.rby||'')} · ${fmt(f.rt)}</div><div class="pre" style="margin:4px 0 8px">${esc(f.rsum)}</div>`:'<div class="meta" style="margin-bottom:8px">No resident round yet.</div>'}
+    ${f.chkDone||f.chkMiss?kv([['Checklist done',f.chkDone||'–']].concat(f.chkMiss?[['Not done',f.chkMiss]]:[])):''}</div>
+   ${snapBox(sn)}
+   <div class="rs"><div class="rh">Recommendations</div>${kv([['Intensivist',f.iby?(f.assess?f.assess+' · ':'')+f.iby+' · '+fmt(f.it):''],['Goals',f.goals],['Still open',f.open]].filter(x=>x[1]))||'<div class="meta">No goals or open orders.</div>'}</div>`}
 function roundHead(type,e){const sn=e?e.snap:roundSnap();
   if(type==='iround')return snapBox(sn,'',SPH,'Specialist note');
   if(type==='sbar')return e&&e.fv!==2?sbarView(e.from,sn)+'<div class="meta" style="margin:-4px 0 12px">Taken from the record when this was saved.</div>':'';
