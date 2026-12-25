@@ -255,6 +255,7 @@ function LocalStore(){
     async ensureProfile(){},
     watchUsers(f){return watch(L.u,f,()=>f(Object.values(D.users).map(pub)))},
     async updateUser(id,p){Object.assign(D.users[id],p);save();eU();if(id===me)eA()},
+    async deleteUser(id){if(JSON.stringify({p:D.patients,e:D.entries}).includes(id)||JSON.stringify({p:D.patients,e:D.entries}).includes(D.users[id].name))throw Error('This account has records in Safeer ICU, so it can only have its access removed.');delete D.users[id];save();eU()},
     watchPatients(f){return watch(L.p,f,()=>f(Object.values(D.patients).map(x=>({...x}))))},
     newPatient(p){const id=nid();D.patients[id]={...clean(p),id};save();setTimeout(eP,0);return [id,Promise.resolve()]},
     async updatePatient(id,p){if(!D.patients[id])return;Object.assign(D.patients[id],clean(p));save();eP()},
@@ -385,6 +386,7 @@ async function SupaStore(cfg){
     async endAccess(pid,uid){chk(await sb.from('patient_access').delete().eq('patient_id',pid).eq('user_id',uid));bump('patient_access')},
     async updateUser(id,p){const r=await sb.from('profiles').update(pick(p,['name','grade','role','approved','suspended'])).eq('id',id);
       if(r.error&&/suspended/.test(r.error.message||''))throw Error('Run the server update first: supabase/suspend.sql in the Supabase SQL Editor.');chk(r);bump('profiles')},
+    async deleteUser(id){const r=await sb.rpc('admin_delete_unused_account',{target:id});if(r.error)throw Error(/does not exist|Could not find/i.test(r.error.message||'')?'Deleting accounts needs the server update first.':r.error.message);bump('profiles')},
     watchPatients(f,err){return live('patients',null,async()=>{try{f((await all(()=>sb.from('patients').select('id,data').order('id'))).map(row))}catch(e){err&&err(e)}})},
     newPatient(p){const id=nid();return [id,sb.from('patients').insert({id,data:clean(p)}).then(r=>{chk(r);bump('patients')})]},
     async updatePatient(id,p){chk(await sb.rpc('patch_patient',{pid:id,patch:clean(p)}));bump('patients')},
@@ -1695,7 +1697,7 @@ function renderAdmin(){
   ${us.map(u=>{const r=roleOf(u),me=u.uid===S.me.uid,su=!!u.suspended,ap=!su&&(u.approved||r==='admin');
    return`<div class="card"><div class="phd"><div class="av">${esc(initials(u.name))}</div><div class="pm"><b>${esc(u.name)}</b>${me?' <span class="meta">(you)</span>':''}<div class="meta">${esc(u.email)}${u.grade?' · '+esc(u.grade):''} · joined ${fmtD(u.createdAt)}</div>
    <div class="tags" style="margin:6px 0">${su?'<span class="chip er">Access removed</span>':ap?'<span class="chip ok">Approved</span>':'<span class="chip wa">Waiting for approval</span>'}${r==='admin'?'<span class="chip pr">Admin</span>':r==='consultant'?`<span class="chip in">Visiting consultant · ${(S.acc||[]).filter(a=>a.uid===u.uid).length} patients</span>`:''}</div>
-   ${me||(u.email||'').toLowerCase()===ADMIN?'':`<div class="btns">${su?`<button class="btn sm pr" data-act="restore" data-u="${u.uid}">Restore access</button>`:ap?`<button class="btn sm er" data-act="revoke" data-u="${u.uid}">Remove access</button>`:`<button class="btn sm ${isVis(u)?'':'pr'}" data-act="approve" data-u="${u.uid}">Approve for ICU team</button>${store.watchAccess?`<button class="btn sm ${isVis(u)?'pr':''}" data-act="approvec" data-u="${u.uid}">Approve as visiting consultant</button>`:''}`}${ap&&!su&&r!=='consultant'?(r==='admin'?`<button class="btn sm" data-act="unadmin" data-u="${u.uid}">Remove admin</button>`:`<button class="btn sm" data-act="mkadmin" data-u="${u.uid}">Make admin</button>`):''}</div>`}</div></div></div>`}).join('')}</main>`;
+   ${me||(u.email||'').toLowerCase()===ADMIN?'':`<div class="btns">${su?`<button class="btn sm pr" data-act="restore" data-u="${u.uid}">Restore access</button>`:ap?`<button class="btn sm er" data-act="revoke" data-u="${u.uid}">Remove access</button>`:`<button class="btn sm ${isVis(u)?'':'pr'}" data-act="approve" data-u="${u.uid}">Approve for ICU team</button>${store.watchAccess?`<button class="btn sm ${isVis(u)?'pr':''}" data-act="approvec" data-u="${u.uid}">Approve as visiting consultant</button>`:''}`}${r!=='admin'&&store.deleteUser?`<button class="btn sm" data-act="deluser" data-u="${u.uid}">Delete account</button>`:''}${ap&&!su&&r!=='consultant'?(r==='admin'?`<button class="btn sm" data-act="unadmin" data-u="${u.uid}">Remove admin</button>`:`<button class="btn sm" data-act="mkadmin" data-u="${u.uid}">Make admin</button>`):''}</div>`}</div></div></div>`}).join('')}</main>`;
   S.shown='admin'}
 
 /* ---------------- full ICU summary, from admission to discharge ---------------- */
@@ -1896,6 +1898,7 @@ document.addEventListener('click',async ev=>{
    case'rtick':{const e=E(b.dataset.id),x=b.dataset.x;if(!e||!x)break;const D=(e.planDone||[]).filter(d=>allItems(e).includes(d.x)),has=D.some(d=>d.x===x);
      run(store.updateEntry(S.pid,e.id,{planDone:has?D.filter(d=>d.x!==x):[...D,{x,by:S.me.name,at:Date.now()}]}));break}
    case'restore':run(store.updateUser(b.dataset.u,{approved:true,suspended:false}));toast('Access restored');break;
+   case'deluser':{const u=S.users.find(x=>x.uid===b.dataset.u);if(!u||!confirm('Delete the account of '+(u.name||u.email)+' ('+u.email+') completely?\n\nThis only works for an account that has written nothing in Safeer ICU. The email is freed, and anyone can sign up with it again. This cannot be undone.\n\nAn account that has written anything can only have its access removed, so the medical record stays complete.'))break;store.deleteUser(u.uid).then(()=>toast('Account deleted. The email can sign up again.')).catch(e=>toast(e.message||String(e)));break}
    case'mkadmin':if(confirm('Make this member an admin? Admins approve accounts and can delete patients.'))run(store.updateUser(b.dataset.u,{role:'admin'}));break;
    case'unadmin':run(store.updateUser(b.dataset.u,{role:'doctor'}));break;
    case'export':exportAll();break;
