@@ -499,12 +499,12 @@ function urine24(E){const H={'24 h':24,'12 h shift':12,'8 h shift':8},Fl=E.filte
   if(h>=20)return Fl.reduce((a,e)=>a+(+e.urine||0),0)*(h>24?24/h:1);
   const V=E.filter(e=>e.type==='vitals'&&e.uo!=null),t=V.map(e=>e.t);return V.length>=4&&Math.max(...t)-Math.min(...t)>=18*36e5?V.reduce((a,e)=>a+(+e.uo||0),0):null}
 const gS=E=>E.filter(e=>(e.type==='vitals'||e.type==='round')&&e.gcs!=null&&e.gcs!=='');
-function sofaPrefill(){const to=Date.now(),E=inWin(to-DAY,to),V=E.filter(e=>e.type==='vitals'),L=E.filter(e=>e.type==='labs'),LA=by('labs'),lv=by('vitals')[0]||{};
+function sofaPrefill(to){to=to||Date.now();const E=inWin(to-DAY,to),V=E.filter(e=>e.type==='vitals'),L=E.filter(e=>e.type==='labs'),LA=by('labs').filter(e=>e.t<=to),lv=by('vitals').find(e=>e.t<=to)||{};
   const src=L.length?L:LA.slice(0,1),o={sup:/Invasive MV|NIV/.test(lv.o2||'')?'Yes':'No'};
   let w=Infinity;for(const e of src)if(e.po2!=null&&e.gfio2){const pf=e.po2/(e.gfio2/100);if(pf<w){w=pf;o.po2=e.po2;o.fio2=e.gfio2}}
   if(o.po2==null){const e=src.find(e=>e.po2!=null);if(e){o.po2=e.po2;o.fio2=lv.fio2??21}}
   o.plt=rng(src,e=>e.plt)[0];o.bili=rng(src,e=>e.tbil)[1];o.cr=rng(src,e=>e.cr)[1];
-  o.map=rng(V.length?V:[lv],mapOf)[0];{const G=gS(E),lg=gS(S.E).sort((a,b)=>b.t-a.t)[0];o.gcs=rng(G.length?G:lg?[lg]:[],e=>e.gcs)[0]}
+  o.map=rng(V.length?V:[lv],mapOf)[0];{const G=gS(E),lg=gS(S.E).filter(e=>e.t<=to).sort((a,b)=>b.t-a.t)[0];o.gcs=rng(G.length?G:lg?[lg]:[],e=>e.gcs)[0]}
   const wt=nv((P()||{}).wt);['nor','epi','dopa','dobu'].forEach(k=>o[k]=vasoMax(k,to-DAY,to,wt));
   const uo=urine24(E);o.uo=uo==null?null:Math.round(uo);
   Object.keys(o).forEach(k=>o[k]==null&&delete o[k]);return o}
@@ -536,8 +536,8 @@ function scoreTab(p){const SO=by('sofa').slice().reverse(),out=p.status!=='activ
   const first=SO[0];
   return`${apache2Card(p)}
   <div class="card"><div class="ch"><h3>SOFA</h3>${out?'':'<button class="btn sm pr" data-act="add" data-t="sofa">Add today’s SOFA</button>'}</div>
-   ${SO.length?`${recList(SO.slice().reverse().map(e=>{const P=e.parts||{},d=e.score-(first?first.score:0);return{e,tag:'SOFA '+e.score+(e===first?'':' (Δ '+(d>0?'+':'')+d+')'),rows:['Respiratory','Coagulation','Liver','Cardiovascular','CNS','Renal'].map(k=>[k,P[k]??'–',P[k]>=3?'hi':''])}}))}<div class="meta" style="margin-top:8px">Δ = change from the first SOFA. A rise of 2 or more suggests new organ dysfunction. Tap a record to edit.</div>`
-   :'<div class="sm">Add a SOFA each day. Values and vasopressor doses are filled in from the last 24 hours of recorded data. Check them before saving.</div>'}</div>${calcCards(p)}`}
+   ${SO.length?`${recList(SO.slice().reverse().map(e=>{const P=e.parts||{},d=e.score-(first?first.score:0);return{e,tag:'SOFA '+e.score+(e===first?'':' (Δ '+(d>0?'+':'')+d+')')+(e.auto&&!e.editedBy?' · automatic':''),rows:['Respiratory','Coagulation','Liver','Cardiovascular','CNS','Renal'].map(k=>[k,P[k]??'–',P[k]>=3?'hi':'']).concat(e.auto&&(e.miss||[]).length?[['Missing data',e.miss.join(', '),'wa']]:[])}}))}<div class="meta" style="margin-top:8px">Δ = change from the first SOFA. A rise of 2 or more suggests new organ dysfunction. Tap a record to edit.</div>`
+   :'<div class="sm">SOFA is worked out by itself for each finished day (7 AM to 7 AM) from the data recorded that day. You can also add one by hand.</div>'}</div>${calcCards(p)}`}
 
 /* ---------------- ventilation ---------------- */
 const RASSO=['-5','-4','-3','-2','-1','0','+1','+2','+3','+4'];
@@ -1296,7 +1296,15 @@ async function autoApache(p,E){
 function autoApacheAll(){if(isCons()||!store||!S.me||!S.me.approved)return;const now=Date.now();
   for(const p of S.patients)if(p.status==='active'&&p.admit&&now>=p.admit+DAY&&!(p.sum&&p.sum.ap2!=null&&p.sum.ap2m===null)&&!apBusy[p.id]&&!(apNext[p.id]>now)){apNext[p.id]=now+10*6e4;autoApache(p)}}
 setInterval(autoApacheAll,6e4);
-function syncSum(){const p=P();if(!p||!S.Eready||p.status!=='active'||isCons())return;autoApache(p,S.E);const s=summarize(S.E);if(s.ap2==null&&p.admit&&Date.now()>=p.admit+DAY){const m=ap2Record(p,S.E).miss;s.ap2m=m.length?m:null}if(stab(s)!==stab(p.sum||{}))run(store.updatePatient(p.id,{sum:s}))}
+/* SOFA is worked out by itself for each finished ICU day (7 AM to 7 AM), from the data recorded that day; it stays editable.
+   A day that already has a SOFA (by hand or automatic) is left alone. Only the last 3 days are filled in. */
+const soBusy={};
+function autoSofa(p){if(!p||!p.admit||soBusy[p.id]||isCons()||isNurse())return;const d7=new Date(Date.now()-7*36e5);d7.setHours(7,0,0,0);
+  const todo=[];for(let n=1;n<=3;n++){const end=d7.getTime()-(n-1)*DAY,start=end-DAY;if(end<=p.admit)break;
+    if(S.E.some(e=>e.type==='sofa'&&(e.sday===start||e.t>start&&e.t<=end)))continue;
+    const d=sofaPrefill(end),rr=sofaCalc(d);if(rr.miss.length===6)continue;todo.push({...d,type:'sofa',t:end-6e4,sday:start,auto:true,score:rr.total,parts:rr.P,miss:rr.miss,by:'Automatic (7 AM to 7 AM)',uid:S.me.uid,createdAt:Date.now()})}
+  if(!todo.length)return;soBusy[p.id]=1;Promise.all(todo.map(x=>store.addEntry(p.id,x))).catch(()=>{}).finally(()=>{setTimeout(()=>delete soBusy[p.id],6e4)})}
+function syncSum(){const p=P();if(!p||!S.Eready||p.status!=='active'||isCons())return;autoApache(p,S.E);autoSofa(p);const s=summarize(S.E);if(s.ap2==null&&p.admit&&Date.now()>=p.admit+DAY){const m=ap2Record(p,S.E).miss;s.ap2m=m.length?m:null}if(stab(s)!==stab(p.sum||{}))run(store.updatePatient(p.id,{sum:s}))}
 function vitLine(v){if(!v)return'';const m=mapOf(v),x=[];
   if(v.hr!=null)x.push(`HR <span class="${vfl('hr',v.hr)}">${v.hr}</span>`);
   if(v.sbp!=null)x.push(`BP <span class="${vfl('sbp',v.sbp)}">${v.sbp}/${v.dbp??'–'}</span>${m!=null?` (<span class="${vfl('map',m)}">${m}</span>)`:''}`);
