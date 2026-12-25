@@ -1346,7 +1346,7 @@ function renderAuth(){
   <div class="seg"><button data-act="amode" data-m="in" class="${up?'':'on'}">Sign in</button><button data-act="amode" data-m="up" class="${up?'on':''}">Create account</button></div>
   ${S.authErr?`<div class="err">${esc(S.authErr)}</div>`:''}
   <form id="af" class="fg" style="grid-template-columns:1fr">
-   ${up?`<label class="f"><span>Full name</span><input name="name" required autocomplete="name" placeholder="Dr. …"></label>
+   ${up?`<label class="f"><span>Full name</span><input name="name" required autocomplete="name" placeholder="Your full name"></label>
    <label class="f"><span>Grade or specialty</span><select name="grade"><optgroup label="ICU team">${GRADES.map(g=>`<option>${g}</option>`).join('')}</optgroup><optgroup label="Visiting consultant (called for consultation)">${SPECS.map(g=>`<option value="${VIS+g}">${g}</option>`).join('')}</optgroup></select></label>`:''}
    <label class="f"><span>Email</span><input name="email" type="email" required autocomplete="email"></label>
    <label class="f"><span>Password</span><input name="pw" type="password" required minlength="6" autocomplete="${up?'new-password':'current-password'}"></label>
