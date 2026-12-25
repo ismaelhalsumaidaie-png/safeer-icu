@@ -769,7 +769,7 @@ function medLog(m){const H=m.hist||[];return H.length?`<div class="mlog">${H.sli
 function medChanges(hrs){const out=[];by('med').forEach(m=>(m.hist||[]).forEach(h=>{if(Date.now()-h.at<hrs*36e5)out.push({...h,name:m.name})}));return out.sort((a,b)=>b.at-a.at)}
 /* ---------------- clinical schemas ---------------- */
 const COMO=['Hypertension','Diabetes','Ischaemic heart disease','Heart failure','Atrial fibrillation','CKD','ESRD on dialysis','COPD','Asthma','Liver cirrhosis','Stroke','Epilepsy','Malignancy','Immunosuppressed','Pregnancy','Smoker'];
-const GRADES=['Resident','Senior resident','Specialist','Consultant','Nurse','Other'];
+const GRADES=['Resident','Specialist','Consultant','Nurse','Other'];
 const PROB=['Septic shock','Sepsis','Pneumonia','ARDS','Acute respiratory failure','AKI','Cardiogenic shock','Post-cardiac arrest','Traumatic brain injury','Stroke','Status epilepticus','DKA','GI bleeding','Acute pancreatitis','Post-operative','Polytrauma','Hyperkalaemia','Hyponatraemia','Delirium','Thrombocytopenia','Coagulopathy','Liver failure','Pulmonary embolism','Heart failure','COPD exacerbation'];
 const PLAN=['Wean vasopressor','SBT / extubation screen','Repeat ABG & lactate','Daily labs','Chase cultures','De-escalate antibiotics','Remove unneeded lines','Start enteral feeding','Physiotherapy & mobilise','Update family','DVT prophylaxis','Aim negative fluid balance','CT scan','Echocardiography','Specialist consultation','Continue current management'];
 const NOTEQ=['Stable overnight','Haemodynamically stable','Vasopressor weaned','New vasopressor started','Febrile','Desaturation episode','Intubated','Extubated','Sedation held','Agitated / delirious','Seen by consultant','Family updated'];
