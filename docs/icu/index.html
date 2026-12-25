@@ -379,8 +379,10 @@ async function SupaStore(cfg){
       let code=localStorage.getItem('safeer_dev');
       if(!code){code=[...crypto.getRandomValues(new Uint8Array(32))].map(x=>x.toString(16).padStart(2,'0')).join('');localStorage.setItem('safeer_dev',code)}
       chk(await sb.rpc('register_device',{code}));chk(await sb.rpc('set_push_token',{code,token:'web:'+sub.endpoint}));
+      /* the notification worker reads this phone's code to fetch the alert text (event type + patient name) */
+      try{await (await caches.open('safeer-dev')).put('dev-code',new Response(code))}catch(e){}
       return'on'},
-    async webPushOff(){const code=localStorage.getItem('safeer_dev');if(!window.Android&&code){try{await sb.rpc('forget_device',{code})}catch(e){}}},
+    async webPushOff(){try{await caches.delete('safeer-dev')}catch(e){}const code=localStorage.getItem('safeer_dev');if(!window.Android&&code){try{await sb.rpc('forget_device',{code})}catch(e){}}},
     async phoneOff(){if(!(window.Android&&Android.notifyStop))return;Android.notifyStop();try{await sb.rpc('forget_device',{code:Android.deviceCode()})}catch(e){}},
     async addAccess(pid,uid,q){chk(await sb.from('patient_access').insert({patient_id:pid,user_id:uid,question:q,granted_name:S.me.name,granted_by:curUser.id}));bump('patient_access')},
     async endAccess(pid,uid){chk(await sb.from('patient_access').delete().eq('patient_id',pid).eq('user_id',uid));bump('patient_access')},
