@@ -1636,7 +1636,7 @@ function roundTab(p){const tk=P().status==='active'&&!isCons(),act=tk&&!isNurse(
   if(!keys.length)return emptyTab('round','One page a day: the resident part (hand-off, exam, shift events) and the intensivist part (problem list, decisions, sign-off).');
   const who=e=>{const u=e.uid===S.me.uid?S.me:(S.users||[]).find(x=>x.uid===e.uid),g=e.byRole||(u?specOf(u)||u.grade:'');return esc(e.by||'')+(g?' · '+esc(g):'')};
   const val=(e,k)=>{const v=e[k];return Array.isArray(v)?v.join(', '):v!=null&&v!==''?String(v):''};
-  const tick=(e,x)=>{const d=planTick(e,x);return`<label class="rt"><input type="checkbox" data-act="rtick" data-id="${e.id}" data-x="${esc(x)}" ${d?'checked':''} ${!tk?'disabled':''}><span><span style="${d?'text-decoration:line-through;color:var(--mu)':''}">${esc(x)}</span>${d?`<span class="meta" style="display:block">Done · ${esc(d.by||'')} · ${fmt(d.at)}</span>`:''}</span></label>`};
+  const tick=(e,x)=>{const d=planTick(e,x);return`<label class="rt"><input type="checkbox" data-act="rtick" data-id="${e.id}" data-x="${esc(x)}" ${d?'checked':''} ${!act?'disabled':''}><span><span style="${d?'text-decoration:line-through;color:var(--mu)':''}">${esc(x)}</span>${d?`<span class="meta" style="display:block">Done · ${esc(d.by||'')} · ${fmt(d.at)}</span>`:''}</span></label>`};
   const kv=L=>L.length?`<div class="rg">${L.map(([l,v])=>`<div class="rl">${esc(l)}</div><div class="pre">${esc(v)}</div>`).join('')}</div>`:'';
   const ticks=(e,L,h)=>L.length?`<div class="rs"><div class="rh">${h} · ${L.filter(x=>planTick(e,x)).length} of ${L.length} done</div>${L.map(x=>tick(e,x)).join('')}</div>`:'';
   const body=e=>{
@@ -1828,7 +1828,7 @@ document.addEventListener('click',async ev=>{
     if(!medOK&&!(a==='edit'&&e&&e.type==='note'&&e.uid===S.me.uid)&&!(a==='edit'&&e&&e.type==='calc')){toast('View only. Write your opinion in the Answer tab.');return}}
   if(isNurse()){const e=b.dataset.id?E(b.dataset.id):null;
     if((a==='add'&&b.dataset.t==='med')||(['edit','stopmed','restartmed','del'].includes(a)&&e&&e.type==='med')){toast('Only a doctor can add, change or stop medicines.');return}
-    const nOK=a==='add'?['vitals','nnote'].includes(b.dataset.t):a==='radd'?b.dataset.t==='nnote':['edit','del'].includes(a)?!!e&&['vitals','nnote'].includes(e.type)&&(a==='edit'||e.uid===S.me.uid):!['admit','readmit','out','editp','delp','consult','endcons','rrecv','rrev','rmdev','vaso2med'].includes(a);
+    const nOK=a==='add'?['vitals','nnote'].includes(b.dataset.t):a==='radd'?b.dataset.t==='nnote':['edit','del'].includes(a)?!!e&&['vitals','nnote'].includes(e.type)&&(a==='edit'||e.uid===S.me.uid):!['admit','readmit','out','editp','delp','consult','endcons','rrecv','rrev','rmdev','vaso2med','rtick'].includes(a);
     if(!nOK){toast('Nurses record vital signs, output, doses given, dressing changes and nursing notes.');return}}
   if(['mar','medgiven','dress'].includes(a)&&!isNurse()){toast('This is recorded from a nurse account.');return}
   if(!isNurse()&&((a==='radd'||a==='add')&&b.dataset.t==='nnote')){toast('Nursing notes are written from a nurse account.');return}
