@@ -1439,7 +1439,8 @@ function tabHTML(p,t){
   const h=list?list(p):'';return isCons()?h.replace(/Tap a (date|record) to edit/g,'View only'):h}
 const emptyTab=(t,msg)=>`<div class="card empty"><b>No ${T[t].n} yet</b>${msg||''}${P().status==='active'?`<div style="margin-top:12px"><button class="btn pr" ${t==='note'?'data-mine':''} data-act="add" data-t="${t}">${ICON.plus} Add ${T[t].n}</button></div>`:''}</div>`;
 const own=e=>!isCons()&&(e.uid===S.me.uid||isAdmin());
-const eBtns=e=>(isNurse()&&!['vitals','nnote'].includes(e.type))||(!isNurse()&&e.type==='nnote')?'':isCons()?(e.type==='note'&&e.uid===S.me.uid?`<div class="btns" style="margin-top:6px"><button class="btn sm" data-mine data-act="edit" data-id="${e.id}">Edit</button></div>`:''):`<div class="btns" style="margin-top:6px"><button class="btn sm" data-act="edit" data-id="${e.id}">Edit</button>${own(e)?`<button class="btn sm er" data-act="del" data-id="${e.id}">Delete</button>`:''}</div>`;
+const LOCKT=['round','iround','sbar','nnote','note'],lockd=e=>!!e&&LOCKT.includes(e.type)&&e.uid!==S.me.uid&&!isAdmin();
+const eBtns=e=>lockd(e)&&!isCons()?'':(isNurse()&&!['vitals','nnote'].includes(e.type))||(!isNurse()&&e.type==='nnote')?'':isCons()?(e.type==='note'&&e.uid===S.me.uid?`<div class="btns" style="margin-top:6px"><button class="btn sm" data-mine data-act="edit" data-id="${e.id}">Edit</button></div>`:''):`<div class="btns" style="margin-top:6px"><button class="btn sm" data-act="edit" data-id="${e.id}">Edit</button>${own(e)?`<button class="btn sm er" data-act="del" data-id="${e.id}">Delete</button>`:''}</div>`;
 
 function sumTab(p){
   const V=by('vitals'),Lb=by('labs'),C=by('culture'),M=by('med').filter(m=>!m.stop),Dv=by('device').filter(d=>!d.removed&&!isAirDev(d)),Fl=by('fluid'),v=V[0],out=p.status!=='active';
@@ -1981,7 +1982,7 @@ document.addEventListener('click',async ev=>{
    case'delp':if(confirm(`Permanently delete ${p.name} and ALL records? This cannot be undone.`)){await run(store.deletePatient(p.id));location.hash='#/';toast('Patient deleted')}break;
    case'add':entryForm(b.dataset.t);break;
    case'calc':calcForm(b.dataset.c);break;
-   case'edit':{const e=E(b.dataset.id);if(e&&p){closeSheet();if(e.type==='calc')calcForm(e.cid,e);else entryForm(e.type,e)}break}
+   case'edit':{const e=E(b.dataset.id);if(lockd(e)&&!isCons()){toast('Only the writer or the admin can edit this.');break}if(e&&p){closeSheet();if(e.type==='calc')calcForm(e.cid,e);else entryForm(e.type,e)}break}
    case'ph':{const e=E(b.dataset.id);if(e)viewPhoto(e);break}
    case'import':importForm();break;
    case'movelocal':moveLocal();break;
