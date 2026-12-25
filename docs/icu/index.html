@@ -1347,7 +1347,7 @@ function renderAuth(){
   ${S.authErr?`<div class="err">${esc(S.authErr)}</div>`:''}
   <form id="af" class="fg" style="grid-template-columns:1fr">
    ${up?`<label class="f"><span>Full name</span><input name="name" required autocomplete="name" placeholder="Dr. …"></label>
-   <label class="f"><span>Grade or specialty</span><select name="grade"><optgroup label="ICU team">${GRADES.map(g=>`<option>${g}</option>`).join('')}</optgroup><optgroup label="Visiting consultant (called for one patient)">${SPECS.map(g=>`<option value="${VIS+g}">${g}</option>`).join('')}</optgroup></select></label>`:''}
+   <label class="f"><span>Grade or specialty</span><select name="grade"><optgroup label="ICU team">${GRADES.map(g=>`<option>${g}</option>`).join('')}</optgroup><optgroup label="Visiting consultant (called for consultation)">${SPECS.map(g=>`<option value="${VIS+g}">${g}</option>`).join('')}</optgroup></select></label>`:''}
    <label class="f"><span>Email</span><input name="email" type="email" required autocomplete="email"></label>
    <label class="f"><span>Password</span><input name="pw" type="password" required minlength="6" autocomplete="${up?'new-password':'current-password'}"></label>
    <button class="btn pr full">${up?'Create account':'Sign in'}</button>
@@ -2020,7 +2020,7 @@ document.addEventListener('click',async ev=>{
      run(store.updateEntry(S.pid,e.id,{planDone:has?D.filter(d=>d.x!==x):[...D,{x,by:S.me.name,at:Date.now()}]}));break}
    case'restore':run(store.updateUser(b.dataset.u,{approved:true,suspended:false}));toast('Access restored');break;
    case'chgrade':{const u=S.users.find(x=>x.uid===b.dataset.u);if(!u)break;const cur=u.grade||'';
-     sheet('Change grade',`<div class="meta" style="margin-bottom:10px">${esc(u.name)} · ${esc(u.email)}<br>Now: <b>${esc(cur||'none')}</b></div><label class="f w"><span>Grade or specialty</span><select name="grade"><optgroup label="ICU team">${GRADES.map(g=>`<option ${g===cur?'selected':''}>${g}</option>`).join('')}</optgroup><optgroup label="Visiting consultant (called for one patient)">${SPECS.map(g=>`<option value="${VIS+g}" ${VIS+g===cur?'selected':''}>${g}</option>`).join('')}</optgroup></select></label>`,
+     sheet('Change grade',`<div class="meta" style="margin-bottom:10px">${esc(u.name)} · ${esc(u.email)}<br>Now: <b>${esc(cur||'none')}</b></div><label class="f w"><span>Grade or specialty</span><select name="grade"><optgroup label="ICU team">${GRADES.map(g=>`<option ${g===cur?'selected':''}>${g}</option>`).join('')}</optgroup><optgroup label="Visiting consultant (called for consultation)">${SPECS.map(g=>`<option value="${VIS+g}" ${VIS+g===cur?'selected':''}>${g}</option>`).join('')}</optgroup></select></label>`,
       {onSubmit:f=>{const g=f.querySelector('[name=grade]').value;if(g===cur)return;const P={grade:g},vis=g.startsWith(VIS),rl=roleOf(u);
         if(u.approved&&!u.suspended){if(rl==='consultant'&&!vis){if(!confirm('Move '+u.name+' to the ICU team too?\n\nICU team members see and edit ALL patients.'))return false;P.role='doctor'}
           else if(rl!=='consultant'&&vis){if(!confirm('Make '+u.name+' a visiting consultant too?\n\nThey will see only the patients sent to them.'))return false;P.role='consultant'}}
