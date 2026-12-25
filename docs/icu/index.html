@@ -824,7 +824,7 @@ const LABS=[
  ['Blood gas',[['ph','pH','',7.35,7.45],['pco2','PaCO₂','mmHg',35,45],['po2','PaO₂','mmHg',80,100],['hco3','HCO₃','mmol/L',22,26],['be','Base excess','mmol/L',-2,2],['lac','Lactate','mmol/L',0,2],['gfio2','FiO₂ at sample','%',null,null]]],
  ['Inflammation & cardiac',[['crp','CRP','mg/L',0,5],['pct','Procalcitonin','ng/mL',0,.5],['trop','Troponin','ng/L',null,null],['ck','CK','U/L',0,190],['bnp','BNP','pg/mL',0,100]]]];
 const LR={};LABS.forEach(g=>g[1].forEach(([k,l,u,lo,hi])=>LR[k]={l,u,lo,hi}));
-const LF=[['t','Sample time','dt',{req:1}]].concat(...LABS.map(([g,a])=>[['h',g]].concat(a.map(([k,l,u])=>[k,l+(u?` (${u})`:''),'n',{ns:1}])))).concat([['note','Comment','t',{w:1}]]);
+const LF=[['t','Sample time','dt',{req:1}]].concat(...LABS.map(([g,a])=>[['h',g]].concat(a.map(([k,l,u])=>[k,l+(u?` (${u})`:''),'n',{ns:1}])))).concat([['h','Blood bank'],['bgrp','Blood group','r',{o:['A+','A−','B+','B−','AB+','AB−','O+','O−']}],['note','Comment','t',{w:1}]]);
 const SPEC=['Blood','Urine','Endotracheal aspirate','BAL','Sputum','Wound swab','CSF','Pleural fluid','Ascitic fluid','Catheter tip','Stool','Other'];
 const ORGS=['Klebsiella pneumoniae','Acinetobacter baumannii','Pseudomonas aeruginosa','Escherichia coli','Staphylococcus aureus (MRSA)','Staphylococcus aureus (MSSA)','Enterococcus spp.','Coagulase-negative staph','Candida spp.','Proteus spp.','Enterobacter spp.'];
 const CF=[['t','Date sent','dt',{req:1}],['spec','Specimen','r',{o:SPEC}],['site','Site / details','t',{qp:['Peripheral','CVC lumen','Arterial line','Mini-BAL','Midstream','Catheter']}],['status','Result','r',{o:['Pending','No growth','Positive','Contaminant']}],['org','Organism','t',{w:1,qp:ORGS}],['res','Resistance','c',{o:['MDR','XDR','PDR','ESBL','CRE','MRSA','VRE']}],['sens','Sensitivity (S / I / R)','a',{ph:'e.g. Meropenem R, Colistin S, Amikacin S'}],['note','Comment','t',{w:1}]];
@@ -967,7 +967,7 @@ const RNL={events:'Overnight events',vit:'Vital signs',vset:'Ventilator settings
 const RSEC=[['Recorded in the round',['events','vit','vset','klabs']]];
 const SNS=[['pname','Patient'],['age','Age'],['icud','ICU day'],['dx','Reason for admission'],['src','Admitted from'],['code','Code status']],SNB=[['bg','Medical history'],['psh','Surgical / other history'],['allergy','Allergies']];
 const RDY=[['icud','ICU day'],['hday','Hospital day'],['apache','APACHE'],['sofa','SOFA'],['wt','Weight'],['allergy','Allergies'],['vit','Last vital signs'],['tmax','Tmax 24 h'],['vset','Ventilator'],['pf','P/F'],['infu','Current infusions'],['fb','Fluid balance'],['lines','Lines and drains'],['klabs','Key labs'],['cult','Cultures'],['abx','Antimicrobials']];
-const SPH=[['pname','Patient name'],['adoc','Admitting physician'],['icud','ICU day'],['hday','Hospital day'],['apache','APACHE'],['mrn','MR'],['age','Age'],['wt','Weight'],['allergy','Allergies'],['sex','Gender']];
+const SPH=[['pname','Patient name'],['adoc','Admitting physician'],['icud','ICU day'],['hday','Hospital day'],['apache','APACHE'],['mrn','MR'],['age','Age'],['wt','Weight'],['allergy','Allergies'],['bgrp','Blood group'],['sex','Gender']];
 const SNL=[['vit','Last vital signs'],['tmax','Tmax 24 h'],['vset','Ventilator'],['pf','P/F'],['fb','Fluid balance'],['infu','Current infusions'],['lines','Lines and drains'],['klabs','Key labs'],['abx','Antimicrobials'],['cult','Cultures'],['sofa','SOFA'],['apache','APACHE']];
 const RNCOPY=RNF.map(f=>f[0]).filter(k=>!['t','shift','h','chk','plan','rnote'].includes(k));
 const RVF=[['assess','Overall, since the last round','r',{o:['Better','Same','Worse']}],
@@ -994,7 +994,7 @@ function roundSnap(){const o={},p=P(),vs=ventState(S.E,p),v=by('vent').find(x=>x
   const DV=by('device').filter(d=>!d.removed&&!isAirDev(d));if(DV.length)o.lines=DV.map(d=>[d.dtype,d.site].filter(Boolean).join(' ')+' · day '+dayN(d.t)).join('\n');
   const SO=by('sofa')[0];if(SO&&SO.score!=null)o.sofa=SO.score+' · '+fmtD(SO.t);
   const AP=by('apache2')[0]||by('apache')[0];if(AP&&AP.score!=null)o.apache=AP.score+(AP.type==='apache2'?' (APACHE II)':' (APACHE III)');
-  if(p){if(p.name)o.pname=p.name;if(p.age)o.age=p.age+' years';if(p.wt)o.wt=p.wt+' kg';if(p.mrn)o.mrn=p.mrn;if(p.sex)o.sex=p.sex;if(p.cons||p.admittedBy)o.adoc=p.cons||p.admittedBy;o.icud='Day '+dayN(p.admit);o.hday=o.icud;if(p.dx)o.dx=p.dx;if(p.source)o.src=p.source;if(p.allergy)o.allergy=p.allergy;if(p.code)o.code=p.code;if((p.como||[]).length)o.bg=p.como.join(', ');if(p.pmh)o.psh=p.pmh}
+  if(p){if(p.name)o.pname=p.name;if(p.age)o.age=p.age+' years';if(p.wt)o.wt=p.wt+' kg';if(p.mrn)o.mrn=p.mrn;if(p.sex)o.sex=p.sex;if(p.cons||p.admittedBy)o.adoc=p.cons||p.admittedBy;o.icud='Day '+dayN(p.admit);o.hday=o.icud;{const BG=by('labs').find(x=>x.bgrp);if(BG)o.bgrp=BG.bgrp}if(p.dx)o.dx=p.dx;if(p.source)o.src=p.source;if(p.allergy)o.allergy=p.allergy;if(p.code)o.code=p.code;if((p.como||[]).length)o.bg=p.como.join(', ');if(p.pmh)o.psh=p.pmh}
   const T=by('vitals').filter(x=>Date.now()-x.t<864e5&&h(x.temp)).map(x=>+x.temp);if(T.length)o.tmax=Math.max(...T)+' °C';
   const A=by('med').filter(m=>!m.stop&&medGrp(m)==='Antibiotics');if(A.length)o.abx=A.map(m=>[m.name,m.dose,m.freq].filter(Boolean).join(' ')+' · day '+medDay(m)+(offDays(m)?' ('+offDays(m)+' d off)':'')).join('\n');
   const C=by('culture').filter(c=>Date.now()-c.t<7*864e5);if(C.length)o.cult=C.map(c=>[fmtD(c.t),c.spec,c.site,c.status==='Positive'&&c.org?c.org:c.status,(c.res||[]).join(' '),c.sens].filter(Boolean).join(' · ')).join('\n');
@@ -1556,6 +1556,7 @@ function labTab(p){const L=by('labs');if(!L.length)return emptyTab('labs');
     rows+=`<tr class="g"><td colspan="${L.length+1}"><span>${esc(g)}</span></td></tr>`;
     rows+=have.map(([k,l,u])=>`<tr><td><div>${esc(l)}<small>${esc(u)}</small></div></td>${L.map(e=>`<td class="${lfl(k,e[k])}">${num(e[k])}</td>`).join('')}</tr>`).join('');
     if(g==='Blood gas'&&L.some(e=>e.po2!=null&&e.gfio2))rows+=`<tr><td><div>P/F ratio</div></td>${L.map(e=>{const pf=e.po2!=null&&e.gfio2?Math.round(e.po2/(e.gfio2/100)):null;return`<td class="${pf!=null&&pf<300?'hi':''}">${pf??''}</td>`}).join('')}</tr>`}
+  if(L.some(e=>e.bgrp))rows+=`<tr class="g"><td colspan="${L.length+1}"><span>Blood bank</span></td></tr><tr><td><div>Blood group</div></td>${L.map(e=>`<td>${esc(e.bgrp||'')}</td>`).join('')}</tr>`;
   const notes=L.filter(e=>e.note).reverse();
   return`<div class="card"><div class="ch"><h3>Results</h3><span class="meta">Tap a date to edit</span></div><div class="fs lab" data-end="labs" data-first="1"><table class="t"><thead><tr><th></th>${L.map(e=>{const [d,t]=fmt(e.t).split(', ');return`<th data-act="edit" data-id="${e.id}"><span>${d}</span>${t}</th>`}).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
   <div class="meta" style="margin-top:8px"><span class="hi">Red</span> = high · <span class="lo">Blue</span> = low (adult reference ranges). Newest next to the test names; slide left to see older results.</div></div>
