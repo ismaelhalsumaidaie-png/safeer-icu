@@ -1929,15 +1929,15 @@ function consPrune(){if(!isCons())return;if(S.acc)S.patients=S.patients.filter(p
   if(S.pid&&S.E.length&&!P()){S.E=[];closeSheet();toast('This consultation has ended.')}}
 /* news for this account: a phone notification on Android, a message inside the app elsewhere */
 const notSeen=()=>{try{return+localStorage.getItem('nots_seen_'+S.me.uid)||0}catch(e){return 0}};
-const notNew=()=>S.nots&&S.me?S.nots.filter(n=>n.id>notSeen()).length:0;
-function gotNots(L){const first=!S.nots;if(!L){S.nots=null;return}L=L.filter(n=>n.actor!==S.me.uid);const top=S.nots&&S.nots[0]?S.nots[0].id:0,fresh=first?[]:L.filter(n=>n.id>top);S.nots=L;
+const notNew=()=>S.nots&&S.me?S.nots.filter(n=>n.id>notSeen()&&n.actor!==S.me.uid).length:0;
+function gotNots(L){const first=!S.nots;if(!L){S.nots=null;return}/* your own events stay in the list as a record, with no alert or count */const top=S.nots&&S.nots[0]?S.nots[0].id:0,fresh=first?[]:L.filter(n=>n.id>top&&n.actor!==S.me.uid);S.nots=L;
   if(first){try{if(localStorage.getItem('nots_seen_'+S.me.uid)===null)localStorage.setItem('nots_seen_'+S.me.uid,String(L[0]?L[0].id:0))}catch(e){}}
   if(fresh.length){if(window.Android&&Android.notifyCheck)Android.notifyCheck();else toast(fresh[0].title+': '+fresh[0].body.split('\n')[0])}
   const d=document.querySelector('.bar [data-act=menu]');if(d)d.innerHTML=menuIcon()}
 const menuIcon=()=>{const n=(isAdmin()?S.users.filter(u=>!u.approved&&!u.suspended&&roleOf(u)!=='admin').length:0)+notNew();return ICON.menu+(n?`<span class="dot">${n}</span>`:'')};
 function openNots(){const L=S.nots||[],seen=notSeen();
   const st=window.Android&&Android.notifyState?Android.notifyState():'';
-  sheet('Notifications',`${st==='off'?'<div class="banner sm"><b>Notifications are turned off for Safeer ICU on this phone.</b><div style="margin-top:6px" class="acts"><button type="button" class="btn sm pr" data-act="batt">Open phone settings</button></div></div>':''}${L.length?L.map(n=>`<div class="it acts" ${S.patients.some(p=>p.id===n.pid)?`data-act="notgo" data-p="${esc(n.pid)}" style="cursor:pointer"`:''}><div class="m"><b>${esc(n.title)}</b>${n.id>seen?' <span class="chip er">New</span>':''}<div class="sm pre">${esc(n.body)}</div><div class="meta">${fmt(n.t)}</div></div></div>`).join(''):'<p class="mu">No notifications yet.</p>'}
+  sheet('Notifications',`${st==='off'?'<div class="banner sm"><b>Notifications are turned off for Safeer ICU on this phone.</b><div style="margin-top:6px" class="acts"><button type="button" class="btn sm pr" data-act="batt">Open phone settings</button></div></div>':''}${L.length?L.map(n=>`<div class="it acts" ${S.patients.some(p=>p.id===n.pid)?`data-act="notgo" data-p="${esc(n.pid)}" style="cursor:pointer"`:''}><div class="m"><b>${esc(n.title)}</b>${n.actor===S.me.uid?' <span class="meta">· by you</span>':''}${n.id>seen&&n.actor!==S.me.uid?' <span class="chip er">New</span>':''}<div class="sm pre">${esc(n.body)}</div><div class="meta">${fmt(n.t)}</div></div></div>`).join(''):'<p class="mu">No notifications yet.</p>'}
    <p class="meta" style="margin-top:12px">${isCons()?'You are told when the ICU team sends you a patient.':'The team is told about admissions, discharges, transfers, deaths and consultation answers.'}</p>`);
   try{if(L[0])localStorage.setItem('nots_seen_'+S.me.uid,String(L[0].id))}catch(e){}const d=document.querySelector('.bar [data-act=menu]');if(d)d.innerHTML=menuIcon()}
 function stopAll(){[S.unP,S.unU,S.unE,S.unA,S.unN].forEach(f=>f&&f());S.unP=S.unU=S.unE=S.unA=S.unN=null;S.acc=null;S.nots=null;S.patients=[];S.users=[];S.E=[];S.pid=null;S.Eready=false}
