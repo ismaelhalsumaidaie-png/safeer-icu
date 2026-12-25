@@ -146,7 +146,8 @@ final class Notify {
         String title = n.optString("title"), body = n.optString("body");
         Intent open = new Intent(c, MainActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                .putExtra("pid", n.optString("patient_id"));
+                .putExtra("pid", n.optString("patient_id"))
+                .putExtra("tab", title.startsWith("Consultation") ? "note" : "sum");
         PendingIntent pi = PendingIntent.getActivity(c, id, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Notification hidden = new Notification.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_stat)
                 .setContentTitle("Safeer ICU").setContentText("New ICU notification").build();

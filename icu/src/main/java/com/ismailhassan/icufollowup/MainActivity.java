@@ -148,7 +148,8 @@ public class MainActivity extends Activity {
     /** A tapped notification opens its patient. */
     private static String patientHash(Intent i) {
         String pid = i == null ? null : i.getStringExtra("pid");
-        return pid != null && pid.matches("[A-Za-z0-9_-]{1,80}") ? "#/p/" + pid + "/sum" : "";
+        String tab = "note".equals(i == null ? null : i.getStringExtra("tab")) ? "note" : "sum";
+        return pid != null && pid.matches("[A-Za-z0-9_-]{1,80}") ? "#/p/" + pid + "/" + tab : "";
     }
 
     @Override
