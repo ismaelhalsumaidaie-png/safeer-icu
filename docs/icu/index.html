@@ -414,7 +414,7 @@ async function SupaStore(cfg){
 /* photos are deleted 30 days after discharge; text records stay */
 const PHOTO_DAYS=30;
 let purging=false;
-async function purgePhotos(){if(purging||isCons()||!store||!S.me||!S.me.approved)return;purging=true;
+async function purgePhotos(){if(purging||isCons()||isNurse()||!store||!S.me||!S.me.approved)return;purging=true;
   try{const now=Date.now();
     for(const p of S.patients){if(p.status==='active'||!p.outAt||p.photosGone||now-p.outAt<PHOTO_DAYS*DAY)continue;
       const es=await store.getEntries(p.id);
@@ -717,6 +717,7 @@ function calcForm(id,e){const C=CALC[id],p=P();if(!C||!p)return;let val;
   const F=[...C.f,['t','Time','dt',{req:1}]],auto=!e&&C.f.some(([k,,kind])=>kind==='n'&&val[k]!=null),out=p.status!=='active'||isCons();
   const sf=sheet(C.n,`<div id="live"></div>${auto?'<div class="banner sm">Filled in from this patient’s record. Check every value.</div>':''}<div class="fg">${F.map(x=>fieldHTML(x,val)).join('')}</div><p class="meta" style="margin-top:14px">Source: ${esc(C.r)}. A guide only; it does not replace clinical judgement.${e?`<br>Saved by ${esc(e.by)} · ${fmt(e.createdAt)}`:''}</p>${e&&own(e)?`<div class="acts btns"><button type="button" class="btn sm er" data-act="del" data-id="${e.id}">Delete</button></div>`:''}`,
     out?{}:{submit:'Save to patient',onSubmit:f=>{const d=readForm(f,F),r=calcRun(id,d);if(!r)throw Error('Fill in the missing values first.');const {t,...inp}=d;
+      if(isNurse()){toast('Nurses can see the result but not save it.');return false}
       const rec={type:'calc',cid:id,t,inp:clean(inp),val:String(r.v),unit:r.u||'',txt:r.s||'',lv:r.k||''};
       if(e)run(store.updateEntry(p.id,e.id,{...rec,editedBy:S.me.name,editedAt:Date.now()}));else run(store.addEntry(p.id,{...rec,by:S.me.name,uid:S.me.uid,createdAt:Date.now()}));toast('Saved')}});
   const up=()=>{const l=$('#live');if(l)l.innerHTML=calcLive(id,readForm(sf,F))};sf.addEventListener('input',up);sf.addEventListener('change',up);sf.addEventListener('click',()=>setTimeout(up,0));up()}
@@ -1159,7 +1160,7 @@ function addPhotos(f,L){f._ph=f._ph||[];const pv=f.querySelector('.pv'),nt=f.que
     i.onclick=()=>{if(confirm('Remove this photo?')){f._ph=f._ph.filter(y=>y!==x);URL.revokeObjectURL(i.src);i.remove();cnt()}};pv.appendChild(i)});cnt()}
 /* Android may close the app while the camera is open (low memory): bring the photo back into the same patient's form */
 let recovering=false;
-function recoverPhoto(){if(isCons()||recovering||!S.me||!S.me.approved||!window.Android||!Android.takePhoto)return;
+function recoverPhoto(){if(isCons()||isNurse()||recovering||!S.me||!S.me.approved||!window.Android||!Android.takePhoto)return;
   let pid='';try{pid=localStorage.getItem('safeer_cam')||''}catch(e){}
   if(!pid)return;const d=Android.takePhoto();if(!d)return;recovering=true;
   const b=atob(d),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
@@ -1284,7 +1285,7 @@ function ap2Record(p,E){const keep=S.E;S.E=E;           // the prefill helpers r
   try{const d=ap2Prefill(p);return clean({...d,...ap2Set(d)})}finally{S.E=keep}}
 const apBusy={},apNext={};
 async function autoApache(p,E){
-  if(!p.admit||p.status!=='active'||Date.now()<p.admit+DAY||apBusy[p.id])return;apBusy[p.id]=1;
+  if(isNurse()||!p.admit||p.status!=='active'||Date.now()<p.admit+DAY||apBusy[p.id])return;apBusy[p.id]=1;
   try{E=E||await store.getEntries(p.id);const L=E.filter(e=>e.type==='apache2'),X=L[0],fin=L.find(ap2Final),open=S.pid===p.id&&S.Eready;
     const put=async m=>{if(open)return;const o={...(p.sum||{}),...m};if(stab(o)!==stab(p.sum||{}))await store.updatePatient(p.id,{sum:o})};
     if(fin)return void await put({ap2:fin.score,ap2r:fin.rate,ap2m:null});
@@ -1293,7 +1294,7 @@ async function autoApache(p,E){
     if(X)await store.updateEntry(p.id,X.id,e);else await store.addEntry(p.id,e,'ap2-'+p.id);
     if(open)toast('APACHE II calculated automatically');await put({ap2:rec.score,ap2r:rec.rate,ap2m:null})}
   catch(e){}finally{setTimeout(()=>delete apBusy[p.id],5000)}}
-function autoApacheAll(){if(isCons()||!store||!S.me||!S.me.approved)return;const now=Date.now();
+function autoApacheAll(){if(isCons()||isNurse()||!store||!S.me||!S.me.approved)return;const now=Date.now();
   for(const p of S.patients)if(p.status==='active'&&p.admit&&now>=p.admit+DAY&&!(p.sum&&p.sum.ap2!=null&&p.sum.ap2m===null)&&!apBusy[p.id]&&!(apNext[p.id]>now)){apNext[p.id]=now+10*6e4;autoApache(p)}}
 setInterval(autoApacheAll,6e4);
 /* SOFA is worked out by itself for each finished ICU day (7 AM to 7 AM), from the data recorded that day; it stays editable.
@@ -1304,7 +1305,7 @@ function autoSofa(p){if(!p||!p.admit||soBusy[p.id]||isCons()||isNurse())return;c
     if(S.E.some(e=>e.type==='sofa'&&(e.sday===start||e.t>start&&e.t<=end)))continue;
     const d=sofaPrefill(end),rr=sofaCalc(d);if(rr.miss.length===6)continue;todo.push({...d,type:'sofa',t:end-6e4,sday:start,auto:true,score:rr.total,parts:rr.P,miss:rr.miss,by:'Automatic (7 AM to 7 AM)',uid:S.me.uid,createdAt:Date.now()})}
   if(!todo.length)return;soBusy[p.id]=1;Promise.all(todo.map(x=>store.addEntry(p.id,x))).catch(()=>{}).finally(()=>{setTimeout(()=>delete soBusy[p.id],6e4)})}
-function syncSum(){const p=P();if(!p||!S.Eready||p.status!=='active'||isCons())return;autoApache(p,S.E);autoSofa(p);const s=summarize(S.E);if(s.ap2==null&&p.admit&&Date.now()>=p.admit+DAY){const m=ap2Record(p,S.E).miss;s.ap2m=m.length?m:null}if(stab(s)!==stab(p.sum||{}))run(store.updatePatient(p.id,{sum:s}))}
+function syncSum(){const p=P();if(!p||!S.Eready||p.status!=='active'||isCons()||isNurse())return;autoApache(p,S.E);autoSofa(p);const s=summarize(S.E);if(s.ap2==null&&p.admit&&Date.now()>=p.admit+DAY){const m=ap2Record(p,S.E).miss;s.ap2m=m.length?m:null}if(stab(s)!==stab(p.sum||{}))run(store.updatePatient(p.id,{sum:s}))}
 function vitLine(v){if(!v)return'';const m=mapOf(v),x=[];
   if(v.hr!=null)x.push(`HR <span class="${vfl('hr',v.hr)}">${v.hr}</span>`);
   if(v.sbp!=null)x.push(`BP <span class="${vfl('sbp',v.sbp)}">${v.sbp}/${v.dbp??'–'}</span>${m!=null?` (<span class="${vfl('map',m)}">${m}</span>)`:''}`);
