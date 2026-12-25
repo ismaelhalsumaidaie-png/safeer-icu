@@ -966,8 +966,8 @@ const RSYS=[['Neuro',[['gcs','GCS'],['gev','E V M'],['rass','RASS'],['nlvl'],['p
 const RNL={events:'Overnight events',vit:'Vital signs',vset:'Ventilator settings',klabs:'Key labs'};
 const RSEC=[['Recorded in the round',['events','vit','vset','klabs']]];
 const SNS=[['pname','Patient'],['age','Age'],['icud','ICU day'],['dx','Reason for admission'],['src','Admitted from'],['code','Code status']],SNB=[['bg','Medical history'],['psh','Surgical / other history'],['allergy','Allergies']];
-const RDY=[['icud','ICU day'],['apache','APACHE'],['sofa','SOFA'],['wt','Weight'],['allergy','Allergies'],['vit','Last vital signs'],['tmax','Tmax 24 h'],['vset','Ventilator'],['pf','P/F'],['infu','Current infusions'],['fb','Fluid balance'],['lines','Lines and drains'],['klabs','Key labs'],['cult','Cultures'],['abx','Antimicrobials']];
-const SPH=[['pname','Patient name'],['adoc','Admitting physician'],['icud','ICU day'],['apache','APACHE'],['mrn','MR'],['age','Age'],['wt','Weight'],['allergy','Allergies'],['sex','Gender']];
+const RDY=[['icud','ICU day'],['hday','Hospital day'],['apache','APACHE'],['sofa','SOFA'],['wt','Weight'],['allergy','Allergies'],['vit','Last vital signs'],['tmax','Tmax 24 h'],['vset','Ventilator'],['pf','P/F'],['infu','Current infusions'],['fb','Fluid balance'],['lines','Lines and drains'],['klabs','Key labs'],['cult','Cultures'],['abx','Antimicrobials']];
+const SPH=[['pname','Patient name'],['adoc','Admitting physician'],['icud','ICU day'],['hday','Hospital day'],['apache','APACHE'],['mrn','MR'],['age','Age'],['wt','Weight'],['allergy','Allergies'],['sex','Gender']];
 const SNL=[['vit','Last vital signs'],['tmax','Tmax 24 h'],['vset','Ventilator'],['pf','P/F'],['fb','Fluid balance'],['infu','Current infusions'],['lines','Lines and drains'],['klabs','Key labs'],['abx','Antimicrobials'],['cult','Cultures'],['sofa','SOFA'],['apache','APACHE']];
 const RNCOPY=RNF.map(f=>f[0]).filter(k=>!['t','shift','h','chk','plan','rnote'].includes(k));
 const RVF=[['assess','Overall, since the last round','r',{o:['Better','Same','Worse']}],
@@ -994,7 +994,7 @@ function roundSnap(){const o={},p=P(),vs=ventState(S.E,p),v=by('vent').find(x=>x
   const DV=by('device').filter(d=>!d.removed&&!isAirDev(d));if(DV.length)o.lines=DV.map(d=>[d.dtype,d.site].filter(Boolean).join(' ')+' · day '+dayN(d.t)).join('\n');
   const SO=by('sofa')[0];if(SO&&SO.score!=null)o.sofa=SO.score+' · '+fmtD(SO.t);
   const AP=by('apache2')[0]||by('apache')[0];if(AP&&AP.score!=null)o.apache=AP.score+(AP.type==='apache2'?' (APACHE II)':' (APACHE III)');
-  if(p){if(p.name)o.pname=p.name;if(p.age)o.age=p.age+' years';if(p.wt)o.wt=p.wt+' kg';if(p.mrn)o.mrn=p.mrn;if(p.sex)o.sex=p.sex;if(p.cons||p.admittedBy)o.adoc=p.cons||p.admittedBy;o.icud='Day '+dayN(p.admit);if(p.dx)o.dx=p.dx;if(p.source)o.src=p.source;if(p.allergy)o.allergy=p.allergy;if(p.code)o.code=p.code;if((p.como||[]).length)o.bg=p.como.join(', ');if(p.pmh)o.psh=p.pmh}
+  if(p){if(p.name)o.pname=p.name;if(p.age)o.age=p.age+' years';if(p.wt)o.wt=p.wt+' kg';if(p.mrn)o.mrn=p.mrn;if(p.sex)o.sex=p.sex;if(p.cons||p.admittedBy)o.adoc=p.cons||p.admittedBy;o.icud='Day '+dayN(p.admit);o.hday=o.icud;if(p.dx)o.dx=p.dx;if(p.source)o.src=p.source;if(p.allergy)o.allergy=p.allergy;if(p.code)o.code=p.code;if((p.como||[]).length)o.bg=p.como.join(', ');if(p.pmh)o.psh=p.pmh}
   const T=by('vitals').filter(x=>Date.now()-x.t<864e5&&h(x.temp)).map(x=>+x.temp);if(T.length)o.tmax=Math.max(...T)+' °C';
   const A=by('med').filter(m=>!m.stop&&medGrp(m)==='Antibiotics');if(A.length)o.abx=A.map(m=>[m.name,m.dose,m.freq].filter(Boolean).join(' ')+' · day '+medDay(m)+(offDays(m)?' ('+offDays(m)+' d off)':'')).join('\n');
   const C=by('culture').filter(c=>Date.now()-c.t<7*864e5);if(C.length)o.cult=C.map(c=>[fmtD(c.t),c.spec,c.site,c.status==='Positive'&&c.org?c.org:c.status,(c.res||[]).join(' '),c.sens].filter(Boolean).join(' · ')).join('\n');
