@@ -916,7 +916,8 @@ const RNF=[['t','Date & time','dt',{req:1}],
  ['h','GI'],['bs','Bowel sounds','r',{o:['+ve','−ve','Sluggish']}],['gx','Abdomen','c',{o:['Distended']}],['feed','Feeding','r',{o:['Oral','NPO','NG','TPN']}],['gi','GI – note','t',{w:1}],
  ['h','Skin'],['sore','Ulcers (site, degree)','t',{w:1}],
  ['h','Infection'],['fever','Fever','r',{o:['No','Yes']}],['inf','Infection – note','t',{w:1}],
- ['h','Resident notes'],['rnote','Notes and impression','a',{w:1,rows:3}]];
+ ['h','Resident notes'],['rnote','Notes and impression','a',{w:1,rows:3}],
+ ['h','Daily checklist (FAST HUGS BID)'],['chk','Done today','c',{o:FH}]];
 const PMHX=['HTN','DM','Asthma','COPD','IHD','HF','Stroke','CKD'];
 /* the intensivist review follows the hospital's Specialist Note form, section by section */
 const IRF=[['t','Date & time','dt',{req:1}],
@@ -1462,7 +1463,6 @@ function sumTab(p){
   ${ventSum(p)}
   ${(()=>{const C=medChanges(48);return C.length?`<div class="card"><div class="ch"><h3>Medication changes (48 h)</h3><a class="lnk" href="#/p/${p.id}/med">Meds →</a></div><div class="mlog">${C.map(h=>`<div class="${Date.now()-h.at<DAY?'new':''}"><b>${esc(h.name)} – ${esc(h.a)}</b>${h.from||h.to?` <span>${esc(h.from||'')}${h.from&&h.to?' → ':''}${esc(h.to||'')}</span>`:''}<i>${esc(h.by)} · ${fmt(h.at)}</i></div>`).join('')}</div></div>`:''})()}
   ${crrtSum(p)}
-  <div class="card"><div class="ch"><h3>Daily checklist</h3>${out?'':'<button class="btn sm pr" data-act="add" data-t="check">Fill today</button>'}</div>${ckSum()}</div>
   <div class="card"><div class="ch"><h3>Lines & devices</h3><a class="lnk" href="#/p/${p.id}/device">All →</a></div>${Dv.length?Dv.map(d=>`<div class="it"><div class="m"><b>${esc(d.dtype)}</b> <span class="mu sm">${esc(d.site||'')}</span><div class="meta">Inserted ${fmtD(d.t)}</div>${devAsk(d.t)}</div><span class="chip ${dayN(d.t)>=DEVDAYS?'wa':'pr'}">Day ${dayN(d.t)}</span></div>`).join(''):'<div class="mu sm">No lines or devices recorded.</div>'}</div>
   <div class="card"><div class="ch"><h3>Balance today</h3><a class="lnk" href="#/p/${p.id}/fluid">All →</a></div>${(()=>{const d=new Date(Date.now()-7*36e5);d.setHours(7,0,0,0);const B=balWin(S.E,Math.max(d.getTime(),(p.admit||0)-1),Date.now(),+p.wt||0);return B.I||B.O?`<div class="kv"><div>In<b>${Math.round(B.I)} mL</b></div><div>Out<b>${Math.round(B.O)} mL</b></div><div>Net<b class="${B.N>0?'hi':''}">${sgn(B.N)} mL</b></div></div><div class="meta" style="margin-top:4px">Since 7 AM</div>`:'<div class="mu sm">Nothing recorded since 7 AM.</div>'})()}</div>
   <div class="card"><div class="ch"><h3>Background</h3><button class="btn sm" data-act="editp">Edit</button></div>
