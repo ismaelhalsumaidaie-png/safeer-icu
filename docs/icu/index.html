@@ -811,7 +811,6 @@ function vasoMax(k,from,to,wt){let mx=null;const add=x=>{if(!VN[k].test(x.d)||x.
 const VF=[['t','Time','dt',{req:1}],
  ['h','Haemodynamics'],['hr','HR (bpm)','n',{d:80}],['sbp','SBP (mmHg)','n',{st:5,d:120}],['dbp','DBP (mmHg)','n',{st:5,d:70}],['map','MAP (mmHg) – automatic','n',{ns:1}],['cvp','CVP (cmH₂O)','n',{d:8}],['rr','RR (/min)','n',{d:16}],['spo2','SpO₂ (%)','n',{d:96}],['temp','Temp (°C)','n',{st:.1,d:37}],['gluc','POC glucose (mg/dL)','n',{st:10,d:120}],
  ['h','Output and intake since last reading (Balance tab adds these up)'],['uo','Urine (mL)','n',{st:10,d:50}],['ngo','NG output (mL)','n',{st:10}],['ufv','CRRT ultrafiltration (mL)','n',{st:50}],['stool','Stool / other output (mL)','n',{st:10}],['ent','Enteral / oral intake (mL)','n',{st:10}],
- ['pain','Pain (0–10)','n',{d:0}],
  ['h','Respiratory support (ventilator settings go in the Ventilator tab; GCS and RASS in the resident exam)'],['o2','Oxygen / support','r',{o:O2}],['fio2','FiO₂ (%)','n',{st:5,d:40}],
  ['note','Comment','t',{w:1}]];
 const VR={hr:[50,120],sbp:[90,180],dbp:[40,110],map:[65,110],rr:[8,30],spo2:[92,100],temp:[36,38.3],gcs:[9,15],gluc:[70,180],pain:[0,4],rass:[-2,1],cvp:[2,15]};
@@ -942,7 +941,7 @@ const AGREE=RVF[3][3].o[0];
 /* starting values for a new round: current ventilator settings and the last 24 hours' key labs */
 function roundSnap(){const o={},p=P(),vs=ventState(S.E,p),v=by('vent').find(x=>x.vmode||x.vfio2!=null||x.vpeep!=null);
   const V=by('vitals').find(x=>Date.now()-x.t<12*36e5),h=x=>x!=null&&x!=='';
-  if(V)o.vit=[h(V.hr)?'HR '+V.hr:'',h(V.rhy)?V.rhy:'',h(V.sbp)&&h(V.dbp)?'BP '+V.sbp+'/'+V.dbp+(h(V.map)?' (MAP '+V.map+')':''):'',h(V.rr)?'RR '+V.rr:'',h(V.spo2)?'SpO₂ '+V.spo2+'%':'',h(V.temp)?'T '+V.temp:'',h(V.gcs)?'GCS '+V.gcs:'',h(V.rass)?'RASS '+V.rass:'',h(V.pain)?'Pain '+V.pain:'',h(V.cvp)?'CVP '+V.cvp:'',h(V.uo)?'UO '+V.uo+' mL':''].filter(Boolean).join(', ');
+  if(V)o.vit=[h(V.hr)?'HR '+V.hr:'',h(V.rhy)?V.rhy:'',h(V.sbp)&&h(V.dbp)?'BP '+V.sbp+'/'+V.dbp+(h(V.map)?' (MAP '+V.map+')':''):'',h(V.rr)?'RR '+V.rr:'',h(V.spo2)?'SpO₂ '+V.spo2+'%':'',h(V.temp)?'T '+V.temp:'',h(V.gcs)?'GCS '+V.gcs:'',h(V.rass)?'RASS '+V.rass:'',h(V.cvp)?'CVP '+V.cvp:'',h(V.uo)?'UO '+V.uo+' mL':''].filter(Boolean).join(', ');
   if(vs.on&&v)o.vset=[v.vmode,v.vfio2!=null&&v.vfio2!==''?'FiO₂ '+v.vfio2+'%':'',v.vpeep!=null&&v.vpeep!==''?'PEEP '+v.vpeep:'',v.vvt!=null&&v.vvt!==''?'VT '+v.vvt:'',v.vrr!=null&&v.vrr!==''?'RR '+v.vrr:''].filter(Boolean).join(', ');
   const L=by('labs').filter(x=>Date.now()-x.t<864e5),nm={};LABS.forEach(([,a])=>a.forEach(([k,l])=>nm[k]=l));
   const K=['hb','wbc','plt','na','k','urea','cr','ph','pco2','hco3','lac','crp','pct','inr'],out=[];
@@ -1469,7 +1468,7 @@ function ckSum(){const C=by('check');if(!C.length)return'<div class="mu sm">Tap 
 function vitSheet(A,p){const N=20,V=(S.vall===S.pid?A:A.slice(0,N)).slice().reverse(),u=(v,x)=>v!=null&&v!==''?v+x:null;
   const R=[['g','Haemodynamics'],['HR',e=>e.hr,'hr'],['BP',e=>e.sbp!=null?e.sbp+'/'+(e.dbp??'–'):null,'sbp',e=>e.sbp],['MAP',mapOf,'map'],['CVP',e=>e.cvp,'cvp'],
    ['g','Respiratory & temperature'],['RR',e=>e.rr,'rr'],['SpO₂ %',e=>e.spo2,'spo2'],['FiO₂ %',e=>e.fio2],['Support',e=>e.o2],['Temp °C',e=>e.temp,'temp'],
-   ['g','Neuro'],['GCS',e=>u(e.gcs,e.gV==='T'?'T':''),'gcs',e=>e.gcs],['RASS',e=>e.rass],['Pain',e=>e.pain,'pain'],
+   ['g','Neuro'],['GCS',e=>u(e.gcs,e.gV==='T'?'T':''),'gcs',e=>e.gcs],['RASS',e=>e.rass],
    ['g','Output and intake (mL)'],['Urine',e=>e.uo],...[...new Set(V.flatMap(e=>Object.keys(e.drn||{})))].map(k=>[k,e=>(e.drn||{})[k]]),['NG output',e=>e.ngo],['CRRT UF',e=>e.ufv],['Stool / other',e=>e.stool],['Feeding (enteral / oral)',e=>e.ent],
    ['g','Other'],['Glucose',e=>e.gluc,'gluc'],['By',e=>e.by]];
   let h='',pend='';for(const r of R){if(r[0]==='g'){pend=`<tr class="g"><td colspan="${V.length+1}"><span>${esc(r[1])}</span></td></tr>`;continue}
