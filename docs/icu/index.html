@@ -1514,11 +1514,6 @@ function photoTab(){const Ph=by('photo');if(!Ph.length)return emptyTab('photo','
 function photoGroups(Ph){
   const groups=PHC.map(c=>[c,Ph.filter(e=>(e.cat||'Other')===c)]).filter(g=>g[1].length);
   return groups.map(([c,a])=>`<div class="card"><div class="ch"><h3>${esc(c)}</h3><span class="meta">${a.length}</span></div><div class="gal">${a.map(e=>`<button class="ph" data-act="ph" data-id="${e.id}">${isImg(e.thumb)?`<img src="${e.thumb}" alt="">`:'<img alt="">'}<span><b>${esc(e.cap||e.cat||'Photo')}</b>${e.photoRemoved?'Photo removed':fmt(e.t)}</span></button>`).join('')}</div></div>`).join('')}
-function ckSum(){const C=by('check');if(!C.length)return'<div class="mu sm">Tap “Fill today” to tick the FAST HUGS BID bundle.</div>';
-  const c=C[0],done=c.done||[],miss=FH.filter(x=>!done.includes(x));
-  return`<div style="margin-bottom:6px"><b>${done.length} / ${FH.length} done</b> <span class="meta">· ${fmt(c.t)} · ${esc(c.by||'')}</span></div>
-   ${miss.length?`<div class="meta">Not done:</div><div class="ck">${miss.map(x=>`<span class="chip wa">${esc(x)}</span>`).join('')}</div>`:'<span class="chip ok">All items done</span>'}
-   ${c.note?`<div class="sm" style="margin-top:6px">${esc(c.note)}</div>`:''}<div class="btns" style="margin-top:8px"><button class="btn sm" data-act="edit" data-id="${c.id}">Edit</button></div>`}
 /* flow sheet: one row per sign, one column per reading (time runs left to right, newest on the right, shown first), so the numbers of a sign stand side by side.
    The names stay on the left and the dates on top while scrolling. */
 function vitSheet(A,p){const N=20,V=(S.vall===S.pid?A:A.slice(0,N)).slice().reverse(),u=(v,x)=>v!=null&&v!==''?v+x:null;
@@ -1974,8 +1969,6 @@ document.addEventListener('click',async ev=>{
    case'ltab':S.tab=b.dataset.t;updList();break;
    case'admit':patientForm();break;
    case'editp':patientForm(p);break;
-   case'pp':{const F=[['problems','Active problems','a',{w:1,rows:5,ph:'Tap the problems below or type',app:PROB}],['plan','Plan / to do','a',{w:1,rows:5,ph:'Tap the plans below or type',app:PLAN}]];
-     sheet('Problems & plan',`<div class="fg">${F.map(x=>fieldHTML(x,p)).join('')}</div>`,{onSubmit:f=>{run(store.updatePatient(p.id,{...readForm(f,F),ppBy:S.me.name,ppAt:Date.now()}));toast('Saved')}});break}
    case'out':{const F=[['outcome','Outcome','r',{o:['Discharged to ward','Transferred to another hospital','Died','Discharged against medical advice']}],['outAt','Date & time','dt',{req:1}],['outNote','Discharge summary / comment','a',{w:1,rows:5}]];
      sheet('Discharge / outcome',`<div class="fg">${F.map(x=>fieldHTML(x,{outAt:Date.now(),outcome:'Discharged to ward'})).join('')}</div><p class="meta">This patient's photos are deleted automatically ${PHOTO_DAYS} days after discharge. Text records stay.</p>`,{submit:'Confirm',onSubmit:f=>{run(store.updatePatient(p.id,{...readForm(f,F),status:'out',outBy:S.me.name}));toast('Outcome saved')}});break}
    case'readmit':if(confirm('Re-admit this patient to the active ICU list?'))run(store.updatePatient(p.id,{status:'active',outcome:'',outAt:null,outNote:'',photosGone:null}));break;
