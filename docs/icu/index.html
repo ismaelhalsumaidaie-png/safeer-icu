@@ -941,7 +941,7 @@ const IRF=ML([['t','Date & time','dt',{req:1}],
  ['h','CNS'],['igcs','GCS / RASS','t'],['ineu','CNS','c',{o:['Normal','Focal neurology','Fit']}],['ipl','Pupils Lt','t'],['ipr','Pupils Rt','t'],['iosl','OSD Lt','t'],['iosr','OSD Rt','t'],
  ['h','Respiratory'],['ibs','Breathing sounds','t',{w:1}],['irx','Breathing','c',{o:['Dyspnea','Tachypnea','Clear','Fine crackles','Coarse crackles','Wheeze','Reduced air entry','Bronchial breathing']}],['irsup','Support','r',{o:['Room air','O₂ therapy','NIV','Mechanical ventilation']}],['ipf','P/F','t'],['ifio2','FiO₂','t'],['ipeep','PEEP','t'],
  ['h','Cardiac'],['ief','EF','t'],['icst','Haemodynamics','r',{o:['Unstable','Stable']}],
- ['h','Hydration status'],['ifb','Last fluid balance','t',{w:1}],['ifbo','Output','t'],['ifbi','Input','t'],['iivc','IVC','t'],['icvp','CVP','t'],['ihyd','Hydration','r',{o:['Edematous','Dehydrated']}],
+ ['h','Hydration status'],['ifb','Last fluid balance','t',{w:1}],['ifbo','Output','t'],['ifbi','Input','t'],['iivc','IVC','t'],['icvp','CVP','t'],['ihyd','Hydration','r',{o:['Edematous','Euvolemic','Dehydrated']}],
  ['h','Renal'],['iren','Urine','r',{o:['Normal','Polyuria','Oliguria','Anuria']}],
  ['h','Gastrointestinal'],['ibsnd','Bowel sounds','r',{o:['+ve','−ve','Sluggish']}],['igx','Abdomen','c',{o:['Distended','Constipation','Jaundice','Ascites','Painful']}],['igio','Others','t',{w:1}],
  ['h','Feeding'],['ifeed','Feeding','r',{o:['Oral','NPO','NG','TPN']}],['ifrate','Rate (NG /hr, TPN mL/hr)','t'],
@@ -1726,7 +1726,7 @@ function iroundPrefill(){const o={},p=P()||{},L=by('iround').find(x=>x.fv===2),R
     if(h(R.gcs))o.igcs='GCS '+R.gcs+(R.gev?' ('+R.gev+')':'')+(h(R.rass)?' · RASS '+R.rass:'');
     o.ineu=(R.nx||[]).map(x=>m(x,{'Focal deficit':'Focal neurology','Fits':'Fit'}));if(R.pup)o.ipl=o.ipr=R.pup;
     if(R.resp)o.ibs=R.resp;if(R.rsup)o.irsup=m(R.rsup,{'O₂':'O₂ therapy','Ventilator':'Mechanical ventilation'});
-    if(R.cstab)o.icst=R.cstab;if(R.hyd==='Oedematous')o.ihyd='Edematous';if(R.hyd==='Dry')o.ihyd='Dehydrated';
+    if(R.cstab)o.icst=R.cstab;if(R.hyd==='Oedematous')o.ihyd='Edematous';if(R.hyd==='Dry')o.ihyd='Dehydrated';if(R.hyd==='Euvolaemic')o.ihyd='Euvolemic';
     if(R.uout)o.iren=m(R.uout,{'Good':'Normal'});if(R.bs)o.ibsnd=R.bs;if((R.gx||[]).includes('Distended'))o.igx=['Distended'];if(R.feed)o.ifeed=R.feed;if(R.sore)o.iusite=R.sore;if(R.fever)o.ifev=R.fever==='Yes'?'+ve':'−ve'}
   const v=by('vent').find(x=>x.vfio2!=null||x.vpeep!=null);if(ventState(S.E,p).on&&v){if(h(v.vfio2))o.ifio2=v.vfio2+'%';if(h(v.vpeep))o.ipeep=String(v.vpeep)}
   if(sn.pf)o.ipf=sn.pf.split(' ')[0];
