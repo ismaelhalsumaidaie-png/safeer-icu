@@ -27,6 +27,7 @@ button{cursor:pointer}
 /* app bar */
 .bar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top));background:var(--bar);color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.12)}
 .bar .bt{flex:1;min-width:0}.bar .bt b{display:block;font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bar .bt span{display:block;font-size:12px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib[hidden]{display:none}
 .ib{width:40px;height:40px;border:0;border-radius:12px;background:rgba(255,255,255,.12);color:#fff;display:grid;place-items:center;position:relative;flex:none}
 .logo{width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.16);display:grid;place-items:center;flex:none}
 .demo{font-size:10.5px;font-weight:800;letter-spacing:.08em;background:#FBBF24;color:#3A2600;padding:3px 8px;border-radius:999px}
@@ -1075,6 +1076,7 @@ const ICON={
  logo:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg>',
  back:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
  menu:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+ bell:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>',
  plus:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'};
 
 /* ---------------- state ---------------- */
@@ -1343,6 +1345,7 @@ function tags(p){const s=p.sum||{},t=[];
 function bar(title,sub,back){
   return`<header class="bar">${back?`<button class="ib" data-act="home" aria-label="Back">${ICON.back}</button>`:`<div class="logo">${ICON.logo}</div>`}
   <div class="bt"><b>${esc(title)}</b><span>${esc(sub)}</span></div>${store.mode==='demo'?'<span class="demo">THIS PHONE</span>':''}
+  <button class="ib" data-act="nots" aria-label="Notifications"${S.nots?'':' hidden'}>${bellIcon()}</button>
   <button class="ib" data-act="menu" aria-label="Menu">${menuIcon()}</button></header>`}
 
 function renderAuth(){
@@ -1954,13 +1957,16 @@ const notNew=()=>S.nots&&S.me?S.nots.filter(n=>n.id>notSeen()&&n.actor!==S.me.ui
 function gotNots(L){const first=!S.nots;if(!L){S.nots=null;return}/* your own events stay in the list as a record, with no alert or count */const top=S.nots&&S.nots[0]?S.nots[0].id:0,fresh=first?[]:L.filter(n=>n.id>top&&n.actor!==S.me.uid);S.nots=L;
   if(first){try{if(localStorage.getItem('nots_seen_'+S.me.uid)===null)localStorage.setItem('nots_seen_'+S.me.uid,String(L[0]?L[0].id:0))}catch(e){}}
   if(fresh.length){if(window.Android&&Android.notifyCheck)Android.notifyCheck();else toast(fresh[0].title+': '+fresh[0].body.split('\n')[0])}
-  const d=document.querySelector('.bar [data-act=menu]');if(d)d.innerHTML=menuIcon()}
-const menuIcon=()=>{const n=(isAdmin()?S.users.filter(u=>!u.approved&&!u.suspended&&roleOf(u)!=='admin').length:0)+notNew();return ICON.menu+(n?`<span class="dot">${n}</span>`:'')};
+  barIcons()}
+/* the bell in the header carries the count of new notifications; the menu dot is only for accounts waiting for approval */
+const menuIcon=()=>{const n=isAdmin()?S.users.filter(u=>!u.approved&&!u.suspended&&roleOf(u)!=='admin').length:0;return ICON.menu+(n?`<span class="dot">${n}</span>`:'')};
+const bellIcon=()=>{const n=notNew();return ICON.bell+(n?`<span class="dot">${n>99?'99+':n}</span>`:'')};
+function barIcons(){const d=document.querySelector('.bar [data-act=menu]');if(d)d.innerHTML=menuIcon();const b=document.querySelector('.bar [data-act=nots]');if(b){b.innerHTML=bellIcon();b.hidden=!S.nots}}
 function openNots(){const L=S.nots||[],seen=notSeen();
   const st=window.Android&&Android.notifyState?Android.notifyState():'';
   sheet('Notifications',`${st==='off'?'<div class="banner sm"><b>Notifications are turned off for Safeer ICU on this phone.</b><div style="margin-top:6px" class="acts"><button type="button" class="btn sm pr" data-act="batt">Open phone settings</button></div></div>':''}${L.length?L.map(n=>`<div class="it acts" ${S.patients.some(p=>p.id===n.pid)?`data-act="notgo" data-p="${esc(n.pid)}" data-tab="${/^Consultation/.test(n.title||'')?'note':'sum'}" style="cursor:pointer"`:''}><div class="m"><b>${esc(n.title)}</b>${n.actor===S.me.uid?' <span class="meta">· by you</span>':''}${n.id>seen&&n.actor!==S.me.uid?' <span class="chip er">New</span>':''}<div class="sm pre">${esc(n.body)}</div><div class="meta">${fmt(n.t)}</div></div></div>`).join(''):'<p class="mu">No notifications yet.</p>'}
    <p class="meta" style="margin-top:12px">${isCons()?'You are told when the ICU team sends you a patient.':'The team is told about admissions, discharges, transfers, deaths and consultation answers.'}</p>`);
-  try{if(L[0])localStorage.setItem('nots_seen_'+S.me.uid,String(L[0].id))}catch(e){}const d=document.querySelector('.bar [data-act=menu]');if(d)d.innerHTML=menuIcon()}
+  try{if(L[0])localStorage.setItem('nots_seen_'+S.me.uid,String(L[0].id))}catch(e){}barIcons()}
 function stopAll(){[S.unP,S.unU,S.unE,S.unA,S.unN].forEach(f=>f&&f());S.unP=S.unU=S.unE=S.unA=S.unN=null;S.acc=null;S.nots=null;S.patients=[];S.users=[];S.E=[];S.pid=null;S.Eready=false}
 
 /* ---------------- actions ---------------- */
