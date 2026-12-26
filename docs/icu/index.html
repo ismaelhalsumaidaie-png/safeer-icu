@@ -1686,7 +1686,8 @@ function sbarView(f,sn){f=f||{};sn=sn||{};const kv=L=>L.length?`<div class="rg">
 function roundHead(type,e){const sn=e?e.snap:roundSnap();
   if(type==='iround')return snapBox(sn,'',SPH,'Specialist note');
   if(type==='sbar')return e&&e.fv!==2?sbarView(e.from,sn)+'<div class="meta" style="margin:-4px 0 12px">Taken from the record when this was saved.</div>':'';
-  return snapBox(sn,e?'Taken from the record when this was saved.':'Taken from the record now. To change a number, update its own tab.',RDY,'Ready numbers')}
+  /* the ready numbers are shown once, folded, on the day page; the round still saves its own copy */
+  return''}
 /* the hand-off pulls the latest resident round and intensivist round, so nothing is written twice */
 function sbarFrom(){const R=by('round')[0],I=by('iround')[0],o={},d0=new Date();d0.setHours(0,0,0,0);
   if(R){const v=(k)=>{const x=R[k];return Array.isArray(x)?x.join(', '):x!=null&&x!==''?String(x):''};
@@ -1788,7 +1789,7 @@ function roundTab(p){const tk=P().status==='active'&&!isCons(),act=tk&&!isNurse(
     /* 1. hand-off from the previous shift */
     const PH=prevHO(k);const top=PH?`<div class="rgrp"><div class="rgh">Hand-off from the previous shift</div><div class="rent">${body(PH)}<div class="meta" style="margin-top:8px">${who(PH)} · ${fmt(PH.t)}</div></div></div>`:'';
     /* 2. ready numbers, live for today */
-    const ready=isT&&!isNurse()?`<div class="rgrp"><div class="rgh">Ready numbers</div>${snapBox(roundSnap(),'Taken from the record now. Change a number in its own tab.',RDY,'From the record')}</div>`:'';
+    const ready=isT&&!isNurse()?`<details class="rsec" data-id="${'s'+k+'rdy'}" ${(S.ropen||{})['s'+k+'rdy']?'open':''}><summary><b>Ready numbers</b><span class="rsc"><span class="meta">Tap to open</span></span></summary>${snapBox(roundSnap(),'Taken from the record now. Change a number in its own tab.',RDY,'From the record')}</details>`:'';
     /* 3. resident morning round, with shift events */
     const R=ofT('round'),EV=D.filter(e=>e.type==='note').slice().reverse();
     const evb=EV.length||act&&isT?`<div class="rs rev"><div class="rh">Shift events${EV.length?' · '+EV.length:''}</div>${EV.map(e=>`<div class="rent">${body(e)}<div class="meta" style="margin-top:6px">${who(e)} · ${fmt(e.t)}${e.editedBy?' · edited by '+esc(e.editedBy):''}</div>${eBtns(e)}</div>`).join('')||'<div class="meta">No events recorded.</div>'}${act&&isT?'<div class="btns" style="margin-top:6px"><button class="btn sm" data-act="radd" data-t="note">Add event</button></div>':''}</div>`:'';
