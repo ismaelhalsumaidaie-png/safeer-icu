@@ -39,7 +39,7 @@ public class CamProvider extends ContentProvider {
         return ParcelFileDescriptor.open(f, ParcelFileDescriptor.parseMode(mode));
     }
 
-    @Override public String getType(Uri uri) { return "image/jpeg"; }
+    @Override public String getType(Uri uri) { String n = uri.getLastPathSegment(); return n != null && n.endsWith(".pdf") ? "application/pdf" : "image/jpeg"; }
     /** Name and size, which the web view asks for before it reads the photo. */
     @Override
     public Cursor query(Uri u, String[] p, String s, String[] a, String o) {

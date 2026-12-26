@@ -1880,7 +1880,7 @@ async function renderReport(){
   let E;try{E=await store.getEntries(pid)}catch(e){toast(e.message);return}
   if(S.r.v!=='report'||S.r.pid!==pid)return;
   const keep=S.E;S.E=E;let html;try{html=reportHTML(p,E)}finally{S.E=keep}
-  $('#app').innerHTML=bar('ICU summary',top,1)+`<main class="wrap rp"><div class="noprint btns" style="margin-bottom:12px"><button class="btn pr" data-act="print">Print / save as PDF</button><button class="btn" data-act="repn">${S.repShort?'Include':'Leave out'} progress notes</button><button class="btn" data-act="go" data-h="#/p/${p.id}/sum">Back to patient</button></div>${html}</main>`;
+  $('#app').innerHTML=bar('ICU summary',top,1)+`<main class="wrap rp"><div class="noprint btns" style="margin-bottom:12px"><button class="btn pr" data-act="print">Print / save as PDF</button><button class="btn" data-act="pdf">Share PDF</button><button class="btn" data-act="repn">${S.repShort?'Include':'Leave out'} progress notes</button><button class="btn" data-act="go" data-h="#/p/${p.id}/sum">Back to patient</button></div>${html}</main>`;
   S.shown='report';window.scrollTo(0,0)}
 /* printable vital signs chart: one small line per sign over the stay */
 function vChart(V){const S=[['HR',e=>e.hr,'bpm'],['MAP',mapOf,'mmHg'],['SpO₂',e=>e.spo2,'%'],['RR',e=>e.rr,'/min'],['Temp',e=>e.temp,'°C']];
@@ -1922,6 +1922,17 @@ function reportHTML(p,E){
   ${card('Lines and devices',D.length?`<table><thead><tr><th>Device</th><th>Inserted</th><th>Removed</th><th>Days</th></tr></thead><tbody>${D.map(d=>`<tr><td>${esc([d.dtype,d.site].filter(Boolean).join(' · '))}${d.note?`<div class="meta">${esc(d.note)}</div>`:''}${(d.dress||[]).length?`<div class="meta">Last dressing ${fmt(d.dress[d.dress.length-1].at)} · ${esc(d.dress[d.dress.length-1].by||'')}</div>`:''}</td><td>${fmt(d.t)}${d.ins?`<div class="meta">${esc(d.ins)}</div>`:''}</td><td>${d.removed?fmt(d.removed):out?'In place at discharge':'In place'}</td><td>${days(d.t,d.removed)}</td></tr>`).join('')}</tbody></table>`:none)}
   ${S.repShort||!prog.length?'':card('Progress notes and rounds',prog.map(n=>ln(n.t,(n.kind||'Note')+' – '+(n.by||'')+'\n'+n.text)).join(''))}
   <div class="card">${Ph.length?`<div class="meta">${Ph.length} photo${Ph.length>1?'s':''} kept in the app${out?' for '+PHOTO_DAYS+' days after discharge':''}, not printed here.</div>`:''}<div class="sg"><div>Prepared by</div><div>ICU specialist – name, signature, date</div></div></div>`}
+/* Share PDF: the page on screen made into a PDF on this phone (nothing is uploaded), then the phone's share sheet (WhatsApp, Files…) or a download */
+let h2p=null;
+const loadH2p=()=>h2p||(h2p=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='lib/html2pdf.bundle.min.js';sc.onload=()=>ok(window.html2pdf);sc.onerror=()=>{h2p=null;no(new Error('Could not load the PDF maker. Check the connection and try again.'))};document.head.appendChild(sc)}));
+async function sharePdf(btn){const el=document.querySelector('main.wrap');if(!el)return;const p=S.patients.find(x=>x.id===(S.r&&S.r.pid))||P(),old=btn.textContent;btn.disabled=true;btn.textContent='Making PDF…';
+  try{const mk=await loadH2p(),nm=(S.shown==='handover'?'ICU-handover':'ICU-summary-'+String(p&&p.name||'patient').replace(/[^\p{L}\p{N}]+/gu,'-'))+'-'+new Date().toISOString().slice(0,10)+'.pdf';
+    const blob=await mk().set({margin:[10,8,10,8],filename:nm,image:{type:'jpeg',quality:0.92},html2canvas:{scale:2,backgroundColor:'#ffffff',ignoreElements:x=>x.classList&&x.classList.contains('noprint')},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy'],avoid:['tr','.card','.it']}}).from(el).outputPdf('blob');
+    if(window.Android&&Android.sharePdf){const b64=await new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(',')[1]);fr.onerror=no;fr.readAsDataURL(blob)});const m=Android.sharePdf(nm,b64);if(m)toast(m);return}
+    const f=new File([blob],nm,{type:'application/pdf'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:nm})}catch(e){if(e&&e.name!=='AbortError')throw e}return}
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nm;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);toast('PDF saved to your downloads.')}
+  catch(e){toast(e.message||String(e))}finally{btn.disabled=false;btn.textContent=old}}
 async function renderHandover(){
   S.shown='handover';
   $('#app').innerHTML=bar('Handover sheet',fmtD(Date.now()),1)+'<main class="wrap"><div class="empty">Preparing…</div></main>';
@@ -1939,7 +1950,7 @@ async function renderHandover(){
      ${(()=>{const vs=ventState(E,p),r=b('vent')[0];return vs.on?`<div><b>Ventilation</b>Day ${dayN(vs.since)} · ${esc(r&&r.vmode||'')} FiO₂ ${r&&r.vfio2!=null?r.vfio2:'–'} PEEP ${r&&r.vpeep!=null?r.vpeep:'–'}${r&&r.vpplat!=null?' · Pplat '+r.vpplat:''}</div>`:''})()}
      <div><b>Microbiology</b>${C.slice(0,4).map(c=>esc(c.spec)+': '+esc(c.status)+(c.org?' – '+esc(c.org):'')).join('; ')||'–'}</div><div><b>Problems</b><span class="pre">${esc(bul(ppOf(p,E).problems)||'–')}</span></div>
      <div style="grid-column:1/-1"><b>Plan</b><span class="pre">${esc(ppOf(p,E).plan||'–')}</span></div></div></div>`}).join('');
-  $('#app').innerHTML=bar('Handover sheet',fmtD(Date.now()),1)+`<main class="wrap ho"><div class="noprint btns" style="margin-bottom:12px"><button class="btn pr" data-act="print">Print / save as PDF</button></div>
+  $('#app').innerHTML=bar('Handover sheet',fmtD(Date.now()),1)+`<main class="wrap ho"><div class="noprint btns" style="margin-bottom:12px"><button class="btn pr" data-act="print">Print / save as PDF</button><button class="btn" data-act="pdf">Share PDF</button></div>
   <h1>ICU handover · ${fmt(Date.now())}</h1><p class="meta">${act.length} patients · prepared by ${esc(S.me.name)}</p>${blocks||'<div class="empty">No active patients.</div>'}</main>`}
 
 function render(){
@@ -2047,6 +2058,7 @@ document.addEventListener('click',async ev=>{
    case'approvec':try{if(S.acc===null)throw Error('setup');await store.updateUser(b.dataset.u,{approved:true,role:'consultant'});toast('Approved. Now send a patient from the patient’s Notes tab.')}catch(x){toast(/setup|role_check/.test(x.message)?'Consultant accounts are not set up on the server yet.':'Not saved: '+x.message)}break;
    case'consult':consultForm(p);break;
    case'nots':openNots();break;
+   case'pdf':sharePdf(b);break;
    case'repn':S.repShort=!S.repShort;renderReport();break;
    case'notgo':closeSheet();location.hash='#/p/'+b.dataset.p+'/'+(b.dataset.tab==='note'?'note':'sum');break;
    case'batt':if(window.Android&&Android.notifySettings)Android.notifySettings();break;

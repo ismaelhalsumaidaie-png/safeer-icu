@@ -217,6 +217,25 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** Share PDF: the report made in the page, handed to the phone's share sheet from this app's private cache (no upload, no copy in Downloads). */
+        @JavascriptInterface
+        public String sharePdf(String name, String b64) {
+            try {
+                String safe = name.replaceAll("[^\\p{L}\\p{N}._-]+", "-");
+                if (!safe.endsWith(".pdf")) safe += ".pdf";
+                File f = new File(CamProvider.dir(MainActivity.this), safe);
+                try (OutputStream o = new FileOutputStream(f)) { o.write(Base64.decode(b64, Base64.DEFAULT)); }
+                Uri uri = CamProvider.uriFor(MainActivity.this, safe);
+                Intent send = new Intent(Intent.ACTION_SEND).setType("application/pdf")
+                        .putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                final Intent chooser = Intent.createChooser(send, "Share PDF");
+                runOnUiThread(() -> startActivity(chooser));
+                return "";
+            } catch (Exception e) {
+                return "Could not share the PDF: " + e.getMessage();
+            }
+        }
+
         @JavascriptInterface
         public String save(String name, String text) {
             try {
