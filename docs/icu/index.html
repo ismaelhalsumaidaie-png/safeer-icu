@@ -913,7 +913,9 @@ const CKF=[['t','Time','dt',{req:1}],['done','Done today (FAST HUGS BID)','c',{o
    sbar   = hand-off: the off-duty resident hands over; it fills itself from the file and the latest rounds
    Numbers are never typed: they are saved from the record (e.snap). Older rounds keep the fields they were written with. */
 /* resident morning round (no hospital form for it; follows the layout Ismael approved on 25 Dec): a quick check per system, then the resident's notes */
-const RNF=[['t','Date & time','dt',{req:1}],
+/* written notes in the three round forms take several lines: the keyboard's Enter adds a line instead of jumping to the next field */
+const ML=(F,skip=[])=>F.map(x=>x[2]==='t'&&x[3]&&x[3].w&&!skip.includes(x[0])?[x[0],x[1],x[2],{...x[3],ml:1}]:x);
+const RNF=ML([['t','Date & time','dt',{req:1}],
  ['h','CNS'],['gE','GCS – Eye','r',{o:['1','2','3','4']}],['gV','GCS – Verbal (T = intubated)','r',{o:['1','2','3','4','5','T']}],['gM','GCS – Motor','r',{o:['1','2','3','4','5','6']}],['gcs','GCS total (fills itself)','n',{ns:1}],['rass','RASS – if sedated','r',{o:RASSO}],['pup','Pupils','t',{qp:['Equal, reactive','Unequal','Sluggish','Fixed dilated']}],['nx','Signs','c',{o:['Focal deficit','Fits']}],['neuro','CNS – note','t',{w:1}],
  ['h','Respiratory'],['resp','Breath sounds','t',{w:1,qp:['Clear','Crackles','Wheeze','Reduced air entry']}],['rsup','Support','r',{o:['Room air','O₂','NIV','Ventilator']}],
  ['h','Cardiac'],['cstab','Haemodynamics','r',{o:['Stable','Unstable']}],['hyd','Hydration','r',{o:['Euvolaemic','Oedematous','Dry']}],['cvs','Cardiac – note','t',{w:1}],
@@ -922,10 +924,10 @@ const RNF=[['t','Date & time','dt',{req:1}],
  ['h','Skin'],['sore','Ulcers (site, degree)','t',{w:1}],
  ['h','Infection'],['fever','Fever','r',{o:['No','Yes']}],['inf','Infection – note','t',{w:1}],
  ['h','Resident notes'],['rnote','Notes and impression','a',{w:1,rows:3}],
- ['h','Daily checklist (FAST HUGS BID)'],['chk','Done today','c',{o:FH}]];
+ ['h','Daily checklist (FAST HUGS BID)'],['chk','Done today','c',{o:FH}]]);
 const PMHX=['HTN','DM','Asthma','COPD','IHD','HF','Stroke','CKD'];
 /* the intensivist review follows the hospital's Specialist Note form, section by section */
-const IRF=[['t','Date & time','dt',{req:1}],
+const IRF=ML([['t','Date & time','dt',{req:1}],
  ['h','Background'],['pmhx','Past medical Hx','c',{o:PMHX}],['psx','Past surgical Hx','t',{w:1}],['pdx','Primary diagnosis','t',{w:1}],['cause','Cause of admission','t',{w:1}],['ddx','DDx','t',{w:1}],
  ['probs','Active problems – one per line (shown on the Summary)','a',{w:1,rows:3}],
  ['h','CNS'],['igcs','GCS / RASS','t'],['ineu','CNS','c',{o:['Normal','Focal neurology','Fit']}],['ipl','Pupils Lt','t'],['ipr','Pupils Rt','t'],['iosl','OSD Lt','t'],['iosr','OSD Rt','t'],
@@ -942,13 +944,13 @@ const IRF=[['t','Date & time','dt',{req:1}],
  ['h','Events, management and recommendations'],['dec','Events, management and recommendations','a',{w:1,rows:4}],
  ['iplan','Plan – one per line (shown on the Summary)','a',{w:1,rows:3}],
  ['plan','Orders – one per line (the resident marks each one in the Orders checklist)','a',{w:1,rows:3}],
- ['inv','Investigations to be done – one per line (in the Orders checklist too)','a',{w:1,rows:2}]];
+ ['inv','Investigations to be done – one per line (in the Orders checklist too)','a',{w:1,rows:2}]]);
 /* a saved form, section by section, as the paper form reads */
 const fsec=(F,e,skip)=>{const out=[];let h=null,cur=[];const fl=()=>{if(h&&cur.length)out.push([h,cur.join('\n')]);cur=[]};
   F.forEach(([k,l,kind])=>{if(k==='h'){fl();h=l;return}if(k==='t'||skip.includes(k))return;const v=Array.isArray(e[k])?e[k].join(', '):e[k];if(v!=null&&v!=='')cur.push((kind==='a'?'':l+': ')+v)});fl();return out};
 const isec=e=>fsec(IRF,e,['dec','plan','inv','probs','iplan']);
 /* hand-off follows the hospital's SBAR Resident Hand-Off form; Orders and Events and notes are Ismael's additions */
-const SBF=[['t','Date & time','dt',{req:1}],
+const SBF=ML([['t','Date & time','dt',{req:1}],
  ['h','Situation'],['spn','Patient’s name','t',{w:1}],['sage','Age','t'],['sicud','ICU day','t'],['sreason','Reason for admission','t',{w:1}],
  ['h','Background'],['smh','Medical history','t',{w:1}],['ssh','Surgical history','t',{w:1}],['sall','Allergies','t',{w:1}],
  ['h','Neurology'],['sgcs','GCS / RASS (E, V, M)','t',{w:1}],['sneu','Consciousness','r',{o:['Oriented','Confused','Comatose']}],
@@ -964,7 +966,7 @@ const SBF=[['t','Date & time','dt',{req:1}],
  ['h','Lines and infusions'],['slines','IV lines','a',{w:1,rows:2}],['sfluid','Fluid infusions','a',{w:1,rows:2}],['ssupp','Support infusions','a',{w:1,rows:2}],['ssed','Sedation','t',{w:1}],['sdrn','Drains','a',{w:1,rows:2}],
  ['h','Recommendations'],['goals','Goals','a',{w:1,rows:2}],['mapg','MAP goal','t',{qp:['≥ 65','≥ 70','≥ 80']}],['sbpg','SYS goal','t',{qp:['< 140','< 160','> 90']}],
  ['ho','Orders – one per line (they go to the next day’s Orders checklist)','a',{w:1,rows:3}],['evn','Events and notes','a',{w:1,rows:3}],
- ['h','Hand-off'],['hon','Resident doctor on-duty','t',{w:1}]];
+ ['h','Hand-off'],['hon','Resident doctor on-duty','t',{w:1}]],['spn','hon']);
 const RKIND={round:['Resident morning round','pr'],iround:['Intensivist review','in'],sbar:['Hand-off (SBAR)','wa']},RTYPES=Object.keys(RKIND);
 /* a system on screen: ticks as chips, then the resident's words; old keys from earlier versions are listed too */
 const RSYS=[['Neuro',[['gcs','GCS'],['gev','E V M'],['rass','RASS'],['nlvl'],['pup','Pupils'],['pupl','Pupil L'],['pupr','Pupil R'],['nx']],'neuro'],['Respiratory',[['rsup'],['rx'],['cough','Cough'],['ausc','Chest']],'resp'],
@@ -1097,6 +1099,7 @@ function fieldHTML([k,l,kind,o={}],val,last={}){
   else if(kind==='r')inp=`<div class="chips">${o.o.map(x=>`<label><input type="radio" name="${k}" value="${esc(x)}" ${String(x)===String(v??'')?'checked':''}><span>${esc(x)}</span></label>`).join('')}</div>`;
   else if(kind==='c')inp=`<div class="chips">${o.o.map(x=>`<label><input type="checkbox" name="${k}" value="${esc(x)}" ${(v||[]).includes(x)?'checked':''}><span>${esc(x)}</span></label>`).join('')}</div>`;
   else if(kind==='a')inp=`<textarea name="${k}" rows="${o.rows||3}" enterkeyhint="enter" placeholder="${esc(o.ph||'')}" ${req}>${esc(v||'')}</textarea>${o.soap?'<button type="button" class="lnk" data-soap="1">Insert S / O / A / P template</button>':''}${o.app?`<div class="qp">${o.app.map(x=>`<button type="button" data-app="${k}" data-v="${esc(x)}">+ ${esc(x)}</button>`).join('')}</div>`:''}`;
+  else if(o.ml)inp=`<textarea name="${k}" rows="${o.rows||2}" enterkeyhint="enter" data-grow="1" placeholder="${esc(o.ph||'')}" ${req}>${esc(v||'')}</textarea>${o.qp?`<div class="qp">${o.qp.map(x=>{const [a]=Array.isArray(x)?x:[x];return`<button type="button" data-fill="${k}" data-v="${esc(a)}">${esc(a)}</button>`}).join('')}</div>`:''}`;
   else inp=`<input name="${k}" value="${esc(v||'')}" placeholder="${esc(o.ph||'')}" ${o.list?`list="${o.list}"`:''} ${o.ac?'data-ac="1"':''} autocomplete="off" ${req}>${o.ac?'<div class="sug"></div>':''}${o.qp?`<div class="qp">${o.qp.map(x=>{const [a,c]=Array.isArray(x)?x:[x];return`<button type="button" data-fill="${k}" data-v="${esc(a)}"${c?` data-cat="${esc(c)}"`:''}>${esc(a)}</button>`}).join('')}</div>`:''}`;
   return`<div class="f${w}"><span>${esc(l)}${o.req?' *':''}</span>${inp}</div>`;
 }
@@ -1132,6 +1135,7 @@ function sheet(title,body,{submit='Save',onSubmit}={}){
   ['pointerup','pointercancel','pointerleave'].forEach(k=>f.addEventListener(k,stop));
   f.addEventListener('pointerout',e=>{if(e.target.closest('[data-step]'))stop()});
   f.addEventListener('contextmenu',e=>{if(e.target.closest('[data-step]'))e.preventDefault()});
+  const grow=ta=>{ta.style.height='auto';ta.style.height=ta.scrollHeight+2+'px'};f.querySelectorAll('textarea[data-grow]').forEach(ta=>{if(ta.value)grow(ta)});f.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('textarea[data-grow]'))grow(e.target)});
   f.addEventListener('click',e=>{const t=e.target.closest('[data-soap],[data-step],[data-fill],[data-app],[data-now],[data-sug]');if(!t)return;const d=t.dataset;
     if(d.soap){const ta=f.elements.text;ta.value=(ta.value?ta.value+'\n\n':'')+'S: \nO: \nA: \nP: ';ta.focus()}
     else if(d.step){if(held)held=false;else stepNum(t)}
