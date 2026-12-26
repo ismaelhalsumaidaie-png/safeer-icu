@@ -160,6 +160,11 @@ public class MainActivity extends Activity {
         if (!h.isEmpty()) web.evaluateJavascript("location.hash='" + h + "'", null);
     }
 
+    void openPrint() {
+        PrintManager pm = (PrintManager) getSystemService(PRINT_SERVICE);
+        pm.print("Safeer ICU", web.createPrintDocumentAdapter("Safeer ICU"), new PrintAttributes.Builder().build());
+    }
+
     /** Lets the web app print (handover sheet) and save its data export. */
     class Bridge {
         @JavascriptInterface
@@ -209,31 +214,35 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void print() {
-            runOnUiThread(() -> {
-                PrintManager pm = (PrintManager) getSystemService(PRINT_SERVICE);
-                pm.print("Safeer ICU", web.createPrintDocumentAdapter("Safeer ICU"),
-                        new PrintAttributes.Builder().build());
-            });
-        }
+        public void print() { runOnUiThread(MainActivity.this::openPrint); }
 
-        /** Share PDF: the report made in the page, handed to the phone's share sheet from this app's private cache (no upload, no copy in Downloads). */
+        /** Share PDF: the page's print layout saved as a real-text PDF in this app's private cache, then the share sheet (no upload, no copy in Downloads).
+         *  If this phone does not allow saving that way, the normal print screen opens instead, where "Save as PDF" does the same. */
         @JavascriptInterface
-        public String sharePdf(String name, String b64) {
-            try {
-                String safe = name.replaceAll("[^\\p{L}\\p{N}._-]+", "-");
-                if (!safe.endsWith(".pdf")) safe += ".pdf";
-                File f = new File(CamProvider.dir(MainActivity.this), safe);
-                try (OutputStream o = new FileOutputStream(f)) { o.write(Base64.decode(b64, Base64.DEFAULT)); }
-                Uri uri = CamProvider.uriFor(MainActivity.this, safe);
-                Intent send = new Intent(Intent.ACTION_SEND).setType("application/pdf")
-                        .putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                final Intent chooser = Intent.createChooser(send, "Share PDF");
-                runOnUiThread(() -> startActivity(chooser));
-                return "";
-            } catch (Exception e) {
-                return "Could not share the PDF: " + e.getMessage();
-            }
+        public String sharePdf(String name) {
+            final String safe0 = name.replaceAll("[^\\p{L}\\p{N}._-]+", "-");
+            final String safe = safe0.endsWith(".pdf") ? safe0 : safe0 + ".pdf";
+            runOnUiThread(() -> {
+                try {
+                    File f = new File(CamProvider.dir(MainActivity.this), safe);
+                    PrintAttributes attrs = new PrintAttributes.Builder()
+                            .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
+                            .setResolution(new PrintAttributes.Resolution("pdf", "pdf", 600, 600))
+                            .setMinMargins(PrintAttributes.Margins.NO_MARGINS).build();
+                    android.print.PdfSaver.save(web.createPrintDocumentAdapter(safe), attrs, f, new android.print.PdfSaver.Done() {
+                        @Override public void ok(File out) {
+                            runOnUiThread(() -> {
+                                Uri uri = CamProvider.uriFor(MainActivity.this, out.getName());
+                                Intent send = new Intent(Intent.ACTION_SEND).setType("application/pdf")
+                                        .putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                                startActivity(Intent.createChooser(send, "Share PDF"));
+                            });
+                        }
+                        @Override public void fail(String why) { runOnUiThread(() -> openPrint()); }
+                    });
+                } catch (Throwable t) { openPrint(); }
+            });
+            return "";
         }
 
         @JavascriptInterface

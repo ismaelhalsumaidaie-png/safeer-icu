@@ -195,13 +195,14 @@ table.t{border-collapse:collapse;font-size:13px;min-width:100%;font-variant-nume
 .ho .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;font-size:12.5px}
 .ho .row2 div b{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mu)}
 @media(max-width:600px){.ho .row2{grid-template-columns:1fr}}
+@page{size:A4;margin:12mm 10mm}
 @media print{
  :root{--bg:#fff;--s:#fff;--s2:#fff;--tx:#000;--mu:#444;--ol:#bbb;--sh:none}
  .bar,.fab,.noprint,#toast{display:none!important}
  body{background:#fff}.wrap{padding:0;max-width:none}
  .card{border:1px solid #999;border-radius:6px;padding:8px;margin-bottom:6px}
  .ho .row2{grid-template-columns:1fr 1fr;font-size:10.5px}
- .rp{font-size:10.5pt}.rp .card{border:0;border-radius:0;padding:0 0 6px;box-shadow:none}.rp tr,.rp .ln{break-inside:avoid}.rp h3{break-after:avoid}
+ .rp{font-size:10.5pt}.rp .card{border:0;border-radius:0;padding:0 0 6px;box-shadow:none}.rp tr,.rp .ln,.rp svg,.rp dl>*{break-inside:avoid}.rp h4{break-after:avoid}.rp h3{break-after:avoid}
 }
 .rnd>summary{list-style:none;display:flex;align-items:center;gap:10px;cursor:pointer}.rnd>summary::-webkit-details-marker{display:none}
 .rnd .rsm{display:flex;flex-direction:column;flex:1;min-width:0}.rnd .rsc{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
@@ -1883,7 +1884,10 @@ async function renderReport(){
   $('#app').innerHTML=bar('ICU summary',top,1)+`<main class="wrap rp"><div class="noprint btns" style="margin-bottom:12px"><button class="btn pr" data-act="print">Print / save as PDF</button><button class="btn" data-act="pdf">Share PDF</button><button class="btn" data-act="repn">${S.repShort?'Include':'Leave out'} progress notes</button><button class="btn" data-act="go" data-h="#/p/${p.id}/sum">Back to patient</button></div>${html}</main>`;
   S.shown='report';window.scrollTo(0,0)}
 /* printable vital signs chart: one small line per sign over the stay */
-function vChart(V){const S=[['HR',e=>e.hr,'bpm'],['MAP',mapOf,'mmHg'],['SpO₂',e=>e.spo2,'%'],['RR',e=>e.rr,'/min'],['Temp',e=>e.temp,'°C']];
+function vChart(V){return tChart(V,[['HR',e=>e.hr,'bpm'],['MAP',mapOf,'mmHg'],['SpO₂',e=>e.spo2,'%'],['RR',e=>e.rr,'/min'],['Temp',e=>e.temp,'°C']])}
+/* key lab trends for the report, one small line per test with two or more results */
+const lChart=L=>tChart(L,['hb','wbc','plt','cr','urea','na','k','lac','crp','pct'].filter(k=>LR[k]).map(k=>[LR[k].l,e=>e[k],LR[k].u||'']));
+function tChart(V,S){if(!V.length)return'';
   const t0=V[0].t,t1=Math.max(V[V.length-1].t,t0+36e5),W=640,Hh=56,X=t=>40+(t-t0)/(t1-t0)*(W-90);
   const rows=S.map(([l,f,u])=>{const P=V.map(e=>[e.t,nv(f(e))]).filter(z=>z[1]!=null);if(P.length<2)return'';const lo=Math.min(...P.map(z=>z[1])),hi=Math.max(...P.map(z=>z[1])),Y=v=>Hh-6-(hi===lo?0.5:(v-lo)/(hi-lo))*(Hh-14);
     return`<svg viewBox="0 0 ${W} ${Hh}" width="100%" style="display:block;margin-bottom:2px"><text x="0" y="14" font-size="11" font-weight="600">${l}</text><text x="0" y="28" font-size="9" fill="#666">${u}</text><text x="${W-46}" y="12" font-size="9" fill="#666">${num(hi)}</text><text x="${W-46}" y="${Hh-4}" font-size="9" fill="#666">${num(lo)}</text><line x1="40" y1="${Hh-4}" x2="${W-50}" y2="${Hh-4}" stroke="#ccc"/><polyline fill="none" stroke="#333" stroke-width="1.5" points="${P.map(([t,v])=>X(t).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}"/>${P.map(([t,v])=>`<circle cx="${X(t).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="1.8" fill="#333"/>`).join('')}</svg>`}).join('');
@@ -1902,7 +1906,7 @@ function reportHTML(p,E){
   const medT=(A,stop)=>A.length?`<table><thead><tr><th>Drug</th><th>Dose · route · frequency</th><th>Started</th>${stop?'<th>Stopped</th>':'<th>Last change</th>'}<th>Days</th></tr></thead><tbody>${A.map(m=>{const h=H(m),ch=h.filter(x=>x.a==='Dose changed');return`<tr><td><b>${esc(m.name)}</b><div class="meta">${esc([medGrp(m),m.ind].filter(Boolean).join(' · '))}</div></td><td>${esc(medStr(m)||'–')}${stop||isVaso(m)?ch.map(x=>`<div class="meta">${esc(doseOf(x.from)||x.from)} → ${esc(doseOf(x.to)||x.to)}, ${fmt(x.at)}</div>`).join(''):''}</td><td>${fmt(m.t)}${m.by?`<div class="meta">${esc(m.by)}</div>`:''}</td><td>${stop?fmt(m.stop):h.length?fmt(h[h.length-1].at):'–'}</td><td>${days(m.t,stop?m.stop:end)}</td></tr>`}).join('')}</tbody></table>`:none;
   const vs=ventSpans(E),vh=vs.reduce((a,[f,t])=>a+((t||end)-f),0),F=b('fluid'),cum=F.reduce((a,e)=>a+fnet(e),0),D=b('device'),C=b('culture'),R=b('crrt'),course=courseOf(p,E,end);
   const cons=N.filter(n=>n.kind==='Consultation'||n.kind==='Consultation answer'),prog=N.filter(n=>!['Consultation','Consultation answer','Event','Procedure','Family meeting'].includes(n.kind)),Ph=b('photo');
-  return`<div class="card"><h1>${!out?'ICU summary – patient still in the ICU':died?'ICU summary – death':'ICU discharge summary'}</h1><div class="meta" style="margin:2px 0 10px">Safeer ICU · printed ${fmtY(Date.now())} by ${esc(S.me.name)}</div>
+  return`<div class="card"><h1>ICU Medical Report</h1><div style="font-weight:600;margin-top:2px">${!out?'Patient still in the ICU':died?'Death in the ICU':'Discharged from the ICU'}</div><div class="meta" style="margin:2px 0 10px">Safeer ICU · printed ${fmtY(Date.now())} by ${esc(S.me.name)}</div>
     ${dl([['Patient',p.name],['MRN',p.mrn],['Age / sex',[p.age!=null?p.age+' years':'',p.sex].filter(Boolean).join(' · ')],['Weight / height',[p.wt?p.wt+' kg':'',p.ht?p.ht+' cm':''].filter(Boolean).join(' · ')],['Bed',p.bed],['Responsible intensivist',p.cons],['ICU admission',fmtY(p.admit)],[!out?'Status':died?'Death':'ICU discharge',!out?'In the ICU, day '+dayN(p.admit):fmtY(p.outAt)],['Outcome',out?p.outcome||'Discharged':null],['ICU stay',out?dayN(p.admit,end)+' days':null]])}</div>
   ${card('Admission',dl([['Admitted from',p.source],['Type',[p.atype,p.spec].filter(Boolean).join(' · ')],['Referring doctor',p.refdoc],['Diagnosis',p.dx],['Comorbidities',(p.como||[]).join(', ')],['Other history',p.pmh],['Home medications',p.hmeds],['Allergies',p.allergy||'Not recorded'],['Code status',p.code],['Isolation',p.iso==='None'?'':p.iso],
      ['First vital signs',fv?[fv.hr!=null?'HR '+fv.hr:'',fv.sbp!=null?'BP '+fv.sbp+'/'+(fv.dbp??'–'):'',fv.rr!=null?'RR '+fv.rr:'',fv.spo2!=null?'SpO₂ '+fv.spo2+'%':'',fv.temp!=null?'T '+fv.temp:'',fv.gcs!=null?'GCS '+fv.gcs:'',fv.o2].filter(Boolean).join(' · ')+' ('+fmt(fv.t)+')':''],
@@ -1914,25 +1918,20 @@ function reportHTML(p,E){
      ['Vasoactive drugs',M.filter(isVaso).map(m=>{const T=[m.t,...(m.hist||[]).map(h=>h.at)],D=T.map(t=>parseDose(medAt(m,t))).filter(x=>x.r!=null),u=new Set(D.map(x=>x.u));return m.name+(D.length&&u.size===1?', highest '+Math.max(...D.map(x=>x.r))+' '+D[0].u:m.dose?', '+m.dose:'')+', '+fmt(m.t)+' to '+(goes(m)?(out?'discharge':'now'):fmt(m.stop))}).join('\n')||'No'],
      ['CRRT / dialysis',R.length?[...new Set(R.map(e=>e.cmod).filter(Boolean))].join(', ')+', '+fmt(R[0].t)+' to '+fmt(R[R.length-1].t):'No'],['Fluid balance',(B=>B.I||B.O?'Cumulative '+sgn(B.N)+' mL (in '+Math.round(B.I)+', out '+Math.round(B.O)+')':'')(balWin(E,(p.admit||0)-1,end,+p.wt||0))]]))}
   ${card('Vital signs',four(V,VS)?vChart(V)+four(V,VS)+(lv?`<div class="meta" style="margin-top:6px">First ${fmt(fv.t)} · last ${fmt(lv.t)} · ${V.length} readings${lastOf('o2')?' · last oxygen support: '+esc(lastOf('o2'))+(lastOf('fio2')&&lastOf('o2')!=='Room air'?' '+lastOf('fio2')+'%':''):''}</div>`:''):none)}
-  ${card('Laboratory results',(()=>{const t=LABS.map(([g,a])=>[g,four(L,a.map(([k,l,u])=>[l+(u?' ('+u+')':''),e=>e[k]]))]).filter(x=>x[1]);return t.length?t.map(([g,h])=>`<h4>${esc(g)}</h4>${h}`).join('')+`<div class="meta" style="margin-top:6px">First ${fmt(L[0].t)} · last ${fmt(L[L.length-1].t)} · ${L.length} samples</div>`:none})())}
+  ${card('Laboratory results',(()=>{const ch=lChart(L);const t=LABS.map(([g,a])=>[g,four(L,a.map(([k,l,u])=>[l+(u?' ('+u+')':''),e=>e[k]]))]).filter(x=>x[1]);return t.length?ch+t.map(([g,h])=>`<h4>${esc(g)}</h4>${h}`).join('')+`<div class="meta" style="margin-top:6px">First ${fmt(L[0].t)} · last ${fmt(L[L.length-1].t)} · ${L.length} samples</div>`:none})())}
   ${card('Cultures',C.length?`<table><thead><tr><th>Sent</th><th>Specimen</th><th>Result</th><th>Sensitivity</th></tr></thead><tbody>${C.map(c=>`<tr><td>${fmt(c.t)}</td><td>${esc([c.spec,c.site].filter(Boolean).join(' · '))}</td><td>${esc([c.status||'Pending',c.org,(c.res||[]).join(', ')].filter(Boolean).join(' – '))}</td><td class="pre">${esc(c.sens||'')}</td></tr>`).join('')}</tbody></table>`:none)}
   ${card(!out?'Current medications':died?'Medications at the time of death':'Medications continuing at discharge',medT(M.filter(goes),0))}
   ${card('Medications stopped during the stay',medT(M.filter(m=>!goes(m)),1))}
   ${card('Consultations',cons.length?cons.map(n=>ln(n.t,(isAns(n)?'Answer – '+(n.by||'')+'\n':'Request – '+(n.by||'')+'\n')+String(n.text||'').replace(/^Consultation requested: /,''))).join(''):none)}
-  ${card('Lines and devices',D.length?`<table><thead><tr><th>Device</th><th>Inserted</th><th>Removed</th><th>Days</th></tr></thead><tbody>${D.map(d=>`<tr><td>${esc([d.dtype,d.site].filter(Boolean).join(' · '))}${d.note?`<div class="meta">${esc(d.note)}</div>`:''}${(d.dress||[]).length?`<div class="meta">Last dressing ${fmt(d.dress[d.dress.length-1].at)} · ${esc(d.dress[d.dress.length-1].by||'')}</div>`:''}</td><td>${fmt(d.t)}${d.ins?`<div class="meta">${esc(d.ins)}</div>`:''}</td><td>${d.removed?fmt(d.removed):out?'In place at discharge':'In place'}</td><td>${days(d.t,d.removed)}</td></tr>`).join('')}</tbody></table>`:none)}
+  ${card('Lines and devices',D.length?`<table><thead><tr><th>Device</th><th>Inserted</th><th>Removed</th><th>Days</th></tr></thead><tbody>${D.map(d=>`<tr><td>${esc([d.dtype,d.site].filter(Boolean).join(' · '))}${d.note?`<div class="meta">${esc(d.note)}</div>`:''}${(d.dress||[]).length?`<div class="meta">Last dressing ${fmt(d.dress[d.dress.length-1].at)} · ${esc(d.dress[d.dress.length-1].by||'')}</div>`:''}</td><td>${fmt(d.t)}${d.ins?`<div class="meta">${esc(d.ins)}</div>`:''}</td><td>${d.removed?fmt(d.removed):out?'In place at discharge':'In place'}</td><td>${(n=>!d.removed&&n>7?`<b>${n}</b><div class="meta">over 7 days</div>`:n)(days(d.t,d.removed))}</td></tr>`).join('')}</tbody></table>`:none)}
   ${S.repShort||!prog.length?'':card('Progress notes and rounds',prog.map(n=>ln(n.t,(n.kind||'Note')+' – '+(n.by||'')+'\n'+n.text)).join(''))}
   <div class="card">${Ph.length?`<div class="meta">${Ph.length} photo${Ph.length>1?'s':''} kept in the app${out?' for '+PHOTO_DAYS+' days after discharge':''}, not printed here.</div>`:''}<div class="sg"><div>Prepared by</div><div>ICU specialist – name, signature, date</div></div></div>`}
-/* Share PDF: the page on screen made into a PDF on this phone (nothing is uploaded), then the phone's share sheet (WhatsApp, Files…) or a download */
-let h2p=null;
-const loadH2p=()=>h2p||(h2p=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='lib/html2pdf.bundle.min.js';sc.onload=()=>ok(window.html2pdf);sc.onerror=()=>{h2p=null;no(new Error('Could not load the PDF maker. Check the connection and try again.'))};document.head.appendChild(sc)}));
-async function sharePdf(btn){const el=document.querySelector('main.wrap');if(!el)return;const p=S.patients.find(x=>x.id===(S.r&&S.r.pid))||P(),old=btn.textContent;btn.disabled=true;btn.textContent='Making PDF…';
-  try{const mk=await loadH2p(),nm=(S.shown==='handover'?'ICU-handover':'ICU-summary-'+String(p&&p.name||'patient').replace(/[^\p{L}\p{N}]+/gu,'-'))+'-'+new Date().toISOString().slice(0,10)+'.pdf';
-    const blob=await mk().set({margin:[10,8,10,8],filename:nm,image:{type:'jpeg',quality:0.92},html2canvas:{scale:2,backgroundColor:'#ffffff',ignoreElements:x=>x.classList&&x.classList.contains('noprint')},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy'],avoid:['tr','.card','.it']}}).from(el).outputPdf('blob');
-    if(window.Android&&Android.sharePdf){const b64=await new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(',')[1]);fr.onerror=no;fr.readAsDataURL(blob)});const m=Android.sharePdf(nm,b64);if(m)toast(m);return}
-    const f=new File([blob],nm,{type:'application/pdf'});
-    if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:nm})}catch(e){if(e&&e.name!=='AbortError')throw e}return}
-    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nm;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);toast('PDF saved to your downloads.')}
-  catch(e){toast(e.message||String(e))}finally{btn.disabled=false;btn.textContent=old}}
+/* Share PDF: the same print layout saved as a real-text PDF on this phone (nothing is uploaded).
+   Android app: the app writes the PDF and opens the share sheet. Elsewhere: the browser's own print screen, which saves or shares a PDF (iPhone: Share; computer: Save as PDF). */
+function sharePdf(btn){const p=S.patients.find(x=>x.id===(S.r&&S.r.pid))||P();
+  const nm=(S.shown==='handover'?'ICU-handover':'ICU-Medical-Report-'+String(p&&p.name||'patient').replace(/[^\p{L}\p{N}]+/gu,'-'))+'-'+new Date().toISOString().slice(0,10)+'.pdf';
+  if(window.Android&&Android.sharePdf){btn.disabled=true;const old=btn.textContent;btn.textContent='Making PDF…';setTimeout(()=>{btn.disabled=false;btn.textContent=old},4000);const m=Android.sharePdf(nm);if(m)toast(m);return}
+  toast(/iPhone|iPad|Macintosh/.test(navigator.userAgent)&&'ontouchend' in document?'In the print screen, tap Share to send or save the PDF.':'In the print screen, choose Save as PDF.');setTimeout(()=>window.print(),600)}
 async function renderHandover(){
   S.shown='handover';
   $('#app').innerHTML=bar('Handover sheet',fmtD(Date.now()),1)+'<main class="wrap"><div class="empty">Preparing…</div></main>';
