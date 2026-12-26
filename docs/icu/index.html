@@ -1804,7 +1804,9 @@ function roundTab(p){const tk=P().status==='active'&&!isCons(),act=tk&&!isNurse(
     const O=own.concat(hoL,carry),openN=O.filter(([e,x])=>ordOpen(e,x)).length;
     const sO=O.length?`<details class="rsec" data-id="${'s'+k+'ord'}" ${(S.ropen||{})['s'+k+'ord']??true?'open':''}><summary><b>Orders checklist</b><span class="rsc"><span class="chip ${openN?'wa':'ok'}">${openN?openN+' open':'All closed'}</span></span></summary>${O.map(([e,x])=>ordRow(e,x,srcOf(e,x,k),act&&isT)).join('')}</details>`:'';
     /* 6. hand-off to the next resident */
-    const H=ofT('sbar');const sH=sec('sbar','Hand-off to the next resident','Write hand-off',()=>true,ent(H),H.length?(H[0].recv?'<span class="chip ok">Received</span>':'<span class="chip wa">Not received</span>'):'<span class="chip">Not done</span>');
+    const H=ofT('sbar');/* only the newest hand-off is open; earlier ones of the day stay saved, folded under it */
+    const hEnt=H.length>1?ent(H.slice(0,1))+`<details class="rsec" data-id="${'s'+k+'hold'}" ${(S.ropen||{})['s'+k+'hold']?'open':''}><summary><b>Earlier hand-offs</b><span class="rsc"><span class="chip">${H.length-1}</span></span></summary>${ent(H.slice(1))}</details>`:ent(H);
+    const sH=sec('sbar','Hand-off to the next resident','Write hand-off',()=>true,hEnt,H.length?(H[0].recv?'<span class="chip ok">Received</span>':'<span class="chip wa">Not received</span>'):'<span class="chip">Not done</span>');
     /* nursing */
     const N=ofT('nnote');const sN=sec('nnote','Nursing notes','Add nursing note',()=>true,ent(N),`<span class="chip">${N.length||'No'} note${N.length===1?'':'s'}</span>`);
     const grp=(cls,h,x)=>x?`<div class="rgrp ${cls}"><div class="rgh">${h}</div>${x}</div>`:'';
