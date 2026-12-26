@@ -2060,7 +2060,7 @@ document.addEventListener('click',async ev=>{
 function openMenu(){
   const pend=isAdmin()?S.users.filter(u=>!u.approved&&!u.suspended&&roleOf(u)!=='admin').length:0;
   sheet('Menu',`<div class="phd" style="margin-bottom:10px"><div class="av">${esc(initials(S.me.name))}</div><div><b>${esc(S.me.name)}</b><div class="meta">${esc(S.me.email)}${S.me.grade?' · '+esc(S.me.grade):''}${isAdmin()?' · Admin':''}</div></div></div>
-  <div class="menu"><button type="button" data-act="go" data-h="#/">Patients</button>${S.nots?`<button type="button" data-act="nots">Notifications ${notNew()?`<span class="chip er">${notNew()} new</span>`:''}</button>`:''}${isCons()?'':'<button type="button" data-act="go" data-h="#/handover">Handover sheet (print)</button>'}
+  <div class="menu"><button type="button" data-act="go" data-h="#/">Patients</button>${isCons()?'':'<button type="button" data-act="go" data-h="#/handover">Handover sheet (print)</button>'}
   ${isAdmin()?`<button type="button" data-act="go" data-h="#/admin">Team members ${pend?`<span class="chip wa">${pend} waiting</span>`:''}</button>`:''}
   ${isAdmin()||store.mode==='demo'?'<button type="button" data-act="export">Back up all data</button>':''}${isAdmin()?'<button type="button" data-act="import">Restore from backup</button>':''}
   ${!window.Android&&store.webPushOn&&!(typeof Notification!=='undefined'&&Notification.permission==='granted')?'<button type="button" data-act="webpush">Turn on notifications on this phone</button>':''}${window.Android?'<button type="button" data-act="chkupd">Check for updates</button>':''}<button type="button" data-act="signout" style="color:var(--er)">Sign out</button></div>
