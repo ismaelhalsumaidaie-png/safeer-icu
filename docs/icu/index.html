@@ -790,6 +790,7 @@ const NOTEQ=['Stable overnight','Haemodynamically stable','Vasopressor weaned','
 const PF=[['h','Identity'],['name','Name / initials','t',{req:1,ph:'e.g. A.H.'}],['mrn','MRN / file no.','t'],['age','Age (years)','n',{ns:1}],['sex','Sex','r',{o:['Male','Female']}],['wt','Weight (kg)','n',{st:1,d:70}],['ht','Height (cm)','n',{st:1,d:170}],
  ['h','Admission'],['bed','Bed','t',{req:1,ph:'e.g. 4',qp:['1','2','3','4','5','6','7','8','9','10','11','12']}],['admit','ICU admission','dt',{req:1}],['source','Admitted from','r',{o:['Emergency department','Operating room','Ward','Other hospital','Other']}],['atype','Admission type','r',{o:['Medical','Surgical – emergency','Surgical – elective','Trauma','Obstetric']}],['dx','Admitting diagnosis','t',{req:1,w:1,qp:PROB}],['spec','Referring specialty','t',{qp:['Medicine','Surgery','Neurosurgery','Cardiology','Obstetrics','Orthopaedics','ED']}],['refdoc','Referring doctor','t',{ph:'e.g. the surgeon who operated'}],['cons','Responsible intensivist','t'],
  ['h','Background'],['como','Comorbidities','c',{o:COMO}],['pmh','Other history / surgeries','a'],['hmeds','Home medications','a'],['allergy','Allergies','t',{w:1,ph:'NKDA if none',qp:['NKDA','Penicillin','Cephalosporins','Sulfa','NSAIDs','Contrast','Latex']}],
+ ['h','Admission Assessment (resident)'],['axc','Consciousness','t',{w:1,ml:1}],['axcv','Cardiovascular','t',{w:1,ml:1}],['axr','Respiratory','t',{w:1,ml:1}],['axg','General exam','t',{w:1,ml:1}],['axa','Abdomen','t',{w:1,ml:1}],['axe','Edema','t',{w:1,ml:1}],['axo','Other details','t',{w:1,ml:1}],['axp','Initial active problems – one per line','a',{w:1,rows:3}],['axpl','Initial plan – one per line','a',{w:1,rows:3}],
  ['h','Status'],['code','Code status','r',{o:['Full code','DNR','Limited treatment']}],['iso','Isolation','r',{o:['None','Contact','Droplet','Airborne']}]];
 const O2=['Room air','Nasal cannula','Face mask','Non-rebreather mask','HFNC','NIV','Invasive MV','T-piece'];
 /* names and units used to read vasoactive drugs that older versions stored in the vital signs */
@@ -994,10 +995,17 @@ const RVF=[['assess','Overall, since the last round','r',{o:['Better','Same','Wo
  ['agree','Sign-off','c',{o:['Reviewed and agree with the resident’s round']}]];
 /* the review is for the ICU specialist or consultant (the admin too); visiting consultants only read */
 /* the Summary's problems and plan come from the latest intensivist review; older patients keep what was typed on the Summary */
-const ppOf=(p,E)=>{const I=(E||S.E).filter(e=>e.type==='iround'&&(e.probs||e.iplan)).sort((a,b)=>(b.t||0)-(a.t||0))[0];if(I)return{problems:I.probs||'',plan:I.iplan||'',by:I.by,at:I.t,rev:1};
-  /* until the first intensivist review: the resident's newest hand-off (reason for admission / goals + orders) or morning round (notes and impression) */
-  const R=(E||S.E).filter(e=>(e.type==='sbar'&&(e.sreason||e.goals||e.ho))||(e.type==='round'&&e.fv===2&&e.rnote)).sort((a,b)=>(b.t||0)-(a.t||0))[0];
+/* admission exam: written once on admission (Admit patient), kept as the baseline */
+const AXK=['axc','axcv','axr','axg','axa','axe','axo','axp','axpl'];
+const AXL=[['axc','Consciousness'],['axcv','Cardiovascular'],['axr','Respiratory'],['axg','General exam'],['axa','Abdomen'],['axe','Edema'],['axo','Other details']];
+/* active problems and plan, updated day by day: the resident's newest round or hand-off; the intensivist's review is final for its day,
+   so a resident entry replaces it only on a later day. Before any round: the problems and plan written on admission. */
+const ppOf=(p,E)=>{E=E||S.E;const dk=t=>new Date(t||0).toDateString();
+  const I=E.filter(e=>e.type==='iround'&&(e.probs||e.iplan)).sort((a,b)=>(b.t||0)-(a.t||0))[0];
+  const R=E.filter(e=>(e.type==='sbar'&&(e.sreason||e.goals||e.ho))||(e.type==='round'&&e.fv===2&&e.rnote)).sort((a,b)=>(b.t||0)-(a.t||0))[0];
+  if(I&&!(R&&R.t>I.t&&dk(R.t)!==dk(I.t)))return{problems:I.probs||'',plan:I.iplan||'',by:I.by,at:I.t,rev:1};
   if(R)return R.type==='sbar'?{problems:R.sreason||'',plan:[R.goals,R.ho].filter(Boolean).join('\n'),by:R.by,at:R.t,pend:1}:{problems:R.rnote||'',plan:'',by:R.by,at:R.t,pend:1};
+  if(p.axp||p.axpl)return{problems:p.axp||'',plan:p.axpl||'',by:p.axBy,at:p.axAt,adm:1};
   return{problems:p.problems||'',plan:p.plan||'',by:p.ppBy,at:p.ppAt}};
 const isIntens=()=>!isCons()&&(isAdmin()||/^(Intensivist|Specialist|Consultant)$/.test(S.me.grade||''));
 const AGREE=RVF[3][3].o[0];
@@ -1204,7 +1212,7 @@ const isImg=s=>typeof s==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z
 function patientForm(p){
   const val=p||{admit:Date.now(),code:'Full code',iso:'None',source:'Emergency department',atype:'Medical'};
   sheet(p?'Edit patient details':'Admit new patient',`<div class="fg">${PF.map(x=>fieldHTML(x,val)).join('')}</div>`,{submit:p?'Save':'Admit patient',onSubmit:f=>{
-    const d=readForm(f,PF);
+    const d=readForm(f,PF);if(AXK.some(k=>d[k])&&!(p&&p.axBy)){d.axBy=S.me.name;d.axAt=Date.now()}
     if(p){run(store.updatePatient(p.id,{...d,updatedBy:S.me.name,updatedAt:Date.now()}));toast('Saved')}
     else{const [id,pr]=store.newPatient({...d,status:'active',problems:'',plan:'',sum:{},admittedBy:S.me.name,createdAt:Date.now()});run(pr);location.hash='#/p/'+id+'/sum';toast('Patient admitted')}}})}
 function entryForm(type,e){
@@ -1476,8 +1484,9 @@ function sumTab(p){
   return`
   ${out?`<div class="card"><div class="ch"><h3>Outcome</h3><button class="btn sm" data-act="readmit">Re-admit</button></div><dl class="dl"><dt>Outcome</dt><dd>${esc(p.outcome)}</dd><dt>Date</dt><dd>${fmt(p.outAt)}</dd><dt>ICU stay</dt><dd>${p.admit&&p.outAt?dayN(p.admit,p.outAt)+' days':'–'}</dd></dl>${p.outNote?`<p class="pre sm">${esc(p.outNote)}</p>`:''}</div>`:''}
   ${(X=>X.length?`<div class="banner" style="background:var(--ers);color:var(--er)"><b>Positive scores, last 48 h</b>${X.map(e=>`<div class="sm" data-act="go" data-h="#/p/${p.id}/score" style="margin-top:4px;cursor:pointer">${esc(CALC[e.cid].n)}: <b>${esc(e.val)} ${esc(e.unit||'')}</b> · ${fmt(e.t)}${e.by?' · '+esc(e.by):''}</div>`).join('')}</div>`:'')(by('calc').filter(e=>e.lv==='er'&&CALC[e.cid]&&Date.now()-e.t<48*36e5))}
-  ${(PP=>`<div class="card"><div class="ch"><h3>Problems & plan</h3><a class="lnk" href="#/p/${p.id}/round">Rounds →</a></div>
-   ${PP.problems||PP.plan?`${PP.problems?`<div class="meta">Active problems</div><div class="pre" style="margin-bottom:8px">${esc(bul(PP.problems))}</div>`:''}${PP.plan?`<div class="meta">Plan</div><div class="pre">${esc(bul(PP.plan))}</div>`:''}${PP.by?`<div class="meta" style="margin-top:8px">${PP.pend?'<span class="chip wa">Pending intensivist review</span> From the resident, ':PP.rev?'From the intensivist review ':'Updated '}by ${esc(PP.by)} · ${fmt(PP.at)}</div>`:''}`:'<div class="mu sm">Filled in from the intensivist review in the Rounds tab.</div>'}</div>`)(ppOf(p))}
+  ${AXK.some(k=>p[k])?`<div class="card"><div class="ch"><h3>Admission Assessment</h3></div><dl class="dl">${AXL.filter(([k])=>p[k]).map(([k,l])=>`<dt>${l}</dt><dd class="pre">${esc(p[k])}</dd>`).join('')}</dl>${p.axp?`<div class="meta" style="margin-top:8px">Initial active problems</div><div class="pre">${esc(bul(p.axp))}</div>`:''}${p.axpl?`<div class="meta" style="margin-top:8px">Initial plan</div><div class="pre">${esc(bul(p.axpl))}</div>`:''}<div class="meta" style="margin-top:8px">On admission${p.axBy?' · '+esc(p.axBy):''}${p.axAt?' · '+fmt(p.axAt):''}</div></div>`:''}
+  ${(PP=>`<div class="card"><div class="ch"><h3>Active problems & plan</h3><a class="lnk" href="#/p/${p.id}/round">Rounds →</a></div>
+   ${PP.problems||PP.plan?`${PP.problems?`<div class="meta">Active problems</div><div class="pre" style="margin-bottom:8px">${esc(bul(PP.problems))}</div>`:''}${PP.plan?`<div class="meta">Plan</div><div class="pre">${esc(bul(PP.plan))}</div>`:''}${PP.by?`<div class="meta" style="margin-top:8px">${PP.pend?'<span class="chip wa">Pending intensivist review</span> From the resident, ':PP.rev?'From the intensivist review ':PP.adm?'From the admission assessment ':'Updated '}by ${esc(PP.by)} · ${fmt(PP.at)}</div>`:''}`:'<div class="mu sm">Filled in from the intensivist review in the Rounds tab.</div>'}</div>`)(ppOf(p))}
   <div class="card"><div class="ch"><h3>Latest vital signs</h3><a class="lnk" href="#/p/${p.id}/vitals">All →</a></div>
    ${v?(()=>{/* each box shows the latest value of its own kind; a value older than the newest reading carries its own time */
      const lt=(f,ok=x=>x!=null&&x!=='')=>{const e=V.find(e=>ok(f(e)));return e?[f(e),e]:[null,null]},old=e=>e&&e!==v?`<span class="meta" style="display:block;font-weight:400">${fmt(e.t)}</span>`:'';
@@ -1911,7 +1920,8 @@ function reportHTML(p,E){
   ${card('Admission',dl([['Admitted from',p.source],['Type',[p.atype,p.spec].filter(Boolean).join(' · ')],['Referring doctor',p.refdoc],['Diagnosis',p.dx],['Comorbidities',(p.como||[]).join(', ')],['Other history',p.pmh],['Home medications',p.hmeds],['Allergies',p.allergy||'Not recorded'],['Code status',p.code],['Isolation',p.iso==='None'?'':p.iso],
      ['First vital signs',fv?[fv.hr!=null?'HR '+fv.hr:'',fv.sbp!=null?'BP '+fv.sbp+'/'+(fv.dbp??'–'):'',fv.rr!=null?'RR '+fv.rr:'',fv.spo2!=null?'SpO₂ '+fv.spo2+'%':'',fv.temp!=null?'T '+fv.temp:'',fv.gcs!=null?'GCS '+fv.gcs:'',fv.o2].filter(Boolean).join(' · ')+' ('+fmt(fv.t)+')':''],
      ['APACHE II',A?A.score+' – estimated death rate '+A.rate+'%':''],['SOFA',SO.length?'first '+SO[0].score+', highest '+Math.max(...SO.map(x=>x.score))+', last '+SO[SO.length-1].score:'']]))}
-  ${card(out?'Summary by the ICU doctor':'Problems and plan',dl([['Discharge note',p.outNote],['Active problems',bul(ppOf(p).problems)],['Plan',bul(ppOf(p).plan)]]))}
+  ${AXK.some(k=>p[k])?card('Admission Assessment',dl([...AXL.map(([k,l])=>[l,p[k]]),['Initial active problems',bul(p.axp||'')],['Initial plan',bul(p.axpl||'')],['Written by',[p.axBy,p.axAt?fmt(p.axAt):''].filter(Boolean).join(' · ')]])):''}
+  ${card(out?'Summary by the ICU doctor':'Active problems and plan',dl([['Discharge note',p.outNote],['Active problems',bul(ppOf(p,E).problems)],['Plan',bul(ppOf(p,E).plan)]]))}
   ${(I=>I?card('Intensivist review',`<div class="meta" style="margin-bottom:6px">${esc(I.by||'')} · ${fmt(I.t)} · latest of ${E.filter(e=>e.type==='iround'&&e.fv===2).length}</div>`+dl([...isec(I),['Active problems',I.probs],['Events, management and recommendations',I.dec],['Plan',I.iplan],['Orders',I.plan],['Investigations',I.inv]])):'')(E.filter(e=>e.type==='iround'&&e.fv===2).sort((a,c)=>(c.t||0)-(a.t||0))[0])}
   ${card('Course and important events',ln(p.admit,'Admitted to the ICU'+(p.dx?': '+p.dx:''))+course.map(([t,x])=>ln(t,x)).join('')+(out?ln(end,p.outcome||'Discharged'):''))}
   ${card('Organ support',dl([['Mechanical ventilation',vs.length?vs.map(([f,t])=>fmt(f)+' to '+(t?fmt(t):out?'discharge':'now')).join('\n')+'\nTotal '+(vh/864e5).toFixed(1)+' days':V.some(e=>e.o2==='Invasive MV')?'Yes (dates not recorded in the Ventilator tab)':'No'],
