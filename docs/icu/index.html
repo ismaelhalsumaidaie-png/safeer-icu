@@ -1063,9 +1063,9 @@ function givenBox(m){if(m.stop||isCont(m))return'';const d0=new Date();d0.setHou
   if(isPRN(m)||!everyH(m.freq)){const T=G.filter(x=>x.at>=a);return`<div class="sm" style="margin-top:6px">Given today: <b>${T.length}</b>${last?` · last ${fmt(last.at)} by ${esc(last.by)}`:' · none recorded yet'}</div>`}
   const D=dueTimes(m,a,a+864e5),can=!isCons()||true;
   const chip=t=>{const r=doseRec(m,t);if(r&&r.st==='not')return`<span class="chip wa">${hm(t)} ✗ ${esc(r.why||'Not given')} · ${esc(r.by)}</span>`;if(r)return`<span class="chip ok">${hm(t)} ✓ ${hm(r.at)} · ${esc(r.by)}</span>`;
-    const late=now-t>36e5,soon=Math.abs(now-t)<=36e5,lab=late?'overdue':soon?'due now':'';if(!isNurse())return`<span class="chip ${late?'er':soon?'pr':''}">${hm(t)}${lab?' · '+lab:''}</span>`;return`<button type="button" class="chip ${late?'er':soon?'pr':''}" data-mine data-act="mar" data-id="${m.id}" data-due="${t}" style="border:0">${hm(t)}${lab?' · '+lab:''}</button>`};
+    const late=now-t>36e5,soon=Math.abs(now-t)<=36e5,lab=late?'overdue':soon?'due now':'';if(!isNurse())return`<span class="chip ${late?'er':soon?'pr':''}">${hm(t)}${lab?' · '+lab:''}</span>`;return`<button type="button" class="btn sm ${late?'er':'pr'}" data-mine data-act="mar" data-id="${m.id}" data-due="${t}">${hm(t)}${lab?' · '+lab:''} · Given / not given</button>`};
   const done=D.filter(t=>{const r=doseRec(m,t);return r&&r.st!=='not'}).length;
-  return D.length?`<div class="rs" style="margin-top:6px"><div class="rh">Today's doses · ${done} of ${D.length} given</div><div class="rch">${D.map(chip).join('')}</div>${isNurse()?'<div class="meta">Tap a dose to record it given or not given.</div>':'<div class="meta">The nurse records each dose.</div>'}</div>`:''}
+  return D.length?`<div class="rs" style="margin-top:6px"><div class="rh">Today's doses · ${done} of ${D.length} given</div><div class="rch">${D.map(chip).join('')}</div>${isNurse()?'<div class="meta">Tap a dose time to record it given or not given.</div>':'<div class="meta">The nurse records each dose.</div>'}</div>`:''}
 
 const stopBy=m=>{const H=(m.hist||[]).filter(h=>h.a==='Stopped');return H.length?H[H.length-1].by:(m.editedBy||'')};
 /* Device days: from this day on, a line, catheter or tube in place asks whether it is still needed. */
@@ -1458,7 +1458,7 @@ function renderDetail(){
    <div class="tags">${out?`<span class="chip ${p.outcome==='Died'?'er':'ok'}">${esc(p.outcome||'Discharged')} · ${fmtD(p.outAt)}</span>`:tags(p)}</div></div></div></div>
   <nav class="tabs">${TABS.map(([k,l])=>`<a href="#/p/${p.id}/${k}" class="${t===k?'on':''}">${k==='note'&&isCons()?'Consultation':l}${k!=='sum'&&cnt(k)?`<i>${cnt(k)}</i>`:''}</a>`).join('')}</nav>
   <div id="tc">${S.Eready?tabHTML(p,t):'<div class="empty">Loading…</div>'}</div></main>
-  ${!out&&t!=='sum'&&t!=='score'&&t!=='round'&&t!=='note'&&t!=='med'&&t!=='fluid'&&!isCons()&&(!isNurse()||t==='vitals')?`<button class="fab" data-mine data-act="add" data-t="${t}">${ICON.plus} Add ${T[t].n}</button>`:''}`;
+  ${!out&&t!=='sum'&&t!=='score'&&t!=='round'&&t!=='note'&&t!=='med'&&t!=='fluid'&&!isCons()&&(!isNurse()||['vitals','vent','crrt'].includes(t))?`<button class="fab" data-mine data-act="add" data-t="${t}">${ICON.plus} Add ${T[t].n}</button>`:''}`;
   const ne=document.querySelector('.tabs');if(ne)ne.scrollLeft=sl;S.shown='p';
   const n=document.querySelector('[data-end]');if(n){n.dataset.p=p.id;const max=n.scrollWidth-n.clientWidth,same=o&&o.k===n.dataset.end+p.id;
     n.scrollLeft=n.dataset.first?(same?o.l:0):!same||o.r<6?max:S.keepR?max-o.r:o.l;if(same)n.scrollTop=o.t;S.keepR=0}}
@@ -1470,7 +1470,7 @@ function tabHTML(p,t){
 const emptyTab=(t,msg)=>`<div class="card empty"><b>No ${T[t].n} yet</b>${msg||''}${P().status==='active'?`<div style="margin-top:12px"><button class="btn pr" ${t==='note'?'data-mine':''} data-act="add" data-t="${t}">${ICON.plus} Add ${T[t].n}</button></div>`:''}</div>`;
 const own=e=>!isCons()&&(e.uid===S.me.uid||isAdmin());
 const LOCKT=['round','iround','sbar','nnote','note'],lockd=e=>!!e&&LOCKT.includes(e.type)&&e.uid!==S.me.uid&&!isAdmin();
-const eBtns=e=>lockd(e)&&!isCons()?'':(isNurse()&&!['vitals','nnote'].includes(e.type))||(!isNurse()&&e.type==='nnote')?'':isCons()?(e.type==='note'&&e.uid===S.me.uid?`<div class="btns" style="margin-top:6px"><button class="btn sm" data-mine data-act="edit" data-id="${e.id}">Edit</button></div>`:''):`<div class="btns" style="margin-top:6px"><button class="btn sm" data-act="edit" data-id="${e.id}">Edit</button>${own(e)?`<button class="btn sm er" data-act="del" data-id="${e.id}">Delete</button>`:''}</div>`;
+const eBtns=e=>lockd(e)&&!isCons()?'':(isNurse()&&!['vitals','nnote','vent','crrt'].includes(e.type))||(!isNurse()&&e.type==='nnote')?'':isCons()?(e.type==='note'&&e.uid===S.me.uid?`<div class="btns" style="margin-top:6px"><button class="btn sm" data-mine data-act="edit" data-id="${e.id}">Edit</button></div>`:''):`<div class="btns" style="margin-top:6px"><button class="btn sm" data-act="edit" data-id="${e.id}">Edit</button>${own(e)?`<button class="btn sm er" data-act="del" data-id="${e.id}">Delete</button>`:''}</div>`;
 
 function sumTab(p){
   const V=by('vitals'),Lb=by('labs'),C=by('culture'),M=by('med').filter(m=>!m.stop),Dv=by('device').filter(d=>!d.removed&&!isAirDev(d)),Fl=by('fluid'),v=V[0],out=p.status!=='active';
@@ -2017,8 +2017,8 @@ document.addEventListener('click',async ev=>{
     if(!medOK&&!(a==='edit'&&e&&e.type==='note'&&e.uid===S.me.uid)&&!(a==='edit'&&e&&e.type==='calc')){toast('View only. Write your opinion in the Answer tab.');return}}
   if(isNurse()){const e=b.dataset.id?E(b.dataset.id):null;
     if((a==='add'&&b.dataset.t==='med')||(['edit','stopmed','restartmed','del'].includes(a)&&e&&e.type==='med')){toast('Only a doctor can add, change or stop medicines.');return}
-    const nOK=a==='add'?['vitals','nnote'].includes(b.dataset.t):a==='radd'?b.dataset.t==='nnote':['edit','del'].includes(a)?!!e&&['vitals','nnote'].includes(e.type)&&(a==='edit'||e.uid===S.me.uid):!['admit','readmit','out','editp','delp','consult','endcons','rrecv','rrev','rmdev','vaso2med','rtick','rst','pp'].includes(a);
-    if(!nOK){toast('Nurses record vital signs, output, doses given, dressing changes and nursing notes.');return}}
+    const nOK=a==='add'?['vitals','nnote','vent','crrt'].includes(b.dataset.t):a==='radd'?b.dataset.t==='nnote':['edit','del'].includes(a)?!!e&&['vitals','nnote','vent','crrt'].includes(e.type)&&(a==='edit'||e.uid===S.me.uid):!['admit','readmit','out','editp','delp','consult','endcons','rrecv','rrev','rmdev','vaso2med','rtick','rst','pp'].includes(a);
+    if(!nOK){toast('Nurses record vital signs, ventilator settings, CRRT, output, doses given, dressing changes and nursing notes.');return}}
   if(['mar','medgiven','dress'].includes(a)&&!isNurse()){toast('This is recorded from a nurse account.');return}
   if(!isNurse()&&((a==='radd'||a==='add')&&b.dataset.t==='nnote')){toast('Nursing notes are written from a nurse account.');return}
   switch(a){
