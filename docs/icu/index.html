@@ -1034,9 +1034,9 @@ const planTick=(e,x)=>(e.planDone||[]).find(d=>d.x===x);
 const ordSt=(e,x)=>{const d=planTick(e,x);return d?(d.st||'Done'):''},ordOpen=(e,x)=>{const t=ordSt(e,x);return!t||t==='Pending'};
 const hoItems=e=>lineItems(e.ho);
 const lineItems=v=>String(v||'').split('\n').map(s=>s.replace(/^\s*(?:[-•*]|\d+[.)])\s*/,'').trim()).filter(Boolean),allItems=e=>planItems(e).concat(lineItems(e.inv),e.type==='sbar'?hoItems(e):[]);
-const NNF=[['t','Time','dt',{req:1}],['text','Nursing note','a',{req:1,w:1,rows:5,ph:'e.g. Turned 2-hourly, mouth care done, family visited'}]];
+const NNF=[['t','Time','dt',{req:1}],['text','Nursing note','a',{req:1,w:1,rows:5,ph:'Arabic or English, e.g. Turned 2-hourly, mouth care done, family visited'}]];
 const T={nnote:{f:NNF,n:'nursing note'},round:{f:RNF,n:'resident round'},iround:{f:IRF,n:'intensivist round'},sbar:{f:SBF,n:'hand-off'},vitals:{get f(){return vitalFields()},n:'vital signs'},labs:{f:LF,n:'lab results'},culture:{f:CF,n:'culture'},med:{f:MF,n:'medication'},crrt:{f:RF,n:'CRRT record'},device:{f:DF,n:'line / device'},fluid:{get f(){return fluidFields()},n:'fluid balance'},photo:{f:PHF,n:'photo'},sofa:{f:SF,n:'SOFA score'},apache:{f:AF,n:'APACHE III'},note:{f:NF,n:'note'},vent:{f:VTF,n:'ventilator record'},check:{f:CKF,n:'daily checklist'},calc:{f:[],n:'calculator result'},apache2:{f:A2F,n:'APACHE II'}};
-const TABS=[['sum','Summary'],['round','Rounds'],['score','Scores'],['vitals','Vitals'],['vent','Ventilator'],['labs','Labs'],['culture','Cultures'],['med','Meds'],['crrt','CRRT'],['device','Lines'],['fluid','Balance'],['photo','Photos'],['note','Consultations']];
+const TABS=[['sum','Summary'],['round','Rounds'],['nnote','Nursing notes'],['score','Scores'],['vitals','Vitals'],['vent','Ventilator'],['labs','Labs'],['culture','Cultures'],['med','Meds'],['crrt','CRRT'],['device','Lines'],['fluid','Balance'],['photo','Photos'],['note','Consultations']];
 $('#drugs').innerHTML=DRUGS.map(d=>`<option value="${d}">`).join('');
 
 /* ---------------- helpers ---------------- */
@@ -1460,16 +1460,19 @@ function renderDetail(){
    <div class="tags">${out?`<span class="chip ${p.outcome==='Died'?'er':'ok'}">${esc(p.outcome||'Discharged')} · ${fmtD(p.outAt)}</span>`:tags(p)}</div></div></div></div>
   <nav class="tabs">${TABS.filter(([k])=>!(isNurse()&&NURSE_OFF.includes(k))).map(([k,l])=>`<a href="#/p/${p.id}/${k}" class="${t===k?'on':''}">${k==='note'&&isCons()?'Consultation':l}${k!=='sum'&&cnt(k)?`<i>${cnt(k)}</i>`:''}</a>`).join('')}</nav>
   <div id="tc">${S.Eready?tabHTML(p,t):'<div class="empty">Loading…</div>'}</div></main>
-  ${!out&&t!=='sum'&&t!=='score'&&t!=='round'&&t!=='note'&&t!=='med'&&t!=='fluid'&&!isCons()&&(!isNurse()||['vitals','crrt','device'].includes(t))?`<button class="fab" data-mine data-act="add" data-t="${t}">${ICON.plus} Add ${T[t].n}</button>`:''}`;
+  ${!out&&t!=='sum'&&t!=='score'&&t!=='round'&&t!=='note'&&t!=='med'&&t!=='fluid'&&!isCons()&&(t!=='nnote'||isNurse())&&(!isNurse()||['vitals','crrt','device','nnote'].includes(t))?`<button class="fab" data-mine data-act="add" data-t="${t}">${ICON.plus} Add ${T[t].n}</button>`:''}`;
   const ne=document.querySelector('.tabs');if(ne)ne.scrollLeft=sl;S.shown='p';
   const n=document.querySelector('[data-end]');if(n){n.dataset.p=p.id;const max=n.scrollWidth-n.clientWidth,same=o&&o.k===n.dataset.end+p.id;
     n.scrollLeft=n.dataset.first?(same?o.l:0):!same||o.r<6?max:S.keepR?max-o.r:o.l;if(same)n.scrollTop=o.t;S.keepR=0}}
 
 function tabHTML(p,t){
   if(t==='sum')return sumTab(p);
-  const list={round:roundTab,score:scoreTab,vent:ventTab,vitals:vitTab,labs:labTab,culture:cxTab,med:medTab,crrt:crrtTab,device:devTab,fluid:fluTab,photo:photoTab,note:noteTab}[t];
+  const list={nnote:nnoteTab,round:roundTab,score:scoreTab,vent:ventTab,vitals:vitTab,labs:labTab,culture:cxTab,med:medTab,crrt:crrtTab,device:devTab,fluid:fluTab,photo:photoTab,note:noteTab}[t];
   const h=list?list(p):'';return isCons()?h.replace(/Tap a (date|record) to edit/g,'View only'):h}
-const emptyTab=(t,msg)=>`<div class="card empty"><b>No ${T[t].n} yet</b>${msg||''}${P().status==='active'&&(!isNurse()||['vitals','crrt','device'].includes(t))?`<div style="margin-top:12px"><button class="btn pr" ${t==='note'?'data-mine':''} data-act="add" data-t="${t}">${ICON.plus} Add ${T[t].n}</button></div>`:''}</div>`;
+/* Nursing notes: written from nurse accounts (Arabic or English); the rest of the team reads them */
+function nnoteTab(){const N=by('nnote');if(!N.length)return emptyTab('nnote',isNurse()?'Write the shift notes here, in Arabic or English.':'Notes written from nurse accounts show here.');
+  return`<div class="card"><div class="ch"><h3>Nursing notes</h3><span class="chip">${N.length}</span></div>${N.map(e=>`<div class="it"><div class="m"><div class="meta"><b>${fmt(e.t)}</b> · ${esc(e.by||'')}${e.editedBy?` · edited by ${esc(e.editedBy)}${e.editedAt?', '+fmt(e.editedAt):''}`:''}</div><div class="pre" dir="auto" style="margin-top:4px">${esc(e.text||'')}</div>${eBtns(e)}</div></div>`).join('')}</div>`}
+const emptyTab=(t,msg)=>`<div class="card empty"><b>No ${T[t].n} yet</b>${msg||''}${P().status==='active'&&(t!=='nnote'||isNurse())&&(!isNurse()||['vitals','crrt','device','nnote'].includes(t))?`<div style="margin-top:12px"><button class="btn pr" ${t==='note'?'data-mine':''} data-act="add" data-t="${t}">${ICON.plus} Add ${T[t].n}</button></div>`:''}</div>`;
 const own=e=>!isCons()&&(e.uid===S.me.uid||isAdmin());
 const LOCKT=['round','iround','sbar','nnote','note'],lockd=e=>!!e&&LOCKT.includes(e.type)&&e.uid!==S.me.uid&&!isAdmin();
 const eBtns=e=>lockd(e)&&!isCons()?'':(isNurse()&&!['vitals','nnote','crrt'].includes(e.type))||(!isNurse()&&e.type==='nnote')?'':isCons()?(e.type==='note'&&e.uid===S.me.uid?`<div class="btns" style="margin-top:6px"><button class="btn sm" data-mine data-act="edit" data-id="${e.id}">Edit</button></div>`:''):`<div class="btns" style="margin-top:6px"><button class="btn sm" data-act="edit" data-id="${e.id}">Edit</button>${own(e)?`<button class="btn sm er" data-act="del" data-id="${e.id}">Delete</button>`:''}</div>`;
@@ -2015,7 +2018,7 @@ const bellIcon=()=>{const n=notNew();return ICON.bell+(n?`<span class="dot">${n>
 function barIcons(){const d=document.querySelector('.bar [data-act=menu]');if(d)d.innerHTML=menuIcon();const b=document.querySelector('.bar [data-act=nots]');if(b){b.innerHTML=bellIcon();b.hidden=!S.nots}}
 function openNots(){const L=S.nots||[],seen=notSeen();
   const st=window.Android&&Android.notifyState?Android.notifyState():'';
-  sheet('Notifications',`${st==='off'?'<div class="banner sm"><b>Notifications are turned off for Safeer ICU on this phone.</b><div style="margin-top:6px" class="acts"><button type="button" class="btn sm pr" data-act="batt">Open phone settings</button></div></div>':''}${L.length?L.map(n=>`<div class="it acts" ${S.patients.some(p=>p.id===n.pid)?`data-act="notgo" data-p="${esc(n.pid)}" data-tab="${/^Consultation/.test(n.title||'')?'note':'sum'}" style="cursor:pointer"`:''}><div class="m"><b>${esc(n.title)}</b>${n.actor===S.me.uid?' <span class="meta">· by you</span>':''}${n.id>seen&&n.actor!==S.me.uid?' <span class="chip er">New</span>':''}<div class="sm pre">${esc(n.body)}</div><div class="meta">${fmt(n.t)}</div></div></div>`).join(''):'<p class="mu">No notifications yet.</p>'}
+  sheet('Notifications',`${st==='off'?'<div class="banner sm"><b>Notifications are turned off for Safeer ICU on this phone.</b><div style="margin-top:6px" class="acts"><button type="button" class="btn sm pr" data-act="batt">Open phone settings</button></div></div>':''}${L.length?L.map(n=>`<div class="it acts" ${S.patients.some(p=>p.id===n.pid)?`data-act="notgo" data-p="${esc(n.pid)}" data-tab="${/^Consultation/.test(n.title||'')?'note':/^New medication/.test(n.title||'')?'med':'sum'}" style="cursor:pointer"`:''}><div class="m"><b>${esc(n.title)}</b>${n.actor===S.me.uid?' <span class="meta">· by you</span>':''}${n.id>seen&&n.actor!==S.me.uid?' <span class="chip er">New</span>':''}<div class="sm pre">${esc(n.body)}</div><div class="meta">${fmt(n.t)}</div></div></div>`).join(''):'<p class="mu">No notifications yet.</p>'}
    <p class="meta" style="margin-top:12px">${isCons()?'You are told when the ICU team sends you a patient.':'The team is told about admissions, discharges, transfers, deaths and consultation answers.'}</p>`);
   try{if(L[0])localStorage.setItem('nots_seen_'+S.me.uid,String(L[0].id))}catch(e){}barIcons()}
 function stopAll(){[S.unP,S.unU,S.unE,S.unA,S.unN].forEach(f=>f&&f());S.unP=S.unU=S.unE=S.unA=S.unN=null;S.acc=null;S.nots=null;S.patients=[];S.users=[];S.E=[];S.pid=null;S.Eready=false}
@@ -2079,7 +2082,7 @@ document.addEventListener('click',async ev=>{
    case'nots':openNots();break;
    case'pdf':sharePdf(b);break;
    case'repn':S.repShort=!S.repShort;renderReport();break;
-   case'notgo':closeSheet();location.hash='#/p/'+b.dataset.p+'/'+(b.dataset.tab==='note'?'note':'sum');break;
+   case'notgo':closeSheet();location.hash='#/p/'+b.dataset.p+'/'+(['note','med'].includes(b.dataset.tab)?b.dataset.tab:'sum');break;
    case'batt':if(window.Android&&Android.notifySettings)Android.notifySettings();break;
    case'vaso2med':{const now=Date.now();for(const x of vasoLeft(S.E)){const d={name:x.d,cat:VASOD.test(x.d)?'Cardiovascular':'Vasopressor / inotrope',dose:x.r!=null?x.r+' '+x.u:'',route:'IV',freq:'Infusion',t:now,stop:null,ind:''};run(store.addEntry(p.id,{...d,hist:[{a:'Started',to:medStr(d),by:S.me.name,at:now}],type:'med',by:S.me.name,uid:S.me.uid,createdAt:now}))}toast('Added to Meds');break}
    case'endcons':{const u=S.users.find(x=>x.uid===b.dataset.u);if(!confirm('End this consultation?\n\n'+(u?u.name:'The consultant')+' will no longer see this patient. The notes stay.'))break;run(store.endAccess(p.id,b.dataset.u).then(()=>toast('Consultation ended')));break}
