@@ -543,7 +543,7 @@ const LIVE={
   apache:(d,p)=>{const r=apache3(d,p);return`<div class="live"><div><b>${r.total}</b><span>APACHE III</span></div><div class="meta" style="flex:1">Estimated hospital mortality <b style="display:inline;font-size:14px">${mortTxt(r.aps)}</b><br>APS ${r.aps} + age ${r.age} + chronic health ${r.ch}${r.elect?' (not counted: elective surgery)':''}${r.oxl?'<br>Oxygenation scored on '+esc(r.oxl):''}</div></div><div class="tags" style="margin-top:6px">${chipsOf(r.P)}</div>`}};
 /* records as a vertical list: one block per record, newest first, nothing to slide sideways. rows: [label, text, class] */
 function recList(L){return L.map(({e,tag,rows,note})=>{const R=rows.filter(r=>r[1]!=null&&r[1]!=='');
-  return`<div class="rec" data-act="edit" data-id="${e.id}"><div class="rech"><b>${fmt(e.t)}</b>${tag?`<span class="chip in">${esc(tag)}</span>`:''}<span class="meta">${esc(e.by||'')}</span></div>${R.length?`<div class="recg">${R.map(([l,v,c])=>`<div><span>${esc(l)}</span><b class="${c||''}">${esc(v)}</b></div>`).join('')}</div>`:''}${note?`<div class="sm" style="margin-top:6px">${esc(note)}</div>`:''}</div>`}).join('')}
+  return`<div class="rec" data-act="edit" data-id="${e.id}"><div class="rech"><b>${fmt(e.t)}</b>${tag?`<span class="chip in">${esc(tag)}</span>`:''}<span class="meta">${esc(e.by||'')}${e.editedBy?` · edited by ${esc(e.editedBy)}${e.editedAt?', '+fmt(e.editedAt):''}`:''}</span></div>${R.length?`<div class="recg">${R.map(([l,v,c])=>`<div><span>${esc(l)}</span><b class="${c||''}">${esc(v)}</b></div>`).join('')}</div>`:''}${note?`<div class="sm" style="margin-top:6px">${esc(note)}</div>`:''}</div>`}).join('')}
 function scoreTab(p){const SO=by('sofa').slice().reverse(),out=p.status!=='active';
   const first=SO[0];
   return`${apache2Card(p)}
@@ -1076,6 +1076,8 @@ const vfl=(k,v)=>{const r=VR[k];if(v==null||!r)return'';return v<r[0]?'lo':v>r[1
 const lfl=(k,v)=>{const r=LR[k];if(v==null||!r||r.lo==null)return'';return v<r.lo?'lo':v>r.hi?'hi':''};
 const num=v=>v==null||v===''?'':String(+(+v).toFixed(2));
 const isAdmin=()=>S.me&&S.me.role==='admin';
+/* tabs a nurse account does not see */
+const NURSE_OFF=['score','photo','note'];
 const isNurse=()=>!!S.me&&!isAdmin()&&S.me.role!=='consultant'&&S.me.grade==='Nurse';
 /* visiting consultant: sees only linked patients, reads everything about them, writes only own notes */
 const isCons=()=>!!S.me&&S.me.role==='consultant';
@@ -1450,15 +1452,15 @@ function renderDetail(){
   const p=P();
   if(!p){$('#app').innerHTML=bar('Patient','',1)+`<main class="wrap"><div class="empty"><b>${S.patients.length?'Patient not found':isCons()?'This patient is not open to you. The consultation may have ended.':'Loading…'}</b></div></main>`;S.shown='p';return}
   const tabsEl=document.querySelector('.tabs'),sl=tabsEl?tabsEl.scrollLeft:0,o0=document.querySelector('[data-end]'),o=o0?{k:o0.dataset.end+o0.dataset.p,l:o0.scrollLeft,t:o0.scrollTop,r:o0.scrollWidth-o0.clientWidth-o0.scrollLeft}:null;
-  const out=p.status!=='active',t=S.r.t||'sum',cnt=k=>S.E.filter(e=>(k==='round'?RTYPES.includes(e.type)||isEvt(e):k==='note'?e.type==='note'&&(isReq(e)||isAns(e)):e.type===k)&&!(k==='device'&&isAirDev(e))).length;
+  const out=p.status!=='active',t=isNurse()&&NURSE_OFF.includes(S.r.t)?'sum':S.r.t||'sum',cnt=k=>S.E.filter(e=>(k==='round'?RTYPES.includes(e.type)||isEvt(e):k==='note'?e.type==='note'&&(isReq(e)||isAns(e)):e.type===k)&&!(k==='device'&&isAirDev(e))).length;
   $('#app').innerHTML=bar(`Bed ${p.bed||'–'} · ${p.name}`,p.dx||'',1)+`<main class="wrap">
   <div class="card"><div class="phd"><div class="bed">${esc(p.bed||'–')}</div><div class="pm">
    <div class="pn"><h2>${esc(p.name)}</h2><span>${[p.age!=null?p.age+' y':'',p.sex,p.wt?p.wt+' kg':'',p.mrn?'MRN '+esc(p.mrn):''].filter(Boolean).map(esc).join(' · ')}</span></div>
    <div class="dx">${esc(p.dx||'')}</div>
    <div class="tags">${out?`<span class="chip ${p.outcome==='Died'?'er':'ok'}">${esc(p.outcome||'Discharged')} · ${fmtD(p.outAt)}</span>`:tags(p)}</div></div></div></div>
-  <nav class="tabs">${TABS.map(([k,l])=>`<a href="#/p/${p.id}/${k}" class="${t===k?'on':''}">${k==='note'&&isCons()?'Consultation':l}${k!=='sum'&&cnt(k)?`<i>${cnt(k)}</i>`:''}</a>`).join('')}</nav>
+  <nav class="tabs">${TABS.filter(([k])=>!(isNurse()&&NURSE_OFF.includes(k))).map(([k,l])=>`<a href="#/p/${p.id}/${k}" class="${t===k?'on':''}">${k==='note'&&isCons()?'Consultation':l}${k!=='sum'&&cnt(k)?`<i>${cnt(k)}</i>`:''}</a>`).join('')}</nav>
   <div id="tc">${S.Eready?tabHTML(p,t):'<div class="empty">Loading…</div>'}</div></main>
-  ${!out&&t!=='sum'&&t!=='score'&&t!=='round'&&t!=='note'&&t!=='med'&&t!=='fluid'&&!isCons()&&(!isNurse()||['vitals','vent','crrt'].includes(t))?`<button class="fab" data-mine data-act="add" data-t="${t}">${ICON.plus} Add ${T[t].n}</button>`:''}`;
+  ${!out&&t!=='sum'&&t!=='score'&&t!=='round'&&t!=='note'&&t!=='med'&&t!=='fluid'&&!isCons()&&(!isNurse()||['vitals','crrt'].includes(t))?`<button class="fab" data-mine data-act="add" data-t="${t}">${ICON.plus} Add ${T[t].n}</button>`:''}`;
   const ne=document.querySelector('.tabs');if(ne)ne.scrollLeft=sl;S.shown='p';
   const n=document.querySelector('[data-end]');if(n){n.dataset.p=p.id;const max=n.scrollWidth-n.clientWidth,same=o&&o.k===n.dataset.end+p.id;
     n.scrollLeft=n.dataset.first?(same?o.l:0):!same||o.r<6?max:S.keepR?max-o.r:o.l;if(same)n.scrollTop=o.t;S.keepR=0}}
@@ -1467,10 +1469,10 @@ function tabHTML(p,t){
   if(t==='sum')return sumTab(p);
   const list={round:roundTab,score:scoreTab,vent:ventTab,vitals:vitTab,labs:labTab,culture:cxTab,med:medTab,crrt:crrtTab,device:devTab,fluid:fluTab,photo:photoTab,note:noteTab}[t];
   const h=list?list(p):'';return isCons()?h.replace(/Tap a (date|record) to edit/g,'View only'):h}
-const emptyTab=(t,msg)=>`<div class="card empty"><b>No ${T[t].n} yet</b>${msg||''}${P().status==='active'?`<div style="margin-top:12px"><button class="btn pr" ${t==='note'?'data-mine':''} data-act="add" data-t="${t}">${ICON.plus} Add ${T[t].n}</button></div>`:''}</div>`;
+const emptyTab=(t,msg)=>`<div class="card empty"><b>No ${T[t].n} yet</b>${msg||''}${P().status==='active'&&(!isNurse()||['vitals','crrt'].includes(t))?`<div style="margin-top:12px"><button class="btn pr" ${t==='note'?'data-mine':''} data-act="add" data-t="${t}">${ICON.plus} Add ${T[t].n}</button></div>`:''}</div>`;
 const own=e=>!isCons()&&(e.uid===S.me.uid||isAdmin());
 const LOCKT=['round','iround','sbar','nnote','note'],lockd=e=>!!e&&LOCKT.includes(e.type)&&e.uid!==S.me.uid&&!isAdmin();
-const eBtns=e=>lockd(e)&&!isCons()?'':(isNurse()&&!['vitals','nnote','vent','crrt'].includes(e.type))||(!isNurse()&&e.type==='nnote')?'':isCons()?(e.type==='note'&&e.uid===S.me.uid?`<div class="btns" style="margin-top:6px"><button class="btn sm" data-mine data-act="edit" data-id="${e.id}">Edit</button></div>`:''):`<div class="btns" style="margin-top:6px"><button class="btn sm" data-act="edit" data-id="${e.id}">Edit</button>${own(e)?`<button class="btn sm er" data-act="del" data-id="${e.id}">Delete</button>`:''}</div>`;
+const eBtns=e=>lockd(e)&&!isCons()?'':(isNurse()&&!['vitals','nnote','crrt'].includes(e.type))||(!isNurse()&&e.type==='nnote')?'':isCons()?(e.type==='note'&&e.uid===S.me.uid?`<div class="btns" style="margin-top:6px"><button class="btn sm" data-mine data-act="edit" data-id="${e.id}">Edit</button></div>`:''):`<div class="btns" style="margin-top:6px"><button class="btn sm" data-act="edit" data-id="${e.id}">Edit</button>${own(e)?`<button class="btn sm er" data-act="del" data-id="${e.id}">Delete</button>`:''}</div>`;
 
 function sumTab(p){
   const V=by('vitals'),Lb=by('labs'),C=by('culture'),M=by('med').filter(m=>!m.stop),Dv=by('device').filter(d=>!d.removed&&!isAirDev(d)),Fl=by('fluid'),v=V[0],out=p.status!=='active';
@@ -1502,7 +1504,7 @@ function sumTab(p){
   ${crrtSum(p)}
   <div class="card"><div class="ch"><h3>Lines & devices</h3><a class="lnk" href="#/p/${p.id}/device">All →</a></div>${Dv.length?Dv.map(d=>`<div class="it" style="padding:6px 0;align-items:center"><div class="m"><b>${esc(d.dtype)}</b> <span class="mu sm">${esc(d.site||'')}</span></div><span class="chip ${dayN(d.t)>7?'er':'pr'}">Day ${dayN(d.t)}</span></div>`).join('')+(Dv.some(d=>dayN(d.t)>7)?'<div class="meta" style="margin-top:4px">Red: in for more than 7 days.</div>':''):'<div class="mu sm">No lines or devices recorded.</div>'}</div>
   <div class="card"><div class="ch"><h3>Balance today</h3><a class="lnk" href="#/p/${p.id}/fluid">All →</a></div>${(()=>{const d=new Date(Date.now()-7*36e5);d.setHours(7,0,0,0);const B=balWin(S.E,Math.max(d.getTime(),(p.admit||0)-1),Date.now(),+p.wt||0);return B.I||B.O?`<div class="kv"><div>In<b>${Math.round(B.I)} mL</b></div><div>Out<b>${Math.round(B.O)} mL</b></div><div>Net<b class="${B.N>0?'hi':''}">${sgn(B.N)} mL</b></div></div><div class="meta" style="margin-top:4px">Since 7 AM</div>`:'<div class="mu sm">Nothing recorded since 7 AM.</div>'})()}</div>
-  <div class="card"><div class="ch"><h3>Background</h3><button class="btn sm" data-act="editp">Edit</button></div>
+  <div class="card"><div class="ch"><h3>Background</h3>${isNurse()?'':'<button class="btn sm" data-act="editp">Edit</button>'}</div>
    <dl class="dl">
     <dt>Admitted</dt><dd>${fmt(p.admit)} from ${esc(p.source||'–')}</dd><dt>Type</dt><dd>${esc(p.atype||'–')}${p.spec?' · '+esc(p.spec):''}</dd>
     ${p.refdoc?`<dt>Referring doctor</dt><dd>${esc(p.refdoc)}</dd>`:''}${p.cons?`<dt>Responsible intensivist</dt><dd>${esc(p.cons)}</dd>`:''}<dt>Admitted by</dt><dd>${esc(p.admittedBy||'–')}</dd>
@@ -1513,7 +1515,7 @@ function sumTab(p){
    ${(p.como||[]).length?`<div class="tags" style="margin-top:10px">${p.como.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div>`:''}
    ${p.pmh?`<div class="meta" style="margin-top:10px">Other history</div><div class="pre sm">${esc(p.pmh)}</div>`:''}
    ${p.hmeds?`<div class="meta" style="margin-top:8px">Home medications</div><div class="pre sm">${esc(p.hmeds)}</div>`:''}</div>
-  <div class="btns noprint">${out?'':'<button class="btn pr" data-act="out">Discharge / outcome</button>'}${isCons()?'':`<button class="btn" data-act="go" data-h="#/r/${p.id}">Print summary</button>`}${isAdmin()?'<button class="btn er" data-act="delp">Delete patient</button>':''}</div>`}
+  <div class="btns noprint">${out||isNurse()?'':'<button class="btn pr" data-act="out">Discharge / outcome</button>'}${isCons()||isNurse()?'':`<button class="btn" data-act="go" data-h="#/r/${p.id}">Print summary</button>`}${isAdmin()?'<button class="btn er" data-act="delp">Delete patient</button>':''}</div>`}
 
 function cxRow(c){const st=c.status||'Pending',cl=st==='Pending'?'wa':st==='Positive'?'er':st==='No growth'?'ok':'';
   return`<div class="it"><div class="m"><b>${esc(c.spec)}</b> <span class="mu sm">${esc(c.site||'')}</span>
@@ -2024,8 +2026,8 @@ document.addEventListener('click',async ev=>{
     if(!medOK&&!(a==='edit'&&e&&e.type==='note'&&e.uid===S.me.uid)&&!(a==='edit'&&e&&e.type==='calc')){toast('View only. Write your opinion in the Answer tab.');return}}
   if(isNurse()){const e=b.dataset.id?E(b.dataset.id):null;
     if((a==='add'&&b.dataset.t==='med')||(['edit','stopmed','restartmed','del'].includes(a)&&e&&e.type==='med')){toast('Only a doctor can add, change or stop medicines.');return}
-    const nOK=a==='add'?['vitals','nnote','vent','crrt'].includes(b.dataset.t):a==='radd'?b.dataset.t==='nnote':['edit','del'].includes(a)?!!e&&['vitals','nnote','vent','crrt'].includes(e.type)&&(a==='edit'||e.uid===S.me.uid):!['admit','readmit','out','editp','delp','consult','endcons','rrecv','rrev','rmdev','vaso2med','rtick','rst','pp'].includes(a);
-    if(!nOK){toast('Nurses record vital signs, ventilator settings, CRRT, output, doses given, dressing changes and nursing notes.');return}}
+    const nOK=a==='add'?['vitals','nnote','crrt'].includes(b.dataset.t):a==='radd'?b.dataset.t==='nnote':['edit','del'].includes(a)?!!e&&['vitals','nnote','crrt'].includes(e.type)&&(a==='edit'||e.uid===S.me.uid):!['admit','readmit','out','editp','delp','consult','endcons','rrecv','rrev','rmdev','vaso2med','rtick','rst','pp'].includes(a);
+    if(!nOK){if(a!=='edit')toast('Nurses record vital signs, CRRT, doses given, dressing changes and nursing notes.');return}}
   if(['mar','medgiven','dress'].includes(a)&&!isNurse()){toast('This is recorded from a nurse account.');return}
   if(!isNurse()&&((a==='radd'||a==='add')&&b.dataset.t==='nnote')){toast('Nursing notes are written from a nurse account.');return}
   switch(a){
@@ -2107,7 +2109,7 @@ document.addEventListener('click',async ev=>{
 function openMenu(){
   const pend=isAdmin()?S.users.filter(u=>!u.approved&&!u.suspended&&roleOf(u)!=='admin').length:0;
   sheet('Menu',`<div class="phd" style="margin-bottom:10px"><div class="av">${esc(initials(S.me.name))}</div><div><b>${esc(S.me.name)}</b><div class="meta">${esc(S.me.email)}${S.me.grade?' · '+esc(S.me.grade):''}${isAdmin()?' · Admin':''}</div></div></div>
-  <div class="menu"><button type="button" data-act="go" data-h="#/">Patients</button>${isCons()?'':'<button type="button" data-act="go" data-h="#/handover">Handover sheet (print)</button>'}
+  <div class="menu"><button type="button" data-act="go" data-h="#/">Patients</button>${isCons()||isNurse()?'':'<button type="button" data-act="go" data-h="#/handover">Handover sheet (print)</button>'}
   ${isAdmin()?`<button type="button" data-act="go" data-h="#/admin">Team members ${pend?`<span class="chip wa">${pend} waiting</span>`:''}</button>`:''}
   ${isAdmin()||store.mode==='demo'?'<button type="button" data-act="export">Back up all data</button>':''}${isAdmin()?'<button type="button" data-act="import">Restore from backup</button>':''}
   ${!window.Android&&store.webPushOn&&!(typeof Notification!=='undefined'&&Notification.permission==='granted')?'<button type="button" data-act="webpush">Turn on notifications on this phone</button>':''}${window.Android?'<button type="button" data-act="chkupd">Check for updates</button>':''}<button type="button" data-act="signout" style="color:var(--er)">Sign out</button></div>
