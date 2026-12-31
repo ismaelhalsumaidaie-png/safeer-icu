@@ -1077,7 +1077,7 @@ const lfl=(k,v)=>{const r=LR[k];if(v==null||!r||r.lo==null)return'';return v<r.l
 const num=v=>v==null||v===''?'':String(+(+v).toFixed(2));
 const isAdmin=()=>S.me&&S.me.role==='admin';
 /* tabs a nurse account does not see */
-const NURSE_OFF=['score','photo','note'];
+const NURSE_OFF=['round','score','photo','note'];
 const isNurse=()=>!!S.me&&!isAdmin()&&S.me.role!=='consultant'&&S.me.grade==='Nurse';
 /* visiting consultant: sees only linked patients, reads everything about them, writes only own notes */
 const isCons=()=>!!S.me&&S.me.role==='consultant';
@@ -1460,7 +1460,7 @@ function renderDetail(){
    <div class="tags">${out?`<span class="chip ${p.outcome==='Died'?'er':'ok'}">${esc(p.outcome||'Discharged')} · ${fmtD(p.outAt)}</span>`:tags(p)}</div></div></div></div>
   <nav class="tabs">${TABS.filter(([k])=>!(isNurse()&&NURSE_OFF.includes(k))).map(([k,l])=>`<a href="#/p/${p.id}/${k}" class="${t===k?'on':''}">${k==='note'&&isCons()?'Consultation':l}${k!=='sum'&&cnt(k)?`<i>${cnt(k)}</i>`:''}</a>`).join('')}</nav>
   <div id="tc">${S.Eready?tabHTML(p,t):'<div class="empty">Loading…</div>'}</div></main>
-  ${!out&&t!=='sum'&&t!=='score'&&t!=='round'&&t!=='note'&&t!=='med'&&t!=='fluid'&&!isCons()&&(!isNurse()||['vitals','crrt'].includes(t))?`<button class="fab" data-mine data-act="add" data-t="${t}">${ICON.plus} Add ${T[t].n}</button>`:''}`;
+  ${!out&&t!=='sum'&&t!=='score'&&t!=='round'&&t!=='note'&&t!=='med'&&t!=='fluid'&&!isCons()&&(!isNurse()||['vitals','crrt','device'].includes(t))?`<button class="fab" data-mine data-act="add" data-t="${t}">${ICON.plus} Add ${T[t].n}</button>`:''}`;
   const ne=document.querySelector('.tabs');if(ne)ne.scrollLeft=sl;S.shown='p';
   const n=document.querySelector('[data-end]');if(n){n.dataset.p=p.id;const max=n.scrollWidth-n.clientWidth,same=o&&o.k===n.dataset.end+p.id;
     n.scrollLeft=n.dataset.first?(same?o.l:0):!same||o.r<6?max:S.keepR?max-o.r:o.l;if(same)n.scrollTop=o.t;S.keepR=0}}
@@ -1469,7 +1469,7 @@ function tabHTML(p,t){
   if(t==='sum')return sumTab(p);
   const list={round:roundTab,score:scoreTab,vent:ventTab,vitals:vitTab,labs:labTab,culture:cxTab,med:medTab,crrt:crrtTab,device:devTab,fluid:fluTab,photo:photoTab,note:noteTab}[t];
   const h=list?list(p):'';return isCons()?h.replace(/Tap a (date|record) to edit/g,'View only'):h}
-const emptyTab=(t,msg)=>`<div class="card empty"><b>No ${T[t].n} yet</b>${msg||''}${P().status==='active'&&(!isNurse()||['vitals','crrt'].includes(t))?`<div style="margin-top:12px"><button class="btn pr" ${t==='note'?'data-mine':''} data-act="add" data-t="${t}">${ICON.plus} Add ${T[t].n}</button></div>`:''}</div>`;
+const emptyTab=(t,msg)=>`<div class="card empty"><b>No ${T[t].n} yet</b>${msg||''}${P().status==='active'&&(!isNurse()||['vitals','crrt','device'].includes(t))?`<div style="margin-top:12px"><button class="btn pr" ${t==='note'?'data-mine':''} data-act="add" data-t="${t}">${ICON.plus} Add ${T[t].n}</button></div>`:''}</div>`;
 const own=e=>!isCons()&&(e.uid===S.me.uid||isAdmin());
 const LOCKT=['round','iround','sbar','nnote','note'],lockd=e=>!!e&&LOCKT.includes(e.type)&&e.uid!==S.me.uid&&!isAdmin();
 const eBtns=e=>lockd(e)&&!isCons()?'':(isNurse()&&!['vitals','nnote','crrt'].includes(e.type))||(!isNurse()&&e.type==='nnote')?'':isCons()?(e.type==='note'&&e.uid===S.me.uid?`<div class="btns" style="margin-top:6px"><button class="btn sm" data-mine data-act="edit" data-id="${e.id}">Edit</button></div>`:''):`<div class="btns" style="margin-top:6px"><button class="btn sm" data-act="edit" data-id="${e.id}">Edit</button>${own(e)?`<button class="btn sm er" data-act="del" data-id="${e.id}">Delete</button>`:''}</div>`;
@@ -1611,11 +1611,14 @@ function cxTab(){const C=by('culture');if(!C.length)return emptyTab('culture');
   const blk=(t,a)=>a.length?`<div class="card"><div class="ch"><h3>${t}</h3></div>${a.map(c=>cxRow(c).replace('</div><span','</div><span')+`<div style="margin:-4px 0 6px">${eBtns(c).replace('>Edit<','>Update result<')}<div class="meta">By ${esc(c.by||'')}${c.editedBy?' · updated by '+esc(c.editedBy):''}</div></div>`).join('')}</div>`:'';
   return blk('Pending',pend)+blk('Resulted',rest)}
 /* Medications: the tab opens on the groups; tap a group to see its drugs and add one there */
+/* the next scheduled dose of a drug that is not recorded yet */
+function nextDose(m){if(m.stop||isCont(m)||isPRN(m)||!everyH(m.freq))return'';const now=Date.now(),d0=new Date();d0.setHours(0,0,0,0);
+  const n=dueTimes(m,d0.getTime(),now+2*864e5).find(t=>!doseRec(m,t)&&t>=now-36e5);return n?`<div class="sm" style="margin-top:4px">Next dose: <b>${fmt(n)}</b></div>`:''}
 /* Medication administration record: every active drug with today's doses, and a log of every dose recorded */
 function marCard(p,act,M,out){const gi=m=>MGRP.indexOf(medGrp(m)),L=act.slice().sort((x,y)=>gi(x)-gi(y)||String(x.name).localeCompare(String(y.name)));
-  const row=m=>`<div class="it"><div class="m"><b>${esc(m.name)}</b> <span class="meta">${esc(MGRPH[medGrp(m)]||'')}</span><div class="sm">${esc(medStr(m))}</div>${isCont(m)?'<div class="sm" style="margin-top:6px"><span class="chip in">Continuous</span></div>':givenBox(m)}${!out&&!isCont(m)&&isNurse()&&(isPRN(m)||!everyH(m.freq))?`<div class="btns" style="margin-top:6px"><button class="btn sm pr" data-mine data-act="medgiven" data-id="${m.id}">Given now</button></div>`:''}</div></div>`;
+  const row=m=>`<div class="it"><div class="m"><b>${esc(m.name)}</b> <span class="meta">${esc(MGRPH[medGrp(m)]||'')}</span><div class="sm">${esc(medStr(m))}</div>${nextDose(m)}${isCont(m)?'<div class="sm" style="margin-top:6px"><span class="chip in">Continuous</span></div>':givenBox(m)}${!out&&!isCont(m)&&isNurse()&&(isPRN(m)||!everyH(m.freq))?`<div class="btns" style="margin-top:6px"><button class="btn sm pr" data-mine data-act="medgiven" data-id="${m.id}">Given now</button></div>`:''}</div></div>`;
   const G=[];M.forEach(m=>(m.given||[]).forEach(x=>G.push({m,x})));G.sort((a,b)=>b.x.at-a.x.at);
-  const log=G.length?G.map(({m,x})=>`<div class="it"><div class="m"><b>${esc(m.name)}</b> <span class="sm">${esc(m.dose||'')}</span><div class="sm">${x.st==='not'?`<span class="chip wa">✗ Not given</span> ${esc(x.why||'')}`:`<span class="chip ok">✓ Given</span>${x.why?' '+esc(x.why):''}`}</div><div class="meta">${fmt(x.at)}${x.due?' · dose due '+hm(x.due):''} · ${esc(x.by||'')}</div></div></div>`).join(''):'<div class="meta">No doses recorded yet.</div>';
+  const log=G.length?G.map(({m,x})=>`<div class="it"><div class="m"><b>${esc(m.name)}</b> <span class="sm">${esc([m.dose,m.route].filter(Boolean).join(' · '))}</span><div class="sm">${x.st==='not'?`<span class="chip wa">✗ Not given</span> ${esc(x.why||'')}`:`<span class="chip ok">✓ Given</span>${x.why?' '+esc(x.why):''}`}</div><div class="meta">${x.st==='not'?'Recorded':'Given'} ${fmt(x.at)}${x.due?' · dose due '+hm(x.due):''} · by ${esc(x.by||'')}</div></div></div>`).join(''):'<div class="meta">No doses recorded yet.</div>';
   return`<div class="card"><div class="ch"><h3>Medication administration</h3><span class="chip">${L.length} active</span></div>${L.length?L.map(row).join(''):'<div class="meta">No active medications.</div>'}
    <details class="rsec" style="margin-top:8px"><summary><b>Administration record</b><span class="rsc"><span class="meta">${G.length} recorded · tap to open</span></span></summary>${log}</details></div>`}
 function medTab(p){const M=by('med'),act=M.filter(m=>!m.stop),stp=M.filter(m=>m.stop),g=S.mgrpP===(p&&p.id)&&(MGRP.includes(S.mgrp)||S.mgrp==='stopped')?S.mgrp:null,out=p&&p.status!=='active';
@@ -1637,7 +1640,7 @@ function devTab(){const D=by('device').filter(d=>!isAirDev(d));if(!D.length)retu
   const row=d=>`<div class="it"><div class="m"><b>${esc(d.dtype)}</b> <span class="mu sm">${esc(d.site||'')}</span>
    <div class="meta">Inserted ${fmt(d.t)}${d.ins?' by '+esc(d.ins):''}${d.removed?` · removed ${fmt(d.removed)}`:''}</div>${d.note?`<div class="sm">${esc(d.note)}</div>`:''}${d.removed?'':devAsk(d.t)}
    ${(d.dress||[]).length?`<div class="sm" style="margin-top:4px">Dressing changed ${fmt(d.dress[d.dress.length-1].at)} by ${esc(d.dress[d.dress.length-1].by)}${d.dress.length>1?' · '+d.dress.length+' times':''}</div>`:''}
-   <div class="btns" style="margin-top:6px">${d.removed||!isNurse()?'':`<button class="btn sm" data-act="dress" data-id="${d.id}">Dressing changed</button>`}${isNurse()?'':`${d.removed?'':`<button class="btn sm" data-act="rmdev" data-id="${d.id}">Mark removed</button>`}<button class="btn sm" data-act="edit" data-id="${d.id}">Edit</button>${own(d)?`<button class="btn sm er" data-act="del" data-id="${d.id}">Delete</button>`:''}`}</div></div>
+   <div class="btns" style="margin-top:6px">${d.removed||!isNurse()?'':`<button class="btn sm" data-act="dress" data-id="${d.id}">Dressing changed</button>`}${`${d.removed?'':`<button class="btn sm" data-act="rmdev" data-id="${d.id}">Mark removed</button>`}<button class="btn sm" data-act="edit" data-id="${d.id}">Edit</button>${own(d)?`<button class="btn sm er" data-act="del" data-id="${d.id}">Delete</button>`:''}`}</div></div>
    ${d.removed?`<span class="chip">${dayN(d.t,d.removed)} d</span>`:`<span class="chip ${dayN(d.t)>=DEVDAYS?'wa':'pr'}">Day ${dayN(d.t)}</span>`}</div>`;
   const a=D.filter(d=>!d.removed),r=D.filter(d=>d.removed);
   return(a.length?`<div class="card"><div class="ch"><h3>In place</h3></div>${a.map(row).join('')}</div>`:'')+(r.length?`<div class="card"><div class="ch"><h3>Removed</h3></div>${r.map(row).join('')}</div>`:'')}
@@ -2026,8 +2029,8 @@ document.addEventListener('click',async ev=>{
     if(!medOK&&!(a==='edit'&&e&&e.type==='note'&&e.uid===S.me.uid)&&!(a==='edit'&&e&&e.type==='calc')){toast('View only. Write your opinion in the Answer tab.');return}}
   if(isNurse()){const e=b.dataset.id?E(b.dataset.id):null;
     if((a==='add'&&b.dataset.t==='med')||(['edit','stopmed','restartmed','del'].includes(a)&&e&&e.type==='med')){toast('Only a doctor can add, change or stop medicines.');return}
-    const nOK=a==='add'?['vitals','nnote','crrt'].includes(b.dataset.t):a==='radd'?b.dataset.t==='nnote':['edit','del'].includes(a)?!!e&&['vitals','nnote','crrt'].includes(e.type)&&(a==='edit'||e.uid===S.me.uid):!['admit','readmit','out','editp','delp','consult','endcons','rrecv','rrev','rmdev','vaso2med','rtick','rst','pp'].includes(a);
-    if(!nOK){if(a!=='edit')toast('Nurses record vital signs, CRRT, doses given, dressing changes and nursing notes.');return}}
+    const nOK=a==='add'?['vitals','nnote','crrt','device'].includes(b.dataset.t):a==='radd'?b.dataset.t==='nnote':a==='rmdev'?!!e&&e.type==='device'&&!isAirDev(e):['edit','del'].includes(a)?!!e&&['vitals','nnote','crrt','device'].includes(e.type)&&!(e.type==='device'&&isAirDev(e))&&(a==='edit'||e.uid===S.me.uid):!['admit','readmit','out','editp','delp','consult','endcons','rrecv','rrev','rmdev','vaso2med','rtick','rst','pp'].includes(a);
+    if(!nOK){if(a!=='edit')toast('Nurses record vital signs, CRRT, lines, doses given and nursing notes.');return}}
   if(['mar','medgiven','dress'].includes(a)&&!isNurse()){toast('This is recorded from a nurse account.');return}
   if(!isNurse()&&((a==='radd'||a==='add')&&b.dataset.t==='nnote')){toast('Nursing notes are written from a nurse account.');return}
   switch(a){
