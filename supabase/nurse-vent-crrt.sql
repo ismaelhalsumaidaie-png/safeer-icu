@@ -1,5 +1,5 @@
 -- Safeer ICU: nurses may add and edit ventilator and CRRT records, and delete their own.
--- Needs Ismael's yes before running on the team server.
+-- Applied 31 Dec 2026 on Ismael's word (call: "سويه قبل").
 create or replace function public.guard_nurse_entries() returns trigger
 language plpgsql security definer set search_path to 'public' as $function$
 begin
